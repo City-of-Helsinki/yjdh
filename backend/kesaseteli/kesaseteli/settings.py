@@ -181,6 +181,10 @@ env = environ.Env(
     DJANGOSAML2_LOG_LEVEL=(str, "INFO"),
     SHARED_LOG_LEVEL=(str, "INFO"),
     KESASETELI_LOG_LEVEL=(str, "INFO"),
+    SERVICE_BUS_BASE_URL=(
+        str,
+        "https://ytj-integration-test.agw.arodevtest.hel.fi/api",
+    ),
 )
 if os.path.exists(env_file):
     env.read_env(env_file)
@@ -202,6 +206,7 @@ NEXT_PUBLIC_DISABLE_VTJ = env.bool("NEXT_PUBLIC_DISABLE_VTJ")
 ENABLE_ANONYMOUS_YOUTH_ATTACHMENT_UPLOADS = env.bool(
     "ENABLE_ANONYMOUS_YOUTH_ATTACHMENT_UPLOADS"
 )
+
 VTJ_PERSONAL_ID_QUERY_URL = env.str("VTJ_PERSONAL_ID_QUERY_URL")
 VTJ_USERNAME = env.str("VTJ_USERNAME")
 VTJ_PASSWORD = env.str("VTJ_PASSWORD")
@@ -212,6 +217,24 @@ if NEXT_PUBLIC_ENABLE_SUOMIFI and not SOCIAL_SECURITY_NUMBER_HASH_KEY:
     raise ImproperlyConfigured(
         "SOCIAL_SECURITY_NUMBER_HASH_KEY must be set when Suomi.fi is enabled."
     )
+
+SERVICE_BUS_BASE_URL = env.str(
+    "SERVICE_BUS_BASE_URL",
+    "https://ytj-integration-test.agw.arodevtest.hel.fi/api",
+)
+SERVICE_BUS_TIMEOUT = env.int("SERVICE_BUS_TIMEOUT", 30)
+SERVICE_BUS_AUTH_USERNAME = env.str("SERVICE_BUS_AUTH_USERNAME", "sample_username")
+SERVICE_BUS_AUTH_PASSWORD = env.str("SERVICE_BUS_AUTH_PASSWORD", "sample_password")
+SERVICE_BUS_SEARCH_LIMIT = env.int("SERVICE_BUS_SEARCH_LIMIT", 10)
+YRTTI_BASE_URL = env.str(
+    "YRTTI_BASE_URL",
+    "https://yrtti-integration-test.agw.arodevtest.hel.fi/api",
+)
+YRTTI_AUTH_USERNAME = env.str("YRTTI_AUTH_USERNAME", "sample_username")
+YRTTI_AUTH_PASSWORD = env.str("YRTTI_AUTH_PASSWORD", "sample_password")
+YRTTI_TIMEOUT = env.int("YRTTI_TIMEOUT", 30)
+YRTTI_SEARCH_LIMIT = env.int("YRTTI_SEARCH_LIMIT", 10)
+
 EXCEL_DOWNLOAD_BATCH_SIZE = env.int("EXCEL_DOWNLOAD_BATCH_SIZE")
 EXCLUDE_2026_EXCEL_FIELDS = env.bool("EXCLUDE_2026_EXCEL_FIELDS")
 

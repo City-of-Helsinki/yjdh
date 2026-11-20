@@ -11,7 +11,7 @@ from companies.api.v1.serializers import CompanySerializer
 from companies.models import Company
 from companies.tests.data.company_data import (
     DUMMY_COMPANY_DATA,
-    DUMMY_YTJ_RESPONSE,
+    DUMMY_SERVICE_BUS_RESPONSE,
 )
 
 
@@ -23,7 +23,7 @@ def set_up_mock_requests(ytj_response: dict, requests_mock):
     """
     Set up the mock responses.
     """
-    requests_mock.get(f"{settings.YTJ_BASE_URL}/companies", json=ytj_response)
+    requests_mock.post(f"{settings.SERVICE_BUS_BASE_URL}/GetCompany", json=ytj_response)
 
 
 @pytest.mark.django_db
@@ -85,7 +85,7 @@ def test_get_company_organization_roles_error(api_client, requests_mock, user, c
 @pytest.mark.django_db
 @override_settings(
     NEXT_PUBLIC_MOCK_FLAG=False,
-    YTJ_BASE_URL="http://example.com/v3",
+    SERVICE_BUS_BASE_URL="http://example.com",
 )
 def test_get_company_from_ytj(api_client, requests_mock):
     session = api_client.session
@@ -94,7 +94,7 @@ def test_get_company_from_ytj(api_client, requests_mock):
 
     Company.objects.all().delete()
 
-    set_up_mock_requests(DUMMY_YTJ_RESPONSE, requests_mock)
+    set_up_mock_requests(DUMMY_SERVICE_BUS_RESPONSE, requests_mock)
 
     org_roles_json = {
         "name": "Activenakusteri Oy",
@@ -116,7 +116,7 @@ def test_get_company_from_ytj(api_client, requests_mock):
     assert response.data == company_data
     assert (
         response.data["business_id"]
-        == DUMMY_YTJ_RESPONSE["companies"][0]["businessId"]["value"]
+        == DUMMY_SERVICE_BUS_RESPONSE["GetCompanyResult"]["Company"]["BusinessId"]
     )
     for field in ["company_form", "industry", "street_address", "postcode", "city"]:
         assert response.data[field]
@@ -128,7 +128,7 @@ def test_get_company_from_ytj(api_client, requests_mock):
     YTJ_BASE_URL="http://example.com/v3",
 )
 def test_get_company_not_found_from_ytj(api_client, requests_mock, user):
-    matcher = re.compile(re.escape(settings.YTJ_BASE_URL))
+    matcher = re.compile(re.escape(settings.SERVICE_BUS_BASE_URL))
     requests_mock.get(matcher, text="Error", status_code=404)
 
     org_roles_json = {
@@ -171,11 +171,10 @@ def test_get_company_not_found_from_ytj(api_client, requests_mock, user):
     YTJ_BASE_URL="http://example.com/v3",
 )
 def test_get_company_from_ytj_invalid_response(api_client, requests_mock, user, caplog):
-    ytj_reponse = copy.deepcopy(DUMMY_YTJ_RESPONSE)
+    sb_response = copy.deepcopy(DUMMY_SERVICE_BUS_RESPONSE)
     # Simulate invalid data: empty companies list or no addresses
-    ytj_reponse["companies"][0]["addresses"] = []
-
-    set_up_mock_requests(ytj_reponse, requests_mock)
+    sb_response["GetCompanyResult"]["Company"]["PostalAddress"] = []
+    set_up_mock_requests(sb_response, requests_mock)
 
     org_roles_json = {
         "name": "Activenakusteri Oy",
@@ -192,7 +191,7 @@ def test_get_company_from_ytj_invalid_response(api_client, requests_mock, user, 
     assert response.status_code == 200
     assert response.data["name"] == org_roles_json["name"]
     assert response.data["business_id"] == org_roles_json["identifier"]
-    assert "YTJ API parsing error for business_id" in caplog.text
+    assert "Service bus parsing error for business_id" in caplog.text
 
     for field in [
         f

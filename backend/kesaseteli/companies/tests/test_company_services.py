@@ -14,6 +14,7 @@ from companies.services import (
     resolve_organization_type,
     update_company_from_ytj,
 )
+from companies.tests.conftest import mock_service_bus_response
 
 
 @pytest.mark.django_db
@@ -137,7 +138,7 @@ def test_resolve_organization_type(company_form, expected_type):
 
 
 @pytest.mark.django_db
-def test_update_company_from_ytj_success(requests_mock, mock_ytj_response):
+def test_update_company_from_ytj_success(requests_mock, mock_service_bus_response):
     Company.objects.all().delete()
     company = Company.objects.create(
         name="Old Name Oy",
@@ -147,7 +148,7 @@ def test_update_company_from_ytj_success(requests_mock, mock_ytj_response):
         city="",
     )
 
-    ytj_api_data = mock_ytj_response(
+    service_bus_api_data = mock_service_bus_response(
         business_id="1234567-8",
         name="New Name Oy",
         company_form="Osakeyhtiö",
@@ -157,9 +158,9 @@ def test_update_company_from_ytj_success(requests_mock, mock_ytj_response):
         industry="Ohjelmistojen suunnittelu ja valmistus",
     )
 
-    requests_mock.get(
-        "https://avoindata.prh.fi/opendata-ytj-api/v3/companies?businessId=1234567-8",
-        json=ytj_api_data,
+    requests_mock.post(
+        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
+        json=service_bus_api_data,
         status_code=200,
     )
 
@@ -173,7 +174,9 @@ def test_update_company_from_ytj_success(requests_mock, mock_ytj_response):
     # City must be formatted to Title Case
     assert updated_company.city == "Helsinki"
     assert updated_company.organization_type == OrganizationType.COMPANY
-    assert updated_company.ytj_json == ytj_api_data
+    assert (
+        updated_company.ytj_json == service_bus_api_data["GetCompanyResult"]["Company"]
+    )
 
 
 @pytest.mark.django_db
@@ -188,8 +191,8 @@ def test_update_company_from_ytj_not_found(requests_mock):
         ytj_json=None,
     )
 
-    requests_mock.get(
-        "https://avoindata.prh.fi/opendata-ytj-api/v3/companies?businessId=1234567-8",
+    requests_mock.post(
+        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
         status_code=404,
     )
 
@@ -203,7 +206,7 @@ def test_update_company_from_ytj_not_found(requests_mock):
 @pytest.mark.django_db(transaction=True)
 @override_settings(UPDATE_COMPANY_FROM_YTJ_ON_SUBMIT=True)
 def test_employer_application_submission_triggers_ytj_update(
-    requests_mock, mock_ytj_response
+    requests_mock, mock_service_bus_response
 ):
     # 1. Create a company missing YTJ data
     company = Company.objects.create(
@@ -219,7 +222,7 @@ def test_employer_application_submission_triggers_ytj_update(
     )
 
     # Mock the YTJ API call
-    ytj_api_data = mock_ytj_response(
+    service_bus_api_data = mock_service_bus_response(
         business_id="1111111-1",
         name="Updated Name Oy",
         company_form="Osakeyhtiö",
@@ -229,9 +232,9 @@ def test_employer_application_submission_triggers_ytj_update(
         industry="IT-palvelut",
     )
 
-    requests_mock.get(
-        "https://avoindata.prh.fi/opendata-ytj-api/v3/companies?businessId=1111111-1",
-        json=ytj_api_data,
+    requests_mock.post(
+        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
+        json=service_bus_api_data,
         status_code=200,
     )
 
@@ -249,17 +252,17 @@ def test_employer_application_submission_triggers_ytj_update(
     # Verify that company's name and ytj_json were updated
     company.refresh_from_db()
     assert company.name == "Updated Name Oy"
-    assert company.ytj_json == ytj_api_data
+    assert company.ytj_json == service_bus_api_data["GetCompanyResult"]["Company"]
 
 
 @pytest.mark.django_db(transaction=True)
 @override_settings(UPDATE_COMPANY_FROM_YTJ_ON_SUBMIT=True)
 def test_employer_application_submission_triggers_ytj_update_with_existing_data(
-    requests_mock, mock_ytj_response
+    requests_mock, mock_service_bus_response
 ):
     business_id = "1111111-1"
     # 1. Create a company WITH existing YTJ data
-    existing_ytj_json = mock_ytj_response(
+    existing_service_bus_response = mock_service_bus_response(
         business_id=business_id,
         name="Old Name Oy",
         company_form="Osakeyhtiö",
@@ -271,7 +274,7 @@ def test_employer_application_submission_triggers_ytj_update_with_existing_data(
     company = Company.objects.create(
         name="Old Name Oy",
         business_id=business_id,
-        ytj_json=existing_ytj_json,
+        ytj_json=existing_service_bus_response,
     )
 
     # 2. Create a draft application for this company
@@ -281,7 +284,7 @@ def test_employer_application_submission_triggers_ytj_update_with_existing_data(
     )
 
     # Mock the new YTJ API call
-    new_ytj_api_data = mock_ytj_response(
+    new_service_bus_response = mock_service_bus_response(
         business_id=business_id,
         name="Updated Name Oy",
         company_form="Osakeyhtiö",
@@ -291,9 +294,9 @@ def test_employer_application_submission_triggers_ytj_update_with_existing_data(
         industry="IT-palvelut",
     )
 
-    requests_mock.get(
-        f"https://avoindata.prh.fi/opendata-ytj-api/v3/companies?businessId={business_id}",
-        json=new_ytj_api_data,
+    requests_mock.post(
+        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
+        json=new_service_bus_response,
         status_code=200,
     )
 
@@ -311,12 +314,14 @@ def test_employer_application_submission_triggers_ytj_update_with_existing_data(
     # Verify that company's name and ytj_json were updated
     company.refresh_from_db()
     assert company.name == "Updated Name Oy"
-    assert company.ytj_json == new_ytj_api_data
+    assert company.ytj_json == new_service_bus_response["GetCompanyResult"]["Company"]
 
 
 @pytest.mark.django_db
 def test_update_company_from_ytj_updates_modified_at(
-    requests_mock, mock_ytj_response, freezer
+    requests_mock,
+    mock_service_bus_response,
+    freezer,
 ):
     freezer.move_to("2026-07-08T12:00:00Z")
     Company.objects.all().delete()
@@ -331,7 +336,7 @@ def test_update_company_from_ytj_updates_modified_at(
 
     freezer.move_to("2026-07-08T12:05:00Z")
 
-    ytj_api_data = mock_ytj_response(
+    service_bus_data = mock_service_bus_response(
         business_id="1234567-8",
         name="New Name Oy",
         company_form="Osakeyhtiö",
@@ -341,9 +346,9 @@ def test_update_company_from_ytj_updates_modified_at(
         industry="Ohjelmistojen suunnittelu ja valmistus",
     )
 
-    requests_mock.get(
-        "https://avoindata.prh.fi/opendata-ytj-api/v3/companies?businessId=1234567-8",
-        json=ytj_api_data,
+    requests_mock.post(
+        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
+        json=service_bus_data,
         status_code=200,
     )
 
