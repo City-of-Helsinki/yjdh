@@ -34,6 +34,7 @@ export const BackendEndpoint = {
   SCHOOLS: '/v1/schools/',
   SUMMER_VOUCHER_CONFIGURATION: '/v1/summer_voucher_configuration/',
   JOB_TYPES: '/v1/job_types/',
+  TEMPLATES: '/v1/templates/',
   ...(isRealIntegrationsEnabled() && isSuomiFiEnabled()
     ? suomiFiEndpoint
     : helsinkiProfileEndpoint),
@@ -77,3 +78,20 @@ export const getHandlerNotesQueryKey = (
   targetId: string
 ): string =>
   `${BackendEndpoint.HANDLER_NOTES}?target_type=${targetType}&target_id=${targetId}`;
+
+export const getTemplatesQueryKey = (
+  targetGroup: string,
+  lang?: string
+): string => {
+  const params = new URLSearchParams();
+  if (lang) {
+    params.append('lang', lang);
+  }
+  if (targetGroup) {
+    params.append('target_group', targetGroup);
+  }
+  const queryString = params.toString();
+  return queryString
+    ? `${BackendEndpoint.TEMPLATES}?${queryString}`
+    : BackendEndpoint.TEMPLATES;
+};

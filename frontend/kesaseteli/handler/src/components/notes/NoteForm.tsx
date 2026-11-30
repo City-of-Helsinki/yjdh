@@ -10,6 +10,7 @@ import {
   Select,
 } from 'hds-react';
 import { useHandlerPermissions } from 'kesaseteli/handler/contexts/HandlerPermissionsContext';
+import useMessageTemplatesQuery from 'kesaseteli/handler/hooks/backend/useMessageTemplatesQuery';
 import { useTranslation } from 'next-i18next';
 import React, { useState } from 'react';
 import Button from 'shared/components/button/Button';
@@ -17,12 +18,10 @@ import useLocale from 'shared/hooks/useLocale';
 
 import {
   CreateNotePayload,
-  EmployerExternalMessages,
   HandlerNote,
   NoteTargetType,
   NoteType,
   UpdateNotePayload,
-  YouthExternalMessages,
 } from '../../types/note';
 import {
   $CharCounter,
@@ -67,6 +66,12 @@ const NoteForm: React.FC<Props> = ({
   const { t } = useTranslation();
   const locale = useLocale();
   const { canAddExternalMessage, canRequestAdditionalInfo, hasNotePermission } = useHandlerPermissions();
+  const targetGroup =
+    targetType === NoteTargetType.EMPLOYER_APPLICATION ? 'employer' : 'youth';
+  const { data: templates = [] } = useMessageTemplatesQuery(
+    targetGroup,
+    applicationLanguage
+  );
 
   const [content, setContent] = useState(initialNote?.content || '');
   const [noteType, setNoteType] = useState<NoteType>(
@@ -172,15 +177,10 @@ const NoteForm: React.FC<Props> = ({
   };
 
   const getMessageTemplates = (): { label: string; value: string }[] =>
-    targetType === NoteTargetType.EMPLOYER_APPLICATION
-      ? Object.values(EmployerExternalMessages).map((value) => ({
-        label: t(`common:employerExternalMessages.${value}.label`),
-        value,
-       }))
-      : Object.values(YouthExternalMessages).map((value) => ({
-        label: t(`common:youthExternalMessages.${value}.label`),
-        value,
-       }))
+    templates.map((template) => ({
+      label: template.heading,
+      value: template.text,
+    }));
 
   const handleConfirmSend = (): void => {
     setIsConfirmDialogOpen(false);
@@ -230,24 +230,7 @@ const NoteForm: React.FC<Props> = ({
               const selected = selectedOptions[0];
               if (selected) {
                 setSelectedTemplate(selected.value);
-                setContent(
-                  targetType === NoteTargetType.EMPLOYER_APPLICATION
-                    ? t(
-                        `common:employerExternalMessages.${selected.value}.${
-                          applicationLanguage || 'fi'
-                        }`
-                      )
-                    : t(
-                        `common:youthExternalMessages.${selected.value}.${
-                          applicationLanguage || 'fi'
-                        }`
-                      )
-                );
-                if (selected.value === 'thankYouForInformation') {
-                  setMarkAsAdditionalInfoRequested(false);
-                } else {
-                  setMarkAsAdditionalInfoRequested(true);
-                }
+                setContent(selected.value);
               }
             }}
           />
