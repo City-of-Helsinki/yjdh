@@ -60,6 +60,7 @@ AUDITLOG_INCLUDE_TRACKING_MODELS = (
         "exclude_fields": ["last_login"],  # To reduce excessive logging
     },
     "handler_notes.note",
+    'handler_notes.template',
     "auth.user_groups",
     "auth.user_user_permissions",
     "companies.company",

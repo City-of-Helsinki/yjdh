@@ -12,9 +12,9 @@ from rest_framework.response import Response
 from applications.api.v1.permissions import has_employer_application_permission
 from applications.models import EmployerApplication
 from common.permissions import HandlerPermission
-from handler_notes.api.v1.serializers import NoteSerializer
+from handler_notes.api.v1.serializers import NoteSerializer, TemplateSerializer
 from handler_notes.enums import NoteType
-from handler_notes.models import Note
+from handler_notes.models import Note, Template
 from handler_notes.services import (
     _get_employer_application_external_messages_queryset,
     _handle_additional_info_request,
@@ -155,3 +155,21 @@ class NoteViewSet(viewsets.ModelViewSet):
         ).update(seen_at=timezone.now(), seen_by=request.user)
 
         return Response(status=status.HTTP_200_OK)
+
+class TemplateViewSet(viewsets.ModelViewSet):
+    queryset = Template.objects.all()
+    serializer_class = TemplateSerializer
+    permission_classes = [
+        permissions.IsAuthenticated,
+        HandlerPermission,
+    ]
+
+    def get_queryset(self):
+        qs = Template.objects.all()
+
+        if hasattr(self, "request"):
+            template_type = self.request.query_params.get("target_group")
+            if template_type:
+                qs = qs.filter(target_group=template_type.lower())
+
+        return qs

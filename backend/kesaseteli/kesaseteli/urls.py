@@ -25,7 +25,7 @@ from applications.views import EmployerExcelDownloadPageView
 from common.openapi_views import KesaseteliRedocView, KesaseteliSwaggerView
 from common.views import healthz, readiness
 from companies.api.v1.views import GetCompanyView, OfficeViewSet
-from handler_notes.api.v1.views import NoteViewSet
+from handler_notes.api.v1.views import NoteViewSet, TemplateViewSet
 from shared.suomi_fi.views import (
     HelsinkiSaml2LogoutServiceView,
     HelsinkiSaml2LogoutView,
@@ -41,6 +41,7 @@ router.register(
     r"employersummervouchers", application_views.EmployerSummerVoucherViewSet
 )
 router.register(r"handlernotes", NoteViewSet, basename="handlernotes")
+router.register(r"templates", TemplateViewSet, basename="templates")
 
 urlpatterns = [
     path("v1/", include((router.urls, "v1"), namespace="v1")),
