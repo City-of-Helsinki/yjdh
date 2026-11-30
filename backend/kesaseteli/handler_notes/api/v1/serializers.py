@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from applications.enums import TimelineItemType
 from handler_notes.enums import NoteType
-from handler_notes.models import Note
+from handler_notes.models import Note, Template
 from handler_notes.utils import get_note_target_model
 
 
@@ -158,3 +158,9 @@ class NoteSerializer(serializers.ModelSerializer):
         representation["target_type"] = instance.content_type.model
         representation["target_id"] = str(instance.object_id)
         return representation
+
+
+class TemplateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Template
+        fields = "__all__"
