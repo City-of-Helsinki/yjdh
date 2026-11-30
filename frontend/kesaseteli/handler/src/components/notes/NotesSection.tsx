@@ -45,6 +45,7 @@ const NotesSection: React.FC<Props> = ({
           targetType={targetType}
           targetId={targetId}
           isLoading={createMutation.isPending}
+          applicationLanguage={applicationLanguage}
           onSubmit={(payload, onSuccess) =>
             createMutation.mutate(payload as CreateNotePayload, {
               onSuccess: () => {

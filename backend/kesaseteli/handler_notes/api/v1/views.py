@@ -169,7 +169,10 @@ class TemplateViewSet(viewsets.ModelViewSet):
 
         if hasattr(self, "request"):
             template_type = self.request.query_params.get("target_group")
+            template_lang = self.request.query_params.get("lang")
             if template_type:
                 qs = qs.filter(target_group=template_type.lower())
+            if template_lang:
+                qs = qs.filter(language=template_lang)
 
         return qs

@@ -10,6 +10,13 @@ import NoteForm from '../NoteForm';
 
 jest.mock('shared/hooks/useLocale', () => jest.fn());
 
+const mockUseMessageTemplatesQuery = jest.fn();
+jest.mock('kesaseteli/handler/hooks/backend/useMessageTemplatesQuery', () => ({
+  __esModule: true,
+  default: (targetGroup: string, lang?: string) =>
+    mockUseMessageTemplatesQuery(targetGroup, lang),
+}));
+
 let currentPermissions = {
   canAddAttachmentComments: true,
   canAddExternalMessage: true,
@@ -36,6 +43,29 @@ describe('NoteForm', () => {
       canAddAttachmentComments: true,
       canAddExternalMessage: true,
     };
+    mockUseMessageTemplatesQuery.mockImplementation((targetGroup: string) => ({
+      data:
+        targetGroup === 'employer'
+          ? [
+              {
+                id: '1',
+                heading: 'Employer Template Heading',
+                text: 'Employer Template Text',
+                target_group: 'employer',
+                language: 'fi',
+              },
+            ]
+          : [
+              {
+                id: '2',
+                heading: 'Youth Template Heading',
+                text: 'Youth Template Text',
+                target_group: 'youth',
+                language: 'fi',
+              },
+            ],
+      isLoading: false,
+    }));
   });
 
   describe('Create Mode', () => {
@@ -179,6 +209,90 @@ describe('NoteForm', () => {
           /vain hakemuksen käsittelijä voi lähettää ulkoisia viestejä/i
         )
       ).toBeInTheDocument();
+    });
+
+    it('populates employer message templates and sets content on template select', async () => {
+      renderComponent(
+        <NoteForm
+          targetType={NoteTargetType.EMPLOYER_APPLICATION}
+          targetId="emp-1"
+          onSubmit={mockSubmit}
+          isLoading={false}
+        />
+      );
+
+      const externalRadio = screen.getByLabelText(/ulkoinen viesti/i);
+      await userEvent.click(externalRadio);
+
+      expect(mockUseMessageTemplatesQuery).toHaveBeenCalledWith(
+        'employer',
+        undefined
+      );
+
+      const selectButton = screen.getByRole('combobox', {
+        name: /valitse viestipohja/i,
+      });
+      await userEvent.click(selectButton);
+
+      const option = await screen.findByRole('option', {
+        name: /employer template heading/i,
+      });
+      await userEvent.click(option);
+
+      const textArea = screen.getByLabelText(/kirjoita huomio/i);
+      expect(textArea).toHaveValue('Employer Template Text');
+    });
+
+    it('passes applicationLanguage to message templates query when provided', async () => {
+      renderComponent(
+        <NoteForm
+          targetType={NoteTargetType.EMPLOYER_APPLICATION}
+          targetId="emp-1"
+          onSubmit={mockSubmit}
+          isLoading={false}
+          applicationLanguage="fi"
+        />
+      );
+
+      const externalRadio = screen.getByLabelText(/ulkoinen viesti/i);
+      await userEvent.click(externalRadio);
+
+      expect(mockUseMessageTemplatesQuery).toHaveBeenCalledWith(
+        'employer',
+        'fi'
+      );
+    });
+
+    it('populates youth message templates and sets content on template select', async () => {
+      renderComponent(
+        <NoteForm
+          targetType={NoteTargetType.YOUTH_APPLICATION}
+          targetId="youth-1"
+          onSubmit={mockSubmit}
+          isLoading={false}
+        />
+      );
+
+      const externalRadio = screen.getByLabelText(/ulkoinen viesti/i);
+      await userEvent.click(externalRadio);
+
+      expect(mockUseMessageTemplatesQuery).toHaveBeenCalledWith(
+        'youth',
+        undefined
+      );
+
+      const selectButton = screen.getByRole('combobox', {
+        name: /valitse viestipohja/i,
+      });
+      await userEvent.click(selectButton);
+
+      const option = await screen.findByRole('option', {
+        name: /youth template heading/i,
+      });
+      await userEvent.click(option);
+
+      const textArea = screen.getByLabelText(/kirjoita huomio/i);
+      expect(textArea).toHaveValue('Youth Template Text');
     });
   });
 
