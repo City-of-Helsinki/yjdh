@@ -1,7 +1,6 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-
 class NoteType(models.TextChoices):
     # Default for Handler UI comments
     INTERNAL = ("internal", _("Internal Note"))
@@ -10,3 +9,8 @@ class NoteType(models.TextChoices):
         "external_message",
         _("External Message"),
     )
+
+
+class TargetGroup(models.TextChoices):
+    EMPLOYER = ("employer", _("Employer"))
+    YOUT = ("youth", _("Youth"))

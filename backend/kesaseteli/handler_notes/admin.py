@@ -4,7 +4,7 @@ from django.contrib.admin import SimpleListFilter
 from django.contrib.contenttypes.models import ContentType
 from django.utils.text import capfirst
 
-from handler_notes.models import Note
+from handler_notes.models import Note, Template
 from handler_notes.utils import get_note_target_model_names
 
 
@@ -66,3 +66,6 @@ class NoteAdmin(AuditlogAdminViewAccessLogMixin, admin.ModelAdmin):
                 model__in=get_note_target_model_names()
             )
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+admin.site.register(Template)
