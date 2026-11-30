@@ -170,7 +170,6 @@ REMOVABLE_DOWNLOAD_FIELD_TITLES = [
     _("Muut edut"),
     _("Yrityksen toimiala"),
     _("Raporttiin luokittelu"),
-    HIRED_WITHOUT_VOUCHER_ASSESSMENT_FIELD_TITLE,
     _("Työnantajan kokemus"),
     _("Muuta"),
     _("Liite: Työsopimus 1"),
