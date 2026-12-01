@@ -34,11 +34,15 @@ LOGGER = logging.getLogger(__name__)
 class NoteModificationPermission(permissions.BasePermission):
     """
     Permission class to only allow the author of a note to edit or delete it.
+    Messages written by an employer can never be edited or deleted by handlers.
     """
 
     def has_object_permission(self, request, view, obj):
         if request.method in permissions.SAFE_METHODS:
             return True
+        if obj.from_employer:
+            self.message = _("Messages sent by an employer cannot be modified.")
+            return False
         if obj.author != request.user:
             if request.method == "DELETE":
                 self.message = _("You can only delete your own notes.")
@@ -174,9 +178,9 @@ class NoteViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def send_message(self, request, pk=None):
         """Employer sends a message to the handler."""
-        # if HandlerPermission.has_user_permission(request.user):
-        #     # Handlers write messages through the regular note endpoints.
-        #    raise PermissionDenied(_("Handlers cannot send messages as an employer."))
+        if HandlerPermission.has_user_permission(request.user):
+            # Handlers write messages through the regular note endpoints.
+            raise PermissionDenied(_("Handlers cannot send messages as an employer."))
 
         serializer = EmployerMessageSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
