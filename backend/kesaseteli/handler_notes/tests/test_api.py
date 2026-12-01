@@ -240,6 +240,22 @@ def test_update_note_non_author(staff_client):
 
 
 @pytest.mark.django_db
+def test_employer_message_cannot_be_modified_or_deleted_by_handler(
+    staff_client, user
+):
+    note = NoteFactory(author=user, from_employer=True, content="Original")
+    url = reverse("v1:handlernotes-detail", kwargs={"pk": note.id})
+
+    patch_response = staff_client.patch(url, {"content": "Changed"})
+    delete_response = staff_client.delete(url)
+
+    assert patch_response.status_code == status.HTTP_403_FORBIDDEN
+    assert delete_response.status_code == status.HTTP_403_FORBIDDEN
+    note.refresh_from_db()
+    assert note.content == "Original"
+
+
+@pytest.mark.django_db
 def test_delete_note_author(staff_client, user):
     """Test that the note author can successfully delete their own note."""
     note = NoteFactory(author=user)

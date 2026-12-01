@@ -3,7 +3,7 @@ import React from 'react';
 import useLocale from 'shared/hooks/useLocale';
 import { Language } from 'shared/i18n/i18n';
 
-import type { HandlerNote } from '../../types/note';
+import { type HandlerNote, NoteType } from '../../types/note';
 import Timeline, { TimelineSize } from '../timeline/Timeline';
 import { getTimelineIcon } from '../timeline/TimelineTheme';
 import NoteCard from './NoteCard';
@@ -62,6 +62,15 @@ const NotesSectionTimeline: React.FC<Props> = ({
               <Timeline.Item.Badge $type={note.note_type}>
                 {t(`common:handlerNotes.noteType.${note.note_type}`)}
               </Timeline.Item.Badge>
+              {note.note_type === NoteType.EXTERNAL_MESSAGE && (
+                <Timeline.Item.Badge $type={note.note_type}>
+                  {t(
+                    note.from_employer
+                      ? 'common:handlerNotes.fromEmployer'
+                      : 'common:handlerNotes.fromHandler'
+                  )}
+                </Timeline.Item.Badge>
+              )}
               {t('common:handlerNotes.authorAt', {
                 author: note.author_name,
                 date: formattedDate,
