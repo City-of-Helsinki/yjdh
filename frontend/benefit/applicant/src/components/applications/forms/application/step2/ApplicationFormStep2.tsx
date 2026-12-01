@@ -152,7 +152,12 @@ const ApplicationFormStep2: React.FC<DynamicFormStepComponentProps> = ({
             name={fields.employee.isLivingInHelsinki.name}
             label={fields.employee.isLivingInHelsinki.placeholder}
             onBlur={formik.handleBlur}
-            onChange={formik.handleChange}
+            onChange={(event) =>
+              void formik.setFieldValue(
+                fields.employee.isLivingInHelsinki.name,
+                event.target.checked
+              )
+            }
             aria-invalid={
               !!getErrorMessage(fields.employee.isLivingInHelsinki.name)
             }
@@ -177,7 +182,12 @@ const ApplicationFormStep2: React.FC<DynamicFormStepComponentProps> = ({
               errorText={getErrorMessage(
                 fields.associationImmediateManagerCheck.name
               )}
-              onChange={formik.handleChange}
+              onChange={(event) =>
+                void formik.setFieldValue(
+                  fields.associationImmediateManagerCheck.name,
+                  event.target.checked
+                )
+              }
               onBlur={formik.handleBlur}
               aria-invalid={
                 !!getErrorMessage(fields.associationImmediateManagerCheck.name)
