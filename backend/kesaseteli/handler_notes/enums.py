@@ -13,4 +13,4 @@ class NoteType(models.TextChoices):
 
 class TargetGroup(models.TextChoices):
     EMPLOYER = ("employer", _("Employer"))
-    YOUT = ("youth", _("Youth"))
+    YOUTH = ("youth", _("Youth"))

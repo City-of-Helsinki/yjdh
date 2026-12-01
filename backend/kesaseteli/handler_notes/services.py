@@ -94,3 +94,10 @@ def _get_employer_application_external_messages_queryset(application_id):
         object_id=application_id,
         note_type=NoteType.EXTERNAL_MESSAGE,
     )
+
+
+def _get_unread_handler_messages_queryset(application_id):
+    """Messages written by handlers that the employer has not yet seen."""
+    return _get_employer_application_external_messages_queryset(application_id).filter(
+        from_employer=False
+    )

@@ -26,6 +26,7 @@ export type HandlerNote = {
   target_type: NoteTargetType;
   target_id: string;
   seen_at?: string | null;
+  from_employer?: boolean;
 };
 
 export type CreateNotePayload = {
