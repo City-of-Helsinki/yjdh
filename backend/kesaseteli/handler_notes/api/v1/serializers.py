@@ -45,8 +45,10 @@ class NoteSerializer(serializers.ModelSerializer):
             "target_type",
             "target_id",
             "mark_as_additional_info_requested",
+            "from_employer",
         ]
         read_only_fields = [
+            "from_employer",
             "id",
             "author_username",
             "author_name",
@@ -158,6 +160,17 @@ class NoteSerializer(serializers.ModelSerializer):
         representation["target_type"] = instance.content_type.model
         representation["target_id"] = str(instance.object_id)
         return representation
+
+
+class EmployerMessageSerializer(serializers.Serializer):
+    """Validates a message sent by an employer to a handler."""
+
+    content = serializers.CharField(max_length=4096)
+
+    def validate_content(self, value):
+        if not value.strip():
+            raise serializers.ValidationError(_("This field may not be blank."))
+        return value.strip()
 
 
 class TemplateSerializer(serializers.ModelSerializer):

@@ -11,7 +11,7 @@ from handler_notes.tests.factories import TemplateFactory
 def test_get_templates_all(staff_client):
     """Test getting templates without type filter returns all templates."""
     TemplateFactory(target_group=TargetGroup.EMPLOYER, heading="Employer 1")
-    TemplateFactory(target_group=TargetGroup.YOUT, heading="Youth 1")
+    TemplateFactory(target_group=TargetGroup.YOUTH, heading="Youth 1")
 
     url = reverse("v1:templates-list")
     response = staff_client.get(url)
@@ -23,21 +23,21 @@ def test_get_templates_all(staff_client):
 @pytest.mark.django_db
 def test_get_templates_filtered_by_type_youth(staff_client):
     """Test getting templates with type=youth returns only youth templates."""
-    emp_template = TemplateFactory(
+    TemplateFactory(
         target_group=TargetGroup.EMPLOYER, heading="Employer Template"
     )
     youth_template = TemplateFactory(
-        target_group=TargetGroup.YOUT, heading="Youth Template"
+        target_group=TargetGroup.YOUTH, heading="Youth Template"
     )
 
     url = reverse("v1:templates-list")
-    response = staff_client.get(f"{url}?type=youth")
+    response = staff_client.get(f"{url}?target_group=youth")
 
     assert response.status_code == status.HTTP_200_OK
     assert len(response.data) == 1
     assert response.data[0]["id"] == str(youth_template.id)
     assert response.data[0]["heading"] == "Youth Template"
-    assert response.data[0]["target_group"] == TargetGroup.YOUT.value
+    assert response.data[0]["target_group"] == TargetGroup.YOUTH.value
 
 
 @pytest.mark.django_db
@@ -46,12 +46,12 @@ def test_get_templates_filtered_by_type_employer(staff_client):
     emp_template = TemplateFactory(
         target_group=TargetGroup.EMPLOYER, heading="Employer Template"
     )
-    youth_template = TemplateFactory(
-        target_group=TargetGroup.YOUT, heading="Youth Template"
+    TemplateFactory(
+        target_group=TargetGroup.YOUTH, heading="Youth Template"
     )
 
     url = reverse("v1:templates-list")
-    response = staff_client.get(f"{url}?type=employer")
+    response = staff_client.get(f"{url}?target_group=employer")
 
     assert response.status_code == status.HTTP_200_OK
     assert len(response.data) == 1
@@ -65,11 +65,11 @@ def test_get_templates_case_insensitive(staff_client):
     """Test type filter works regardless of case (e.g., Youth, EMPLOYER)."""
     TemplateFactory(target_group=TargetGroup.EMPLOYER, heading="Employer 1")
     youth_template = TemplateFactory(
-        target_group=TargetGroup.YOUT, heading="Youth 1"
+        target_group=TargetGroup.YOUTH, heading="Youth 1"
     )
 
     url = reverse("v1:templates-list")
-    response = staff_client.get(f"{url}?type=Youth")
+    response = staff_client.get(f"{url}?target_group=Youth")
 
     assert response.status_code == status.HTTP_200_OK
     assert len(response.data) == 1
@@ -80,10 +80,10 @@ def test_get_templates_case_insensitive(staff_client):
 def test_get_templates_unknown_type(staff_client):
     """Test filtering with unknown type returns an empty list."""
     TemplateFactory(target_group=TargetGroup.EMPLOYER)
-    TemplateFactory(target_group=TargetGroup.YOUT)
+    TemplateFactory(target_group=TargetGroup.YOUTH)
 
     url = reverse("v1:templates-list")
-    response = staff_client.get(f"{url}?type=nonexistent")
+    response = staff_client.get(f"{url}?target_group=nonexistent")
 
     assert response.status_code == status.HTTP_200_OK
     assert response.data == []
@@ -95,10 +95,7 @@ def test_templates_permissions_unauthenticated(api_client):
     """Test getting templates fails with 401/403 for unauthenticated user."""
     url = reverse("v1:templates-list")
     response = api_client.get(url)
-    assert response.status_code in [
-        status.HTTP_401_UNAUTHORIZED,
-        status.HTTP_403_FORBIDDEN,
-    ]
+    assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
 @pytest.mark.django_db

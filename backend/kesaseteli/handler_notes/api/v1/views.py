@@ -7,16 +7,23 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from applications.api.v1.permissions import has_employer_application_permission
 from applications.models import EmployerApplication
 from common.permissions import HandlerPermission
-from handler_notes.api.v1.serializers import NoteSerializer, TemplateSerializer
+from handler_notes.api.v1.serializers import (
+    EmployerMessageSerializer,
+    NoteSerializer,
+    TemplateSerializer,
+)
 from handler_notes.enums import NoteType
 from handler_notes.models import Note, Template
 from handler_notes.services import (
+    _get_employer_application_content_type,
     _get_employer_application_external_messages_queryset,
+    _get_unread_handler_messages_queryset,
     _handle_additional_info_request,
     send_external_message_email,
 )
@@ -117,7 +124,7 @@ class NoteViewSet(viewsets.ModelViewSet):
     )
     def unread_messages_count(self, request, pk=None):
         count = (
-            _get_employer_application_external_messages_queryset(pk)
+            _get_unread_handler_messages_queryset(pk)
             .filter(
                 seen_at__isnull=True,
             )
@@ -134,8 +141,9 @@ class NoteViewSet(viewsets.ModelViewSet):
         permission_classes=[permissions.IsAuthenticated, IsEmployer],
     )
     def external_messages(self, request, pk=None):
-        queryset = _get_employer_application_external_messages_queryset(pk).order_by(
-            "-created_at"
+        queryset = (
+            _get_employer_application_external_messages_queryset(pk)
+            .order_by("-created_at")
         )
 
         serializer = self.get_serializer(queryset, many=True)
@@ -150,11 +158,42 @@ class NoteViewSet(viewsets.ModelViewSet):
     )
     def mark_read(self, request, pk=None):
         LOGGER.debug(f"Marking external messages as read for {pk=}")
-        _get_employer_application_external_messages_queryset(pk).filter(
+        _get_unread_handler_messages_queryset(pk).filter(
             seen_at__isnull=True,
         ).update(seen_at=timezone.now(), seen_by=request.user)
 
         return Response(status=status.HTTP_200_OK)
+
+    @action(
+        methods=["post"],
+        detail=True,
+        url_path="send-message",
+        url_name="send-message",
+        permission_classes=[permissions.IsAuthenticated, IsEmployer],
+    )
+    @transaction.atomic
+    def send_message(self, request, pk=None):
+        """Employer sends a message to the handler."""
+        # if HandlerPermission.has_user_permission(request.user):
+        #     # Handlers write messages through the regular note endpoints.
+        #    raise PermissionDenied(_("Handlers cannot send messages as an employer."))
+
+        serializer = EmployerMessageSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        note = Note.objects.create(
+            content_type=_get_employer_application_content_type(),
+            object_id=pk,
+            note_type=NoteType.EXTERNAL_MESSAGE,
+            content=serializer.validated_data["content"],
+            author=request.user,
+            from_employer=True,
+            # Employer's own message is not "unread" for the employer.
+            seen_at=timezone.now(),
+            seen_by=request.user,
+        )
+        return Response(self.get_serializer(note).data, status=status.HTTP_201_CREATED)
+
 
 class TemplateViewSet(viewsets.ModelViewSet):
     queryset = Template.objects.all()

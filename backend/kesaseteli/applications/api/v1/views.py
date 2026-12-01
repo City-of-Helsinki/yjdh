@@ -1746,12 +1746,44 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         """
         Upload a single file as attachment.
         """
+        return self._create_attachment(request, enforce_status=True)
+
+    @extend_schema(
+        request=EmployerSummerVoucherAttachmentUploadInputSerializer,
+        responses={
+            201: AttachmentSerializer,
+            400: OpenApiResponse(description="Invalid input"),
+            403: OpenApiResponse(description="Forbidden"),
+            404: OpenApiResponse(description="Voucher not found"),
+        },
+    )
+    @action(
+        methods=("POST",),
+        detail=True,
+        url_path="additional-attachments",
+        parser_classes=(MultiPartParser,),
+    )
+    def post_additional_attachment(
+        self, request: Request, *args, **kwargs
+    ) -> Response:
+        """
+        Upload a single file as attachment to an already submitted application.
+
+        Unlike `post_attachment`, this is not limited to editable application
+        statuses. The upload is recorded on the application's timeline.
+        """
+        return self._create_attachment(request, enforce_status=False)
+
+    def _create_attachment(self, request: Request, enforce_status: bool) -> Response:
         obj = self.get_object()
 
         is_handler = HandlerPermission.has_user_permission(request.user)
 
         if not is_handler:
-            if obj.application.status not in ALLOWED_APPLICATION_MODIFY_STATUSES:
+            if (
+                enforce_status
+                and obj.application.status not in ALLOWED_APPLICATION_MODIFY_STATUSES
+            ):
                 raise ValidationError(
                     "Attachments can be uploaded only for DRAFT or "
                     "ADDITIONAL_INFORMATION_REQUESTED applications"
@@ -1772,6 +1804,7 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
 
         context = self.get_serializer_context()
         context["is_handler"] = is_handler
+        context["skip_status_check"] = not enforce_status
 
         serializer = AttachmentSerializer(
             data={
