@@ -431,5 +431,22 @@
   "newMessages": {
     "title": "You have new messages",
     "text": "You have new messages. Please check them from the bottom of the page."
+  },
+  "employerMessages": {
+    "title": "Send a message to the handler",
+    "instructions": "You can send a message about the application to the handler. Do not include personal identity codes in the message.",
+    "contentLabel": "Message",
+    "send": "Send",
+    "sending": "Sending..."
+  },
+  "employerAttachments": {
+    "title": "Add attachment",
+    "instructions": "You can add a payslip or an employment contract to the application. The attachment is shown to the handler on the application timeline.",
+    "typeLabel": "Attachment type",
+    "chooseFile": "Choose file",
+    "uploading": "Adding...",
+    "success": "Attachment added",
+    "employment_contract": "Employment contract",
+    "payslip": "Pay statement"
   }
 }

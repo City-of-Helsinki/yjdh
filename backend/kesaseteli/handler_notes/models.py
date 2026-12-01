@@ -34,6 +34,12 @@ class Note(TimeStampedModel, UUIDModel):
         verbose_name=_("author"),
     )
 
+    from_employer = models.BooleanField(
+        default=False,
+        verbose_name=_("from employer"),
+        help_text=_("True if the message was written by the employer to the handler."),
+    )
+
     objects = NoteQuerySet.as_manager()
 
     seen_at = models.DateTimeField(null=True, blank=True, verbose_name=_("seen at"))

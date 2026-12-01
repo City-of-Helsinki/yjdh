@@ -23,9 +23,11 @@ import {
   $YouthSection,
 } from './EmployerApplicationHandlerView.sc';
 import EmployerApplicationStatusSection from './EmployerApplicationStatusFieldsSection';
+import EmployerAttachmentForm from './EmployerAttachmentForm';
 import EmployerCompanyFieldsSection from './EmployerCompanyFieldsSection';
 import EmployerContactPersonFieldsSection from './EmployerContactPersonFieldsSection';
 import EmployerInvoicerFieldsSection from './EmployerInvoicerFieldsSection';
+import EmployerMessageForm from './EmployerMessageForm';
 import EmployerPaymentFieldsSection from './EmployerPaymentFieldsSection';
 import EmployerVoucherFieldsSection from './EmployerVoucherFieldsSection';
 import YouthInfoFieldsSection from './YouthInfoFieldsSection';
@@ -66,11 +68,19 @@ const EmployerApplicationPanel: React.FC<
       <$InvoicerSection>
         <EmployerInvoicerFieldsSection application={application} />
       </$InvoicerSection>
-      {messages && messages.length > 0 && (
-        <div style={{ gridArea: 'messages', marginTop: '-4rem' }}>
-          <h2>{t('common:handlerApplication.messages')}</h2>
-          {messages.map((message) => (
-            <$Message key={message.id}>
+      <div style={{ gridArea: 'messages', marginTop: '-4rem' }}>
+        <h2>{t('common:handlerApplication.messages')}</h2>
+        {voucher.id && (
+          <EmployerAttachmentForm
+            voucherId={voucher.id}
+            applicationId={application.id}
+            attachments={voucher.attachments ?? []}
+          />
+        )}
+        <EmployerMessageForm applicationId={application.id} />
+        {messages &&
+          messages.map((message) => (
+            <$Message key={message.id} $fromEmployer={message.from_employer}>
               <p className="message-date">
                 {convertToUIDateAndTimeFormat(message.created_at)}
               </p>
@@ -91,8 +101,7 @@ const EmployerApplicationPanel: React.FC<
               </div>
             </$Message>
           ))}
-        </div>
-      )}
+      </div>
     </$PanelGrid>
   );
 };
@@ -108,9 +117,12 @@ const EmployerApplicationHandlerView: React.FC<Props> = ({ application }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(`(max-width: ${theme.breakpoints.m})`);
   const [isNotificationOpen, setIsNotificationOpen] = useState(true);
-  const [isMessageNotificationOpen, setIsMessageNotificationOpen] = useState(true);
+  const [isMessageNotificationOpen, setIsMessageNotificationOpen] =
+    useState(true);
   const { data: unreadCountData } = useUnreadMessagesCountQuery(application.id);
-  const { mutate: markMessagesRead } = useMarkMessagesReadMutation(application.id);
+  const { mutate: markMessagesRead } = useMarkMessagesReadMutation(
+    application.id
+  );
 
   const closeLabel = 'common:common.close';
   const bottomRight = 'bottom-right';
@@ -119,7 +131,7 @@ const EmployerApplicationHandlerView: React.FC<Props> = ({ application }) => {
     if (unreadCountData && unreadCountData.count > 0) {
       markMessagesRead();
     }
-  }, [markMessagesRead, unreadCountData])
+  }, [markMessagesRead, unreadCountData]);
 
   const vouchers = application.summer_vouchers;
 
