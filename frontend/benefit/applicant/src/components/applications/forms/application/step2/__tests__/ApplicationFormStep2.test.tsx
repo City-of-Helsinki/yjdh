@@ -15,6 +15,7 @@ import {
   ORGANIZATION_TYPES,
 } from 'benefit-shared/constants';
 import { Application } from 'benefit-shared/types/application';
+import { useFormik } from 'formik';
 import React from 'react';
 import { stringFloatToFixed } from 'shared/utils/string.utils';
 
@@ -318,6 +319,38 @@ describe('ApplicationFormStep2', () => {
       })
     ).not.toBeInTheDocument();
   });
+
+  it.each([null, undefined])(
+    'toggles initially %s boolean checkboxes without turning them into arrays',
+    async (initialValue) => {
+      mockUseApplicationFormStep2.mockImplementation(() => {
+        const formik = useFormik({
+          initialValues: {
+            associationImmediateManagerCheck: initialValue,
+            employee: { isLivingInHelsinki: initialValue },
+          },
+          onSubmit: jest.fn(),
+        });
+
+        return createHookReturn({
+          organizationType: ORGANIZATION_TYPES.ASSOCIATION,
+          formik,
+        });
+      });
+
+      const user = setupUserAndRender(() => renderForm());
+      const manager = screen.getByRole('checkbox', { name: /Vakuutan/u });
+      const residence = screen.getByRole('checkbox', { name: 'Kyllä' });
+
+      for (const checkbox of [manager, residence]) {
+        expect(checkbox).not.toBeChecked();
+        await user.click(checkbox);
+        expect(checkbox).toBeChecked();
+        await user.click(checkbox);
+        expect(checkbox).not.toBeChecked();
+      }
+    }
+  );
 
   it('calls useDependentFieldsEffect and useAlertBeforeLeaving with current form values', () => {
     const hookReturn = createHookReturn({
