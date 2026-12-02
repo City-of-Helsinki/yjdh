@@ -52,7 +52,7 @@ describe('EmployerAttachmentForm', () => {
         attachments={[]}
       />
     );
-    await userEvent.click(screen.getByLabelText('Palkkatodistus'));
+    await userEvent.click(screen.getByLabelText('Palkkalaskelma'));
     const file = new File(['pdf'], 'liite.pdf', { type: 'application/pdf' });
     await userEvent.upload(
       screen.getByTestId('employer-attachment-file-input'),

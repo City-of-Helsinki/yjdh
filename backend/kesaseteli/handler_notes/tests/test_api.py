@@ -240,9 +240,7 @@ def test_update_note_non_author(staff_client):
 
 
 @pytest.mark.django_db
-def test_employer_message_cannot_be_modified_or_deleted_by_handler(
-    staff_client, user
-):
+def test_employer_message_cannot_be_modified_or_deleted_by_handler(staff_client, user):
     note = NoteFactory(author=user, from_employer=True, content="Original")
     url = reverse("v1:handlernotes-detail", kwargs={"pk": note.id})
 

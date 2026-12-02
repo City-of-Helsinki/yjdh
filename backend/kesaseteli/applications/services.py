@@ -61,6 +61,35 @@ LOGGER = logging.getLogger(__name__)
 User = get_user_model()
 
 
+def mark_additional_info_provided(application_id) -> bool:
+    """
+    Move an employer application from ADDITIONAL_INFORMATION_REQUESTED to
+    ADDITIONAL_INFORMATION_PROVIDED, e.g. after the employer has sent a message
+    or an attachment. Does nothing in any other status.
+
+    Returns True if the status was changed.
+    """
+    with transaction.atomic():
+        application = EmployerApplication.objects.select_for_update().get(
+            pk=application_id
+        )
+        if (
+            application.status
+            != EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+        ):
+            return False
+
+        application.status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
+        application.additional_info_provided_at = timezone.now()
+        application.save(
+            update_fields=["status", "additional_info_provided_at", "modified_at"]
+        )
+        application.summer_vouchers.filter(invoiced_at__isnull=True).update(
+            is_exported=False
+        )
+    return True
+
+
 @dataclass
 class ApproverActionResult:
     successful_ids: list[uuid.UUID | str] = field(default_factory=list)
