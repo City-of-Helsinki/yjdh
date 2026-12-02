@@ -11,8 +11,7 @@ from common.tests.factories import CompanyFactory
 from companies.models import Company
 from companies.tests.data.company_data import DUMMY_ORG_ROLES
 from shared.oidc.utils import get_organization_roles
-from shared.ytj.exceptions import YTJNotFoundError, YTJParseError
-from shared.ytj.ytj_client import YTJClient
+from shared.service_bus.service_bus_client import ServiceBusClient
 
 LOGGER = logging.getLogger(__name__)
 
@@ -56,6 +55,10 @@ def get_or_create_company_using_company_data(company_data: dict) -> Company:
     business_id = company_data.pop("business_id")
     ytj_data = company_data.pop("ytj_json", {})
 
+    # Remove extra fields from company_data
+    company_data.pop("industry_code", None)
+    company_data.pop("company_form_code", None)
+
     defaults = {"name": "", "ytj_json": ytj_data} | company_data
 
     defaults.setdefault(
@@ -85,12 +88,14 @@ def get_or_create_company_from_ytj_api(business_id: str) -> Company:
     """
     Create a company instance using the YTJ integration.
     """
-    ytj_client = YTJClient()
 
-    ytj_data = ytj_client.get_company_info_with_business_id(business_id)
-    company_data = ytj_client.get_company_data_from_ytj_data(ytj_data)
+    sb_client = ServiceBusClient()
+    company_data = sb_client.get_organisation_info_with_business_id(business_id)
 
-    company_data["ytj_json"] = ytj_data
+    # Data not found or parsing error in Service Bus Client
+    if company_data.get("street_address") == "" and company_data.get("postcode") == "":
+        raise ValueError
+
     return get_or_create_company_using_company_data(company_data)
 
 
@@ -126,9 +131,12 @@ def update_company_from_ytj(company: Company, raise_exception: bool = False) -> 
     are not disrupted.
     """
     try:
-        ytj_client = YTJClient()
-        ytj_data = ytj_client.get_company_info_with_business_id(company.business_id)
-        company_data = ytj_client.get_company_data_from_ytj_data(ytj_data)
+        sb_client = ServiceBusClient()
+        company_data = sb_client.get_organisation_info_with_business_id(
+            company.business_id
+        )
+        if not company_data:
+            raise ValueError("Empty company data returned from Service Bus")
 
         # Explicitly assign and merge fields
         company.name = company_data.get("name") or company.name
@@ -145,7 +153,7 @@ def update_company_from_ytj(company: Company, raise_exception: bool = False) -> 
         company.city = city.title() if city else company.city
 
         company.organization_type = resolve_organization_type(company.company_form)
-        company.ytj_json = ytj_data
+        company.ytj_json = company_data.get("ytj_json")
 
         company.save(
             update_fields=[
@@ -161,33 +169,23 @@ def update_company_from_ytj(company: Company, raise_exception: bool = False) -> 
             ]
         )
         LOGGER.info(f"Updated company {company.business_id} from YTJ")
-
-    except YTJNotFoundError:
-        # Expected business logic error: No need for Sentry, just log safely
-        LOGGER.warning(f"YTJ not found for business_id: {company.business_id}.")
-        if raise_exception:
-            raise
-
-    except YTJParseError as exc:
-        # Unexpected data format: Log cleanly, send full traceback to Sentry
+    except (KeyError, ValueError) as exc:
+        # Malformed/unparseable response: Log cleanly, send full traceback to Sentry
         LOGGER.error(
-            f"YTJ parse error for business_id: {company.business_id}. "
+            f"Malformed data error for business_id: {company.business_id}. "
             "Check Sentry for details."
         )
         if raise_exception:
             raise
         # Send to Sentry only if we swallow the exception locally
         sentry_sdk.capture_exception(exc)
-
     except RequestException as exc:
-        # Network/API failure: Log cleanly, send full traceback to Sentry
         LOGGER.error(
-            f"YTJ connection error for business_id: {company.business_id}. "
+            f"Service bus network error for business_id: {company.business_id}. "
             "Check Sentry for details."
         )
         if raise_exception:
             raise
-        # Send to Sentry only if we swallow the exception locally
         sentry_sdk.capture_exception(exc)
 
     return company
@@ -269,12 +267,10 @@ def get_or_create_company_using_organization_roles(
     if not company:
         try:
             company = get_or_create_company_from_ytj_api(business_id)
-        except YTJNotFoundError as e:
-            LOGGER.warning(f"YTJ API error for business_id {business_id}: {e}")
-        except RequestException as e:
-            LOGGER.error(f"YTJ API connection error for business_id {business_id}: {e}")
-        except YTJParseError as e:
-            LOGGER.error(f"YTJ API parsing error for business_id {business_id}: {e}")
+        except ValueError:
+            LOGGER.error(f"Service bus parsing error for business_id {business_id}")
+        except Exception as e:
+            LOGGER.error(f"Service bus error for business_id {business_id}: {e}")
 
         # If fetching from YTJ failed, use the fallback method
         if not company:
