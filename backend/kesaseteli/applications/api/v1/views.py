@@ -91,6 +91,7 @@ from applications.models import (
 from applications.services import (
     AuditAccessLogService,
     EmployerApplicationApproverService,
+    mark_additional_info_provided,
     TimelineService,
     VTJService,
 )
@@ -1763,9 +1764,7 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         url_path="additional-attachments",
         parser_classes=(MultiPartParser,),
     )
-    def post_additional_attachment(
-        self, request: Request, *args, **kwargs
-    ) -> Response:
+    def post_additional_attachment(self, request: Request, *args, **kwargs) -> Response:
         """
         Upload a single file as attachment to an already submitted application.
 
@@ -1817,6 +1816,10 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        # Decide by company membership: HandlerPermission accepts every user
+        # when NEXT_PUBLIC_MOCK_FLAG is on.
+        if not enforce_status and get_user_company(request) == obj.application.company:
+            mark_additional_info_provided(obj.application_id)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def _get_attachment(

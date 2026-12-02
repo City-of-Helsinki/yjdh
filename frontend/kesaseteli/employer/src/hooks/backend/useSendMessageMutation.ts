@@ -28,14 +28,23 @@ const useSendMessageMutation = (
           { content }
         )
       ),
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: [
-          BackendEndpoint.HANDLER_NOTES,
-          applicationId,
-          'external-messages',
-        ],
-      }),
+    onSuccess: async () => {
+      // The status may change to "additional information provided"
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: [
+            BackendEndpoint.HANDLER_NOTES,
+            applicationId,
+            'external-messages',
+          ],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: [
+            `${BackendEndpoint.EMPLOYER_APPLICATIONS}${applicationId}/`,
+          ],
+        }),
+      ]);
+    },
     onError: errorHandler,
   });
 };

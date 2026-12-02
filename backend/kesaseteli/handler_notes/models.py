@@ -63,11 +63,17 @@ class Note(TimeStampedModel, UUIDModel):
 
 
 class Template(TimeStampedModel, UUIDModel):
-    language = models.CharField(max_length=2, blank=False, choices=APPLICATION_LANGUAGE_CHOICES, default='fi')
-    target_group = models.CharField(max_length=8, blank=False, choices=TargetGroup.choices, default=TargetGroup.EMPLOYER)
+    language = models.CharField(
+        max_length=2, blank=False, choices=APPLICATION_LANGUAGE_CHOICES, default="fi"
+    )
+    target_group = models.CharField(
+        max_length=8,
+        blank=False,
+        choices=TargetGroup.choices,
+        default=TargetGroup.EMPLOYER,
+    )
     heading = models.CharField(max_length=255, blank=False, verbose_name=_("heading"))
     text = models.TextField(max_length=4096, blank=False, verbose_name=_("text"))
 
     def __str__(self):
         return f"{self.heading} ({self.language})"
-
