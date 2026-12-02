@@ -12,6 +12,7 @@ from rest_framework.response import Response
 
 from applications.api.v1.permissions import has_employer_application_permission
 from applications.models import EmployerApplication
+from applications.services import mark_additional_info_provided
 from common.permissions import HandlerPermission
 from handler_notes.api.v1.serializers import (
     EmployerMessageSerializer,
@@ -145,9 +146,8 @@ class NoteViewSet(viewsets.ModelViewSet):
         permission_classes=[permissions.IsAuthenticated, IsEmployer],
     )
     def external_messages(self, request, pk=None):
-        queryset = (
-            _get_employer_application_external_messages_queryset(pk)
-            .order_by("-created_at")
+        queryset = _get_employer_application_external_messages_queryset(pk).order_by(
+            "-created_at"
         )
 
         serializer = self.get_serializer(queryset, many=True)
@@ -196,6 +196,7 @@ class NoteViewSet(viewsets.ModelViewSet):
             seen_at=timezone.now(),
             seen_by=request.user,
         )
+        mark_additional_info_provided(pk)
         return Response(self.get_serializer(note).data, status=status.HTTP_201_CREATED)
 
 

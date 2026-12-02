@@ -594,6 +594,37 @@ def test_additional_attachment_for_submitted_application_creates_timeline_entry(
 
 @pytest.mark.django_db
 @override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_additional_attachment_moves_requested_application_to_provided(
+    request, api_client, submitted_summer_voucher
+):
+    application = submitted_summer_voucher.application
+    application.status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+    application.save()
+
+    with open(
+        os.path.join(request.fspath.dirname, "data", "valid_pdf_file.pdf"), "rb"
+    ) as valid_file:
+        response = api_client.post(
+            reverse(
+                "v1:employersummervoucher-post-additional-attachment",
+                kwargs={"pk": submitted_summer_voucher.pk},
+            ),
+            {
+                "attachment_file": valid_file,
+                "attachment_type": str(AttachmentType.PAYSLIP),
+            },
+            format="multipart",
+        )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    application.refresh_from_db()
+    assert (
+        application.status == EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
+    )
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
 @pytest.mark.parametrize(
     "attachment_type", [attachment_type for attachment_type in AttachmentType.values]
 )

@@ -11,6 +11,7 @@ from handler_notes.models import Note
 from shared.common.tests.conftest import force_login_user
 from shared.common.tests.factories import UserFactory
 
+
 @pytest.fixture
 def employer_setup():
     company = CompanyFactory()
@@ -60,9 +61,7 @@ def test_employer_message_does_not_count_as_unread(employer_setup):
 @pytest.mark.parametrize("content", ["", "   "])
 def test_empty_message_rejected(employer_setup, content):
     client, application, _ = employer_setup
-    response = client.post(
-        _send_url(application), {"content": content}, format="json"
-    )
+    response = client.post(_send_url(application), {"content": content}, format="json")
     assert response.status_code == status.HTTP_400_BAD_REQUEST
 
 
@@ -81,9 +80,7 @@ def test_employer_cannot_send_to_other_company_application(employer_setup):
 @pytest.mark.django_db
 def test_unauthenticated_cannot_send(api_client):
     application = EmployerApplicationFactory()
-    response = api_client.post(
-        _send_url(application), {"content": "Hi"}, format="json"
-    )
+    response = api_client.post(_send_url(application), {"content": "Hi"}, format="json")
     assert response.status_code in (
         status.HTTP_401_UNAUTHORIZED,
         status.HTTP_403_FORBIDDEN,
@@ -98,3 +95,31 @@ def test_handler_cannot_send_as_employer(staff_client):
         _send_url(application), {"content": "Hi"}, format="json"
     )
     assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_message_moves_requested_application_to_provided(employer_setup):
+    client, application, _ = employer_setup
+    application.status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+    application.save()
+
+    response = client.post(_send_url(application), {"content": "Info"}, format="json")
+
+    assert response.status_code == status.HTTP_201_CREATED
+    application.refresh_from_db()
+    assert (
+        application.status == EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
+    )
+    assert application.additional_info_provided_at is not None
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_message_does_not_change_other_statuses(employer_setup):
+    client, application, _ = employer_setup
+
+    client.post(_send_url(application), {"content": "Hi"}, format="json")
+
+    application.refresh_from_db()
+    assert application.status == EmployerApplicationStatus.SUBMITTED

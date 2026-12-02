@@ -23,9 +23,7 @@ def test_get_templates_all(staff_client):
 @pytest.mark.django_db
 def test_get_templates_filtered_by_type_youth(staff_client):
     """Test getting templates with type=youth returns only youth templates."""
-    TemplateFactory(
-        target_group=TargetGroup.EMPLOYER, heading="Employer Template"
-    )
+    TemplateFactory(target_group=TargetGroup.EMPLOYER, heading="Employer Template")
     youth_template = TemplateFactory(
         target_group=TargetGroup.YOUTH, heading="Youth Template"
     )
@@ -46,9 +44,7 @@ def test_get_templates_filtered_by_type_employer(staff_client):
     emp_template = TemplateFactory(
         target_group=TargetGroup.EMPLOYER, heading="Employer Template"
     )
-    TemplateFactory(
-        target_group=TargetGroup.YOUTH, heading="Youth Template"
-    )
+    TemplateFactory(target_group=TargetGroup.YOUTH, heading="Youth Template")
 
     url = reverse("v1:templates-list")
     response = staff_client.get(f"{url}?target_group=employer")
@@ -64,9 +60,7 @@ def test_get_templates_filtered_by_type_employer(staff_client):
 def test_get_templates_case_insensitive(staff_client):
     """Test type filter works regardless of case (e.g., Youth, EMPLOYER)."""
     TemplateFactory(target_group=TargetGroup.EMPLOYER, heading="Employer 1")
-    youth_template = TemplateFactory(
-        target_group=TargetGroup.YOUTH, heading="Youth 1"
-    )
+    youth_template = TemplateFactory(target_group=TargetGroup.YOUTH, heading="Youth 1")
 
     url = reverse("v1:templates-list")
     response = staff_client.get(f"{url}?target_group=Youth")

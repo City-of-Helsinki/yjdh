@@ -4,15 +4,18 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('handler_notes', '0003_template'),
+        ("handler_notes", "0003_template"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='note',
-            name='from_employer',
-            field=models.BooleanField(default=False, help_text='True if the message was written by the employer to the handler.', verbose_name='from employer'),
+            model_name="note",
+            name="from_employer",
+            field=models.BooleanField(
+                default=False,
+                help_text="True if the message was written by the employer to the handler.",
+                verbose_name="from employer",
+            ),
         ),
     ]
