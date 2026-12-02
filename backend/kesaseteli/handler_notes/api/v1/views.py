@@ -7,16 +7,24 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from applications.api.v1.permissions import has_employer_application_permission
 from applications.models import EmployerApplication
+from applications.services import mark_additional_info_provided
 from common.permissions import HandlerPermission
-from handler_notes.api.v1.serializers import NoteSerializer
+from handler_notes.api.v1.serializers import (
+    EmployerMessageSerializer,
+    NoteSerializer,
+    TemplateSerializer,
+)
 from handler_notes.enums import NoteType
-from handler_notes.models import Note
+from handler_notes.models import Note, Template
 from handler_notes.services import (
+    _get_employer_application_content_type,
     _get_employer_application_external_messages_queryset,
+    _get_unread_handler_messages_queryset,
     _handle_additional_info_request,
     send_external_message_email,
 )
@@ -27,11 +35,15 @@ LOGGER = logging.getLogger(__name__)
 class NoteModificationPermission(permissions.BasePermission):
     """
     Permission class to only allow the author of a note to edit or delete it.
+    Messages written by an employer can never be edited or deleted by handlers.
     """
 
     def has_object_permission(self, request, view, obj):
         if request.method in permissions.SAFE_METHODS:
             return True
+        if obj.from_employer:
+            self.message = _("Messages sent by an employer cannot be modified.")
+            return False
         if obj.author != request.user:
             if request.method == "DELETE":
                 self.message = _("You can only delete your own notes.")
@@ -117,7 +129,7 @@ class NoteViewSet(viewsets.ModelViewSet):
     )
     def unread_messages_count(self, request, pk=None):
         count = (
-            _get_employer_application_external_messages_queryset(pk)
+            _get_unread_handler_messages_queryset(pk)
             .filter(
                 seen_at__isnull=True,
             )
@@ -150,8 +162,61 @@ class NoteViewSet(viewsets.ModelViewSet):
     )
     def mark_read(self, request, pk=None):
         LOGGER.debug(f"Marking external messages as read for {pk=}")
-        _get_employer_application_external_messages_queryset(pk).filter(
+        _get_unread_handler_messages_queryset(pk).filter(
             seen_at__isnull=True,
         ).update(seen_at=timezone.now(), seen_by=request.user)
 
         return Response(status=status.HTTP_200_OK)
+
+    @action(
+        methods=["post"],
+        detail=True,
+        url_path="send-message",
+        url_name="send-message",
+        permission_classes=[permissions.IsAuthenticated, IsEmployer],
+    )
+    @transaction.atomic
+    def send_message(self, request, pk=None):
+        """Employer sends a message to the handler."""
+        if HandlerPermission.has_user_permission(request.user):
+            # Handlers write messages through the regular note endpoints.
+            raise PermissionDenied(_("Handlers cannot send messages as an employer."))
+
+        serializer = EmployerMessageSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        note = Note.objects.create(
+            content_type=_get_employer_application_content_type(),
+            object_id=pk,
+            note_type=NoteType.EXTERNAL_MESSAGE,
+            content=serializer.validated_data["content"],
+            author=request.user,
+            from_employer=True,
+            # Employer's own message is not "unread" for the employer.
+            seen_at=timezone.now(),
+            seen_by=request.user,
+        )
+        mark_additional_info_provided(pk)
+        return Response(self.get_serializer(note).data, status=status.HTTP_201_CREATED)
+
+
+class TemplateViewSet(viewsets.ModelViewSet):
+    queryset = Template.objects.all()
+    serializer_class = TemplateSerializer
+    permission_classes = [
+        permissions.IsAuthenticated,
+        HandlerPermission,
+    ]
+
+    def get_queryset(self):
+        qs = Template.objects.all()
+
+        if hasattr(self, "request"):
+            template_type = self.request.query_params.get("target_group")
+            template_lang = self.request.query_params.get("lang")
+            if template_type:
+                qs = qs.filter(target_group=template_type.lower())
+            if template_lang:
+                qs = qs.filter(language=template_lang)
+
+        return qs

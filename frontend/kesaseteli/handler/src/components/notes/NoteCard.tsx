@@ -45,6 +45,7 @@ const NoteCard: React.FC<Props> = ({
 
   const canEditOrDelete =
     isAuthor &&
+    !note.from_employer &&
     isModifiableDate &&
     hasNotePermission(note.target_type, note.note_type);
 

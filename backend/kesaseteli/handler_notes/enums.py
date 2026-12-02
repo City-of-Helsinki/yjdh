@@ -10,3 +10,8 @@ class NoteType(models.TextChoices):
         "external_message",
         _("External Message"),
     )
+
+
+class TargetGroup(models.TextChoices):
+    EMPLOYER = ("employer", _("Employer"))
+    YOUTH = ("youth", _("Youth"))
