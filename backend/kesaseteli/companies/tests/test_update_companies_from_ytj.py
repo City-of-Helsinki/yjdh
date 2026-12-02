@@ -5,7 +5,6 @@ from django.conf import settings
 from django.core.management import call_command
 
 from companies.models import Company
-from companies.tests.conftest import mock_service_bus_response
 
 
 @pytest.mark.django_db

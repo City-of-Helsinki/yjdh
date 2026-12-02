@@ -135,6 +135,8 @@ def update_company_from_ytj(company: Company, raise_exception: bool = False) -> 
         company_data = sb_client.get_organisation_info_with_business_id(
             company.business_id
         )
+        if not company_data:
+            raise ValueError("Empty company data returned from Service Bus")
 
         # Explicitly assign and merge fields
         company.name = company_data.get("name") or company.name
@@ -167,8 +169,8 @@ def update_company_from_ytj(company: Company, raise_exception: bool = False) -> 
             ]
         )
         LOGGER.info(f"Updated company {company.business_id} from YTJ")
-    except KeyError as exc:
-        # Network/API failure: Log cleanly, send full traceback to Sentry
+    except (KeyError, ValueError) as exc:
+        # Malformed/unparseable response: Log cleanly, send full traceback to Sentry
         LOGGER.error(
             f"Malformed data error for business_id: {company.business_id}. "
             "Check Sentry for details."

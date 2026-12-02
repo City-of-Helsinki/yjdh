@@ -129,7 +129,7 @@ def test_get_company_from_ytj(api_client, requests_mock):
 )
 def test_get_company_not_found_from_ytj(api_client, requests_mock, user):
     matcher = re.compile(re.escape(settings.SERVICE_BUS_BASE_URL))
-    requests_mock.get(matcher, text="Error", status_code=404)
+    requests_mock.post(matcher, text="Error", status_code=404)
 
     org_roles_json = {
         "name": "Activenakusteri Oy",

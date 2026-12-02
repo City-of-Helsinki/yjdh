@@ -14,7 +14,6 @@ from companies.services import (
     resolve_organization_type,
     update_company_from_ytj,
 )
-from companies.tests.conftest import mock_service_bus_response
 
 
 @pytest.mark.django_db
@@ -138,7 +137,9 @@ def test_resolve_organization_type(company_form, expected_type):
 
 
 @pytest.mark.django_db
-def test_update_company_from_ytj_success(requests_mock, mock_service_bus_response):
+def test_update_company_from_ytj_success(
+    requests_mock, settings, mock_service_bus_response
+):
     Company.objects.all().delete()
     company = Company.objects.create(
         name="Old Name Oy",
@@ -159,7 +160,7 @@ def test_update_company_from_ytj_success(requests_mock, mock_service_bus_respons
     )
 
     requests_mock.post(
-        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
+        f"{settings.SERVICE_BUS_BASE_URL}/GetCompany",
         json=service_bus_api_data,
         status_code=200,
     )
@@ -180,7 +181,7 @@ def test_update_company_from_ytj_success(requests_mock, mock_service_bus_respons
 
 
 @pytest.mark.django_db
-def test_update_company_from_ytj_not_found(requests_mock):
+def test_update_company_from_ytj_not_found(requests_mock, settings):
     Company.objects.all().delete()
     company = Company.objects.create(
         name="Old Name Oy",
@@ -192,7 +193,7 @@ def test_update_company_from_ytj_not_found(requests_mock):
     )
 
     requests_mock.post(
-        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
+        f"{settings.SERVICE_BUS_BASE_URL}/GetCompany",
         status_code=404,
     )
 
@@ -206,7 +207,7 @@ def test_update_company_from_ytj_not_found(requests_mock):
 @pytest.mark.django_db(transaction=True)
 @override_settings(UPDATE_COMPANY_FROM_YTJ_ON_SUBMIT=True)
 def test_employer_application_submission_triggers_ytj_update(
-    requests_mock, mock_service_bus_response
+    requests_mock, settings, mock_service_bus_response
 ):
     # 1. Create a company missing YTJ data
     company = Company.objects.create(
@@ -233,7 +234,7 @@ def test_employer_application_submission_triggers_ytj_update(
     )
 
     requests_mock.post(
-        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
+        f"{settings.SERVICE_BUS_BASE_URL}/GetCompany",
         json=service_bus_api_data,
         status_code=200,
     )
@@ -258,7 +259,7 @@ def test_employer_application_submission_triggers_ytj_update(
 @pytest.mark.django_db(transaction=True)
 @override_settings(UPDATE_COMPANY_FROM_YTJ_ON_SUBMIT=True)
 def test_employer_application_submission_triggers_ytj_update_with_existing_data(
-    requests_mock, mock_service_bus_response
+    requests_mock, settings, mock_service_bus_response
 ):
     business_id = "1111111-1"
     # 1. Create a company WITH existing YTJ data
@@ -295,7 +296,7 @@ def test_employer_application_submission_triggers_ytj_update_with_existing_data(
     )
 
     requests_mock.post(
-        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
+        f"{settings.SERVICE_BUS_BASE_URL}/GetCompany",
         json=new_service_bus_response,
         status_code=200,
     )
@@ -320,6 +321,7 @@ def test_employer_application_submission_triggers_ytj_update_with_existing_data(
 @pytest.mark.django_db
 def test_update_company_from_ytj_updates_modified_at(
     requests_mock,
+    settings,
     mock_service_bus_response,
     freezer,
 ):
@@ -347,7 +349,7 @@ def test_update_company_from_ytj_updates_modified_at(
     )
 
     requests_mock.post(
-        "https://ytj-api0.test.apigw.hel.fi/api/GetCompany",
+        f"{settings.SERVICE_BUS_BASE_URL}/GetCompany",
         json=service_bus_data,
         status_code=200,
     )
