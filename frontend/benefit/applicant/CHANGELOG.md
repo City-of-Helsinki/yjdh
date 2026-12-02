@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.3](https://github.com/City-of-Helsinki/yjdh/compare/benefit-applicant-v4.5.2...benefit-applicant-v4.5.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **benefit:** Keep checkbox values boolean with React 19 ([3fa9fc4](https://github.com/City-of-Helsinki/yjdh/commit/3fa9fc4797ebeebdd3fa9cb846cc6eccbb4c8c2c))
+
 ## [4.5.2](https://github.com/City-of-Helsinki/yjdh/compare/benefit-applicant-v4.5.1...benefit-applicant-v4.5.2) (2026-11-26)
 
 
