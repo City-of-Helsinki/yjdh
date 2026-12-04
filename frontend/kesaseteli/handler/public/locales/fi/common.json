@@ -62,7 +62,7 @@
     "noSerialNumber": "Ei sarjanumeroa",
     "ageFormat": "{{age}}v (synt. {{birthYear}})",
     "columns": {
-      "applicantName": "Hakijan nimi",
+      "applicantName": "Työntekijän nimi",
       "ssn": "Henkilötunnus",
       "status": "Tila",
       "receivedDate": "Vastaanotettu",
