@@ -260,7 +260,20 @@ class YouthApplicationFilter(filters.FilterSet):
         fields = ["status"]
 
     def filter_search(self, queryset, name, value):
+        """
+        Filter queryset by the search string.
+        Find youth applications by full name or summer voucher serial number.
+        """
         if value:
+            normalized_value = value.replace(" ", "").lower()
+            matching_voucher_serial_numbers = [
+                voucher.summer_voucher_serial_number
+                for voucher in YouthSummerVoucher.objects.filter(
+                    youth_application__in=queryset
+                )
+                if normalized_value
+                in voucher.user_showable_serial_number.replace(" ", "").lower()
+            ]
             return queryset.annotate(
                 full_name=Concat(
                     "first_name",
@@ -268,7 +281,16 @@ class YouthApplicationFilter(filters.FilterSet):
                     "last_name",
                     output_field=CharField(),
                 )
-            ).filter(full_name__icontains=value)
+            ).filter(
+                Q(full_name__icontains=value)
+                | Q(
+                    youth_summer_voucher__summer_voucher_serial_number__in=(
+                        matching_voucher_serial_numbers
+                    )
+                )
+                # SearchField stores only a hash so only exact match is possible
+                | Q(social_security_number=value.strip().upper())
+            )
         return queryset
 
     def filter_is_assigned_to_me(self, queryset, name, value):
@@ -1357,15 +1379,35 @@ class EmployerApplicationFilter(filters.FilterSet):
         """
         Filter queryset by the search string.
         Find applications by company name, contact person name,
-        summer voucher serial number, or bank account number.
+        summer voucher serial number, bank account number, youth's full name,
+        or the application user's full name (first and last name concatenated).
         """
         if value:
             normalized_value = value.replace(" ", "")
+            youth_application_path = (
+                "summer_vouchers__youth_summer_voucher__youth_application"
+            )
+            queryset = queryset.annotate(
+                youth_full_name=Concat(
+                    f"{youth_application_path}__first_name",
+                    Value(" "),
+                    f"{youth_application_path}__last_name",
+                    output_field=CharField(),
+                ),
+                user_full_name=Concat(
+                    "user__first_name",
+                    Value(" "),
+                    "user__last_name",
+                    output_field=CharField(),
+                ),
+            )
 
             search_filter = (
                 Q(company__name__icontains=value)
                 | Q(contact_person_name__icontains=value)
                 | Q(bank_account_number__icontains=normalized_value)
+                | Q(youth_full_name__icontains=value)
+                | Q(user_full_name__icontains=value)
             )
 
             matching_voucher_serial_numbers = [
