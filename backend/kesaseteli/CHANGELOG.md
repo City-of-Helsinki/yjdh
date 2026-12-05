@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.24.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-backend-v1.23.0...kesaseteli-backend-v1.24.0) (2026-12-05)
+
+
+### Features
+
+* **ks, employer:** Added field to exported excel ([2a2b663](https://github.com/City-of-Helsinki/yjdh/commit/2a2b6634a5f5bf13fd87e33b926327cf695bf50e))
+* **ks:** Add office and cost_office fields to models ([b36f1b6](https://github.com/City-of-Helsinki/yjdh/commit/b36f1b6bf0ca02a35ae7c2798fe48852dd09df1f))
+* **ks:** Comments and other issues fixed ([c0e0a8e](https://github.com/City-of-Helsinki/yjdh/commit/c0e0a8e4aaf172f957d16ac5a1696a50cb284ebd))
+* **ks:** Correct excel fields selected ([27c795b](https://github.com/City-of-Helsinki/yjdh/commit/27c795b7a91d96f8a9b69c0df266c884ee62232f))
+* **ks:** Corrected models.py ([87caf86](https://github.com/City-of-Helsinki/yjdh/commit/87caf86eef57d55afcae070ad6988280666809ff))
+* **ks:** Ensure export selects only current company ([cb5462d](https://github.com/City-of-Helsinki/yjdh/commit/cb5462da790ba4f8abb5e60cfb5b81141747813b))
+* **ks:** Excel export backend ([952e28c](https://github.com/City-of-Helsinki/yjdh/commit/952e28c37418288a359fa28d6a0f7ebd110e1927))
+* **ks:** Excel export for employers ([98431b3](https://github.com/City-of-Helsinki/yjdh/commit/98431b3ced6dc969de08528b87dc859ac33b35d4))
+* **ks:** Status column added to excel export ([f9dcd9a](https://github.com/City-of-Helsinki/yjdh/commit/f9dcd9a3470df1a645cd1c98669c1e6e70412508))
+
 ## [1.23.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-backend-v1.22.0...kesaseteli-backend-v1.23.0) (2026-11-11)
 
 
