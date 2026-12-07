@@ -10,7 +10,10 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
-from applications.api.v1.permissions import has_employer_application_permission
+from applications.api.v1.permissions import (
+    ALLOWED_APPLICATION_MESSAGING_STATUSES,
+    has_employer_application_permission,
+)
 from applications.models import EmployerApplication
 from applications.services import mark_additional_info_provided
 from common.permissions import HandlerPermission
@@ -72,7 +75,11 @@ class IsEmployer(permissions.BasePermission):
 
         try:
             application = EmployerApplication.objects.get(pk=application_id)
-            return has_employer_application_permission(request, application)
+            return has_employer_application_permission(
+                request,
+                application,
+                allowed_statuses=ALLOWED_APPLICATION_MESSAGING_STATUSES,
+            )
         except (EmployerApplication.DoesNotExist, ValidationError):
             return False
 
