@@ -1,6 +1,6 @@
 import { ButtonSize } from 'hds-react';
 import { useTranslation } from 'next-i18next';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Button from 'shared/components/button/Button';
 import useLocale from 'shared/hooks/useLocale';
 
@@ -19,23 +19,39 @@ const CHAR_COUNTER_WARN_THRESHOLD = 100;
 
 type Props = {
   applicationId: string;
+  /** Optional controlled draft, lets the parent keep it across remounts. */
+  draft?: string;
+  onDraftChange?: (value: string) => void;
 };
 
-const EmployerMessageForm: React.FC<Props> = ({ applicationId }) => {
+const EmployerMessageForm: React.FC<Props> = ({
+  applicationId,
+  draft,
+  onDraftChange,
+}) => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const [content, setContent] = useState('');
+  const [localContent, setLocalContent] = useState('');
+  const isControlled = draft !== undefined && onDraftChange !== undefined;
+  const content = isControlled ? draft : localContent;
+  const setContent = isControlled ? onDraftChange : setLocalContent;
+  const latestContent = useRef(content);
+  latestContent.current = content;
   const { mutate: sendMessage, isPending } =
     useSendMessageMutation(applicationId);
 
   const handleSubmit = (event: React.FormEvent): void => {
     event.preventDefault();
     if (!content.trim() || isPending) return;
+    const submittedContent = content;
     sendMessage(
-      { content: content.trim() },
+      { content: submittedContent.trim() },
       {
         onSuccess: () => {
-          setContent('');
+          // Keep edits made while the request was pending
+          if (latestContent.current === submittedContent) {
+            setContent('');
+          }
         },
       }
     );

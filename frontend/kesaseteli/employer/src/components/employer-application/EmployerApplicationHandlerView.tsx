@@ -37,8 +37,12 @@ type Props = {
 };
 
 const EmployerApplicationPanel: React.FC<
-  Props & { voucher: HandlerSummerVoucher }
-> = ({ application, voucher }) => {
+  Props & {
+    voucher: HandlerSummerVoucher;
+    messageDraft: string;
+    onMessageDraftChange: (value: string) => void;
+  }
+> = ({ application, voucher, messageDraft, onMessageDraftChange }) => {
   const { data: messages } = useExternalMessagesQuery(application.id);
   const { t } = useTranslation();
 
@@ -77,7 +81,11 @@ const EmployerApplicationPanel: React.FC<
             attachments={voucher.attachments ?? []}
           />
         )}
-        <EmployerMessageForm applicationId={application.id} />
+        <EmployerMessageForm
+          applicationId={application.id}
+          draft={messageDraft}
+          onDraftChange={onMessageDraftChange}
+        />
         {messages &&
           messages.map((message) => (
             <$Message key={message.id} $fromEmployer={message.from_employer}>
@@ -119,6 +127,8 @@ const EmployerApplicationHandlerView: React.FC<Props> = ({ application }) => {
   const [isNotificationOpen, setIsNotificationOpen] = useState(true);
   const [isMessageNotificationOpen, setIsMessageNotificationOpen] =
     useState(true);
+  // Held here so the unsent message survives voucher tab switches
+  const [messageDraft, setMessageDraft] = useState('');
   const { data: unreadCountData } = useUnreadMessagesCountQuery(application.id);
   const { mutate: markMessagesRead } = useMarkMessagesReadMutation(
     application.id
@@ -162,7 +172,12 @@ const EmployerApplicationHandlerView: React.FC<Props> = ({ application }) => {
             {t('common:newMessages.text')}
           </Notification>
         )}
-        <EmployerApplicationPanel application={application} voucher={voucher} />
+        <EmployerApplicationPanel
+          application={application}
+          voucher={voucher}
+          messageDraft={messageDraft}
+          onMessageDraftChange={setMessageDraft}
+        />
       </>
     );
   }
@@ -207,6 +222,8 @@ const EmployerApplicationHandlerView: React.FC<Props> = ({ application }) => {
             <EmployerApplicationPanel
               application={application}
               voucher={voucher}
+              messageDraft={messageDraft}
+              onMessageDraftChange={setMessageDraft}
             />
           </TabPanel>
         ))}

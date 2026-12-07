@@ -10,7 +10,7 @@ from django.db import transaction
 from django.db.models import Count, F, Func, Prefetch
 from django.db.utils import ProgrammingError
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.utils import translation
 from django.utils.decorators import method_decorator
 from django.utils.text import format_lazy
@@ -1678,10 +1678,13 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         HandlerPermission | EmployerSummerVoucherPermission,
     ]
 
-    def get_queryset(self):
+    def get_queryset(self, restrict_status: bool = True):
         """
         Fetch summer vouchers of DRAFT/SUBMITTED status applications
         of the user's company.
+
+        :param restrict_status: If False, the application status filter is not
+            applied for the user's company's vouchers.
         """
         queryset = (
             super()
@@ -1704,10 +1707,12 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         user_company = get_user_company(self.request)
 
         if user_company:
-            return queryset.filter(
-                application__company=user_company,
-                application__status__in=ALLOWED_APPLICATION_VIEW_STATUSES,
-            )
+            queryset = queryset.filter(application__company=user_company)
+            if restrict_status:
+                queryset = queryset.filter(
+                    application__status__in=ALLOWED_APPLICATION_VIEW_STATUSES
+                )
+            return queryset
 
         # If the user does not represent an organization (e.g. lost permissions),
         # they should not see any summer vouchers.
@@ -1758,6 +1763,7 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
             404: OpenApiResponse(description="Voucher not found"),
         },
     )
+    @transaction.atomic
     @action(
         methods=("POST",),
         detail=True,
@@ -1774,7 +1780,16 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         return self._create_attachment(request, enforce_status=False)
 
     def _create_attachment(self, request: Request, enforce_status: bool) -> Response:
-        obj = self.get_object()
+        if enforce_status:
+            obj = self.get_object()
+        else:
+            # Additional attachments are allowed in any application status, so the
+            # status-based lookup filter and object permission are skipped. The
+            # company membership is still enforced below for non-handlers.
+            obj = get_object_or_404(
+                self.filter_queryset(self.get_queryset(restrict_status=False)),
+                **{self.lookup_field: self.kwargs[self.lookup_field]},
+            )
 
         is_handler = HandlerPermission.has_user_permission(request.user)
 

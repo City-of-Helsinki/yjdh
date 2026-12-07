@@ -123,3 +123,44 @@ def test_message_does_not_change_other_statuses(employer_setup):
 
     application.refresh_from_db()
     assert application.status == EmployerApplicationStatus.SUBMITTED
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+@pytest.mark.parametrize(
+    "app_status",
+    [
+        EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED,
+        EmployerApplicationStatus.APPLICATION_HANDLING,
+    ],
+)
+def test_employer_keeps_messaging_access_after_info_provided(
+    employer_setup, app_status
+):
+    client, application, _ = employer_setup
+    application.status = app_status
+    application.save()
+
+    kwargs = {"pk": application.pk}
+    assert (
+        client.post(
+            _send_url(application), {"content": "More"}, format="json"
+        ).status_code
+        == status.HTTP_201_CREATED
+    )
+    assert (
+        client.get(
+            reverse("v1:handlernotes-external-messages", kwargs=kwargs)
+        ).status_code
+        == status.HTTP_200_OK
+    )
+    assert (
+        client.get(
+            reverse("v1:handlernotes-unread-messages-count", kwargs=kwargs)
+        ).status_code
+        == status.HTTP_200_OK
+    )
+    assert (
+        client.post(reverse("v1:handlernotes-mark-read", kwargs=kwargs)).status_code
+        == status.HTTP_200_OK
+    )
