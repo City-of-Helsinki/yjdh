@@ -5,12 +5,19 @@ import FakeObjectFactory from 'kesaseteli-shared/__tests__/utils/FakeObjectFacto
 import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 import React from 'react';
 
+import useExternalMessagesQuery from '../../../hooks/backend/useExternalMessagesQuery';
 import HandlerEmployerApplication, {
   HandlerSummerVoucher,
 } from '../../../types/HandlerEmployerApplication';
 import EmployerApplicationHandlerView from '../EmployerApplicationHandlerView';
 
+jest.mock('../../../hooks/backend/useExternalMessagesQuery', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}));
+
 const fakeObjectFactory = new FakeObjectFactory();
+const mockUseExternalMessagesQuery = jest.mocked(useExternalMessagesQuery);
 
 const mockVoucher1: HandlerSummerVoucher = {
   ...fakeObjectFactory.fakeHandlerSummerVoucher({
@@ -117,6 +124,9 @@ describe('EmployerApplicationHandlerView', () => {
 
   beforeEach(() => {
     matchMediaMatches = false;
+    mockUseExternalMessagesQuery.mockReturnValue({
+      data: [],
+    } as unknown as ReturnType<typeof useExternalMessagesQuery>);
   });
 
   it('renders both sections without tab chrome when there is one voucher', () => {
@@ -128,6 +138,63 @@ describe('EmployerApplicationHandlerView', () => {
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     expect(screen.getByText(/testiyritys oy/i)).toBeInTheDocument();
     expect(screen.getByText(/nuoren tiedot/i)).toBeInTheDocument();
+  });
+
+  it('renders each message author in a paragraph below the date', () => {
+    mockUseExternalMessagesQuery.mockReturnValue({
+      data: [
+        {
+          id: 'employer-message',
+          content: 'Employer message',
+          author_username: 'employer',
+          author_name: 'Employer Author',
+          note_type: 'external_message',
+          is_important: false,
+          created_at: '2024-06-01T12:00:00Z',
+          modified_at: '2024-06-01T12:00:00Z',
+          target_type: 'employerapplication',
+          target_id: 'app-1',
+          from_employer: true,
+        },
+        {
+          id: 'handler-message',
+          content: 'Handler message',
+          author_username: 'handler',
+          author_name: 'Handler Author',
+          note_type: 'external_message',
+          is_important: false,
+          created_at: '2024-06-02T12:00:00Z',
+          modified_at: '2024-06-02T12:00:00Z',
+          target_type: 'employerapplication',
+          target_id: 'app-1',
+          from_employer: false,
+        },
+      ],
+    } as ReturnType<typeof useExternalMessagesQuery>);
+
+    renderComponent(
+      <EmployerApplicationHandlerView
+        application={mockApplicationSingleVoucher}
+      />
+    );
+
+    const employerAuthor = screen.getByText('Employer Author');
+    const handlerAuthor = screen.getByText('Handler Author');
+
+    expect(employerAuthor.tagName).toBe('P');
+    expect(employerAuthor).toHaveClass('message-author');
+    expect(
+      screen.getByText('Employer Author', {
+        selector: 'p.message-date + p.message-author',
+      })
+    ).toBe(employerAuthor);
+    expect(handlerAuthor.tagName).toBe('P');
+    expect(handlerAuthor).toHaveClass('message-author');
+    expect(
+      screen.getByText('Handler Author', {
+        selector: 'p.message-date + p.message-author',
+      })
+    ).toBe(handlerAuthor);
   });
 
   it('renders tabs when there are multiple vouchers (legacy data)', () => {

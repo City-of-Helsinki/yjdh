@@ -120,6 +120,11 @@ export const $Message = styled.div<{ $fromEmployer?: boolean }>`
     margin-bottom: var(--spacing-xs);
   }
 
+  p[class*='message-author'] {
+    font-weight: bold;
+    margin-bottom: var(--spacing-xs);
+  }
+
   div[class*='StatusLabel'] {
     margin-bottom: 0;
   }
