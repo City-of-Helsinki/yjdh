@@ -92,6 +92,7 @@ const EmployerApplicationPanel: React.FC<
               <p className="message-date">
                 {convertToUIDateAndTimeFormat(message.created_at)}
               </p>
+              <p className="message-author">{message.author_name}</p>
               <div className="message-content">
                 {message.content
                   .split('\n')
