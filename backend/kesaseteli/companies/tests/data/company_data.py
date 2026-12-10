@@ -101,3 +101,106 @@ DUMMY_YTJ_RESPONSE = {
         }
     ]
 }
+
+DUMMY_SERVICE_BUS_RESPONSE = {
+    "GetCompanyResult": {
+        "Company": {
+            "BusinessId": "0201242-7",
+            "TradeName": {
+                "Name": "Dummy company",
+                "Type": {
+                    "PrimaryCode": "TLAJI",
+                    "SecondaryCode": "1",
+                    "Descriptions": {
+                        "CodeDescription": [
+                            {
+                                "Language": "fi",
+                                "Type": "Default",
+                                "Description": "Toiminimi",
+                            },
+                            {
+                                "Language": "sv",
+                                "Type": "Default",
+                                "Description": "Firma",
+                            },
+                            {
+                                "Language": "en",
+                                "Type": "Default",
+                                "Description": "Company name",
+                            },
+                        ]
+                    },
+                },
+            },
+            "LegalForm": {
+                "CodeActive": True,
+                "Validity": {
+                    "StartDate": "1960-01-01T00:00:00.000+00:00",
+                    "EndDate": None,
+                },
+                "Type": {
+                    "PrimaryCode": "YRMU",
+                    "SecondaryCode": "44",
+                    "Descriptions": {
+                        "CodeDescription": [
+                            {
+                                "Language": "fi",
+                                "Type": "Default",
+                                "Description": "Ev.lut.kirkko",
+                            },
+                            {
+                                "Language": "sv",
+                                "Type": "Default",
+                                "Description": "Ev.luth. kyrkan",
+                            },
+                            {
+                                "Language": "en",
+                                "Type": "Default",
+                                "Description": "Lutheran Church",
+                            },
+                        ]
+                    },
+                },
+            },
+            "BusinessLine": {
+                "Type": {
+                    "PrimaryCode": "TOIMI4",
+                    "SecondaryCode": "94910",
+                    "Descriptions": {
+                        "CodeDescription": [
+                            {
+                                "Language": "fi",
+                                "Type": "Default",
+                                "Description": "Seurakuntien ja uskonnollisten järjestöjen toiminta",
+                            },
+                            {
+                                "Language": "sv",
+                                "Type": "Default",
+                                "Description": "Verksamhet i religiösa samfund",
+                            },
+                            {
+                                "Language": "en",
+                                "Type": "Default",
+                                "Description": "Activities of religious organisations",
+                            },
+                        ]
+                    },
+                }
+            },
+            "PostalAddress": {
+                "ForeignAddress": None,
+                "DomesticAddress": {
+                    "CareOf": "",
+                    "Street": "Kolmas linja",
+                    "PostOfficeBox": "",
+                    "BuildingNumber": "",
+                    "Entrance": "",
+                    "ApartmentNumber": "",
+                    "ApartmentIDSuffix": "",
+                    "PostalCode": "00530",
+                    "City": "HELSINKI",
+                },
+            },
+        }
+    }
+}
