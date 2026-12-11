@@ -27,6 +27,8 @@ export type HandlerNote = {
   target_type: NoteTargetType;
   target_id: string;
   seen_at?: string | null;
+  /** True if an external message was written by the employer to the handler */
+  from_employer?: boolean;
 };
 
 export type CreateNotePayload = {

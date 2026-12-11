@@ -15,6 +15,14 @@ ALLOWED_APPLICATION_VIEW_STATUSES = [
     EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED,
 ]
 
+# Messaging stays available after the employer has provided the requested
+# information, but this does not widen what the employer may view.
+ALLOWED_APPLICATION_MESSAGING_STATUSES = [
+    *ALLOWED_APPLICATION_VIEW_STATUSES,
+    EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED,
+    EmployerApplicationStatus.APPLICATION_HANDLING,
+]
+
 ALLOWED_APPLICATION_MODIFY_STATUSES = [
     EmployerApplicationStatus.DRAFT,
     EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED,
@@ -35,14 +43,16 @@ def get_user_company(request: HttpRequest) -> Optional[Company]:
 
 
 def has_employer_application_permission(
-    request: HttpRequest, employer_application: EmployerApplication
+    request: HttpRequest,
+    employer_application: EmployerApplication,
+    allowed_statuses=ALLOWED_APPLICATION_VIEW_STATUSES,
 ) -> bool:
     """
     Allow access to employer applications.
     - Staff and superusers have full access.
     - Standard users must belong to the same company as the application.
     - For standard users, DRAFT, SUBMITTED and ADDITIONAL_INFORMATION_REQUESTED
-      applications are viewable.
+      applications are viewable, unless `allowed_statuses` says otherwise.
     """
     if request.user.is_staff or request.user.is_superuser:
         return True
@@ -54,7 +64,7 @@ def has_employer_application_permission(
     return bool(
         user_company
         and employer_application.company == user_company
-        and employer_application.status in ALLOWED_APPLICATION_VIEW_STATUSES
+        and employer_application.status in allowed_statuses
     )
 
 

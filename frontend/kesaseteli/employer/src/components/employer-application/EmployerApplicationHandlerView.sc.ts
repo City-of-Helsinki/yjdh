@@ -100,17 +100,27 @@ export const $StickyTabs = styled(Tabs)`
   }
 `;
 
-export const $Message = styled.div`
+export const $Message = styled.div<{ $fromEmployer?: boolean }>`
   padding: var(--spacing-xs);
-  border: 1px dashed var(--color-bus);
+  border: 1px dashed
+    ${({ $fromEmployer }) =>
+      $fromEmployer ? 'var(--color-black-40)' : 'var(--color-bus)'};
   margin: var(--spacing-s);
-  background-color: var(--color-bus-light);
+  margin-left: ${({ $fromEmployer }) =>
+    $fromEmployer ? 'var(--spacing-3-xl)' : 'var(--spacing-s)'};
+  background-color: ${({ $fromEmployer }) =>
+    $fromEmployer ? 'var(--color-black-5)' : 'var(--color-bus-light)'};
 
   &:last-child {
     border-bottom: none;
   }
 
   p[class*='message-date'] {
+    font-weight: bold;
+    margin-bottom: var(--spacing-xs);
+  }
+
+  p[class*='message-author'] {
     font-weight: bold;
     margin-bottom: var(--spacing-xs);
   }

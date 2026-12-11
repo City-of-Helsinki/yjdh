@@ -431,5 +431,22 @@
   "newMessages": {
     "title": "Sinulla on uusia viestejä",
     "text": "Sinulle on uusia viestejä. Katso ne sivun alalaidasta."
+  },
+  "employerMessages": {
+    "title": "Lähetä viesti käsittelijälle",
+    "instructions": "Voit lähettää hakemukseen liittyvän viestin käsittelijälle. Älä kirjoita viestiin henkilötunnuksia.",
+    "contentLabel": "Viesti",
+    "send": "Lähetä",
+    "sending": "Lähetetään..."
+  },
+  "employerAttachments": {
+    "title": "Lisää liite",
+    "instructions": "Voit lisätä hakemukseen palkkalaskelman tai työsopimuksen. Liite näkyy käsittelijälle.",
+    "typeLabel": "Liitteen tyyppi",
+    "chooseFile": "Valitse tiedosto",
+    "uploading": "Lisätään...",
+    "success": "Liite lisätty",
+    "employment_contract": "Työsopimus",
+    "payslip": "Palkkalaskelma"
   }
 }

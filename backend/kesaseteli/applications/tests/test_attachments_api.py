@@ -19,8 +19,12 @@ from rest_framework.exceptions import ErrorDetail, ValidationError
 from rest_framework.reverse import reverse
 
 from applications.api.v1.serializers import AttachmentSerializer
-from applications.enums import AttachmentType, EmployerApplicationStatus
-from applications.models import Attachment, EmployerSummerVoucher
+from applications.enums import ActionType, AttachmentType, EmployerApplicationStatus
+from applications.models import (
+    Attachment,
+    EmployerSummerVoucher,
+    TimelineActivityLog,
+)
 
 
 def handle_attachment_url(
@@ -557,6 +561,66 @@ def test_upload_attachment_for_submitted_application(
     )
     submitted_summer_voucher.refresh_from_db()
     assert submitted_summer_voucher.attachments.count() == 0
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_additional_attachment_for_submitted_application_creates_timeline_entry(
+    request, api_client, submitted_summer_voucher
+):
+    with open(
+        os.path.join(request.fspath.dirname, "data", "valid_pdf_file.pdf"), "rb"
+    ) as valid_file:
+        response = api_client.post(
+            reverse(
+                "v1:employersummervoucher-post-additional-attachment",
+                kwargs={"pk": submitted_summer_voucher.pk},
+            ),
+            {
+                "attachment_file": valid_file,
+                "attachment_type": str(AttachmentType.PAYSLIP),
+            },
+            format="multipart",
+        )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert submitted_summer_voucher.attachments.count() == 1
+    entry = TimelineActivityLog.objects.get(
+        application_id=submitted_summer_voucher.application_id,
+        action_type=ActionType.ATTACHMENT_ADDED,
+    )
+    assert entry.target_object_id == uuid.UUID(response.data["id"])
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_additional_attachment_moves_requested_application_to_provided(
+    request, api_client, submitted_summer_voucher
+):
+    application = submitted_summer_voucher.application
+    application.status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+    application.save()
+
+    with open(
+        os.path.join(request.fspath.dirname, "data", "valid_pdf_file.pdf"), "rb"
+    ) as valid_file:
+        response = api_client.post(
+            reverse(
+                "v1:employersummervoucher-post-additional-attachment",
+                kwargs={"pk": submitted_summer_voucher.pk},
+            ),
+            {
+                "attachment_file": valid_file,
+                "attachment_type": str(AttachmentType.PAYSLIP),
+            },
+            format="multipart",
+        )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    application.refresh_from_db()
+    assert (
+        application.status == EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
+    )
 
 
 @pytest.mark.django_db

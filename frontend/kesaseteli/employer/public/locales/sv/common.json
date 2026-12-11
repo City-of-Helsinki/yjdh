@@ -431,5 +431,22 @@
   "newMessages": {
     "title": "Du har nya meddelanden.",
     "text": "Du har nya meddelanden. Se dem från den nedre delen av sidan."
+  },
+  "employerMessages": {
+    "title": "Skicka ett meddelande till handläggaren",
+    "instructions": "Du kan skicka ett meddelande om ansökan till handläggaren. Skriv inte personbeteckningar i meddelandet.",
+    "contentLabel": "Meddelande",
+    "send": "Skicka",
+    "sending": "Skickar..."
+  },
+  "employerAttachments": {
+    "title": "Lägg till bilaga",
+    "instructions": "Du kan lägga till ett lönebesked eller ett arbetsavtal i ansökan. Bilagan visas för handläggaren på ansökans tidslinje.",
+    "typeLabel": "Bilagetyp",
+    "chooseFile": "Välj fil",
+    "uploading": "Lägger till...",
+    "success": "Bilagan har lagts till",
+    "employment_contract": "Arbetskontrakt",
+    "payslip": "Lönebesked"
   }
 }

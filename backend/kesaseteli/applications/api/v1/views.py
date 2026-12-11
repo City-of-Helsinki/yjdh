@@ -10,7 +10,7 @@ from django.db import transaction
 from django.db.models import Count, F, Func, Prefetch
 from django.db.utils import ProgrammingError
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import redirect
+from django.shortcuts import get_object_or_404, redirect
 from django.utils import translation
 from django.utils.decorators import method_decorator
 from django.utils.text import format_lazy
@@ -91,6 +91,7 @@ from applications.models import (
 from applications.services import (
     AuditAccessLogService,
     EmployerApplicationApproverService,
+    mark_additional_info_provided,
     TimelineService,
     VTJService,
 )
@@ -1677,10 +1678,13 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         HandlerPermission | EmployerSummerVoucherPermission,
     ]
 
-    def get_queryset(self):
+    def get_queryset(self, restrict_status: bool = True):
         """
         Fetch summer vouchers of DRAFT/SUBMITTED status applications
         of the user's company.
+
+        :param restrict_status: If False, the application status filter is not
+            applied for the user's company's vouchers.
         """
         queryset = (
             super()
@@ -1703,10 +1707,12 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         user_company = get_user_company(self.request)
 
         if user_company:
-            return queryset.filter(
-                application__company=user_company,
-                application__status__in=ALLOWED_APPLICATION_VIEW_STATUSES,
-            )
+            queryset = queryset.filter(application__company=user_company)
+            if restrict_status:
+                queryset = queryset.filter(
+                    application__status__in=ALLOWED_APPLICATION_VIEW_STATUSES
+                )
+            return queryset
 
         # If the user does not represent an organization (e.g. lost permissions),
         # they should not see any summer vouchers.
@@ -1746,12 +1752,52 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         """
         Upload a single file as attachment.
         """
-        obj = self.get_object()
+        return self._create_attachment(request, enforce_status=True)
+
+    @extend_schema(
+        request=EmployerSummerVoucherAttachmentUploadInputSerializer,
+        responses={
+            201: AttachmentSerializer,
+            400: OpenApiResponse(description="Invalid input"),
+            403: OpenApiResponse(description="Forbidden"),
+            404: OpenApiResponse(description="Voucher not found"),
+        },
+    )
+    @transaction.atomic
+    @action(
+        methods=("POST",),
+        detail=True,
+        url_path="additional-attachments",
+        parser_classes=(MultiPartParser,),
+    )
+    def post_additional_attachment(self, request: Request, *args, **kwargs) -> Response:
+        """
+        Upload a single file as attachment to an already submitted application.
+
+        Unlike `post_attachment`, this is not limited to editable application
+        statuses. The upload is recorded on the application's timeline.
+        """
+        return self._create_attachment(request, enforce_status=False)
+
+    def _create_attachment(self, request: Request, enforce_status: bool) -> Response:
+        if enforce_status:
+            obj = self.get_object()
+        else:
+            # Additional attachments are allowed in any application status, so the
+            # status-based lookup filter and object permission are skipped. The
+            # company membership is still enforced below for non-handlers.
+            obj = get_object_or_404(
+                self.filter_queryset(self.get_queryset(restrict_status=False)),
+                **{self.lookup_field: self.kwargs[self.lookup_field]},
+            )
 
         is_handler = HandlerPermission.has_user_permission(request.user)
 
         if not is_handler:
-            if obj.application.status not in ALLOWED_APPLICATION_MODIFY_STATUSES:
+            if (
+                enforce_status
+                and obj.application.status not in ALLOWED_APPLICATION_MODIFY_STATUSES
+            ):
                 raise ValidationError(
                     "Attachments can be uploaded only for DRAFT or "
                     "ADDITIONAL_INFORMATION_REQUESTED applications"
@@ -1772,6 +1818,7 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
 
         context = self.get_serializer_context()
         context["is_handler"] = is_handler
+        context["skip_status_check"] = not enforce_status
 
         serializer = AttachmentSerializer(
             data={
@@ -1784,6 +1831,10 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        # Decide by company membership: HandlerPermission accepts every user
+        # when NEXT_PUBLIC_MOCK_FLAG is on.
+        if not enforce_status and get_user_company(request) == obj.application.company:
+            mark_additional_info_provided(obj.application_id)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def _get_attachment(
