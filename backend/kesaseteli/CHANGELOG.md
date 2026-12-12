@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.24.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-backend-v1.23.0...kesaseteli-backend-v1.24.0) (2026-12-12)
+
+
+### Features
+
+* **ks, employer:** Added field to exported excel ([2a2b663](https://github.com/City-of-Helsinki/yjdh/commit/2a2b6634a5f5bf13fd87e33b926327cf695bf50e))
+* **ks:** Add office and cost_office fields to models ([b36f1b6](https://github.com/City-of-Helsinki/yjdh/commit/b36f1b6bf0ca02a35ae7c2798fe48852dd09df1f))
+* **ks:** Comments and other issues fixed ([c0e0a8e](https://github.com/City-of-Helsinki/yjdh/commit/c0e0a8e4aaf172f957d16ac5a1696a50cb284ebd))
+* **ks:** Correct excel fields selected ([27c795b](https://github.com/City-of-Helsinki/yjdh/commit/27c795b7a91d96f8a9b69c0df266c884ee62232f))
+* **ks:** Corrected models.py ([87caf86](https://github.com/City-of-Helsinki/yjdh/commit/87caf86eef57d55afcae070ad6988280666809ff))
+* **ks:** Ensure export selects only current company ([cb5462d](https://github.com/City-of-Helsinki/yjdh/commit/cb5462da790ba4f8abb5e60cfb5b81141747813b))
+* **ks:** Excel export backend ([952e28c](https://github.com/City-of-Helsinki/yjdh/commit/952e28c37418288a359fa28d6a0f7ebd110e1927))
+* **ks:** Excel export for employers ([98431b3](https://github.com/City-of-Helsinki/yjdh/commit/98431b3ced6dc969de08528b87dc859ac33b35d4))
+* **ks:** Status column added to excel export ([f9dcd9a](https://github.com/City-of-Helsinki/yjdh/commit/f9dcd9a3470df1a645cd1c98669c1e6e70412508))
+
+
+### Dependencies
+
+* Bump django from 5.2.16 to 5.2.17 in /backend/kesaseteli ([8b39649](https://github.com/City-of-Helsinki/yjdh/commit/8b396499eed8866f4e665d03090b5e3876c96737))
+* Bump djangorestframework in /backend/kesaseteli ([a2c1bf2](https://github.com/City-of-Helsinki/yjdh/commit/a2c1bf253f8f004062a261eb3ed7ca32a6a519b7))
+* Bump filelock from 3.29.4 to 4.3.0 in /backend/kesaseteli ([d440ed4](https://github.com/City-of-Helsinki/yjdh/commit/d440ed4b6e14dcb3be4ca0351f06cb91bc43284d))
+* Bump pillow from 12.3.0 to 13.0.0 in /backend/kesaseteli ([95a42ae](https://github.com/City-of-Helsinki/yjdh/commit/95a42ae247e660317b7057e9d9be2a1c88cb9859))
+* Bump urllib3 from 2.7.0 to 2.8.0 in /backend/kesaseteli ([5abb718](https://github.com/City-of-Helsinki/yjdh/commit/5abb7180fa77a304aac6fe06453850547a5a0609))
+* Bump virtualenv from 21.7.13 to 21.14.13 in /backend/kesaseteli ([2585d7e](https://github.com/City-of-Helsinki/yjdh/commit/2585d7ef23de4aa744b3a29d7c9f4947741d01e0))
+
 ## [1.23.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-backend-v1.22.0...kesaseteli-backend-v1.23.0) (2026-11-11)
 
 
