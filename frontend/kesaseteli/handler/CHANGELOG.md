@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.2](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-handler-v2.9.1...kesaseteli-handler-v2.9.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **ks:** Corrected terminology ([05a4242](https://github.com/City-of-Helsinki/yjdh/commit/05a424277d0f8a78e1eef557a159256be02c4640))
+
 ## [2.9.1](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-handler-v2.9.0...kesaseteli-handler-v2.9.1) (2026-11-26)
 
 
