@@ -4,7 +4,7 @@ import secrets
 from datetime import date, datetime, timedelta
 from email.mime.image import MIMEImage
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Self
 from urllib.parse import quote, urljoin
 
 import base32_lib
@@ -15,8 +15,8 @@ from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.validators import MinValueValidator
 from django.db import IntegrityError, models, transaction
-from django.db.models import F, Q, Window
-from django.db.models.functions import RowNumber
+from django.db.models import CharField, F, Q, Value, Window
+from django.db.models.functions import Concat, RowNumber, Trim
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext_lazy as _
@@ -214,6 +214,24 @@ class YouthApplicationQuerySet(MatchesAnyOfQuerySet, models.QuerySet):
             .unexpired_or_active()
             .non_rejected()
             .exists()
+        )
+
+    def with_full_name(self) -> Self:
+        """
+        Return queryset with full_name field containing the concatenated trimmed
+        first_name and last_name.
+
+        :return: QuerySet with an additional full_name field containing the
+            concatenated trimmed first and last names, e.g. "John Doe" if
+            first_name=" John  " and last_name=" Doe  ".
+        """
+        return self.annotate(
+            full_name=Concat(
+                Trim("first_name"),
+                Value(" "),
+                Trim("last_name"),
+                output_field=CharField(),
+            )
         )
 
 
@@ -1411,7 +1429,58 @@ class YouthSummerVoucher(TimeStampedModel, UUIDModel):
         ordering = ["summer_voucher_serial_number"]
 
 
+class EmployerApplicationQuerySet(models.QuerySet):
+    def with_youth_full_name_alias(self) -> Self:
+        """
+        Return queryset with youth_full_name alias field containing the concatenated
+        trimmed youth's first_name and last_name.
+
+        See https://docs.djangoproject.com/en/5.2/ref/models/querysets/#alias
+
+        :return: QuerySet with an additional youth_full_name alias field containing
+            the concatenated trimmed youth's first and last names, e.g.
+            "John Doe" if youth's first_name=" John  " and last_name=" Doe  ".
+        """
+        return self.alias(
+            youth_full_name=Concat(
+                Trim(
+                    "summer_vouchers__youth_summer_voucher__youth_application__first_name"
+                ),
+                Value(" "),
+                Trim(
+                    "summer_vouchers__youth_summer_voucher__youth_application__last_name"
+                ),
+                output_field=CharField(),
+            )
+        )
+
+    def with_user_full_name(self) -> Self:
+        """
+        Return queryset with user_full_name field containing the concatenated
+        trimmed user's first_name and last_name.
+
+        :return: QuerySet with an additional user_full_name field containing
+            the concatenated trimmed user's first and last names, e.g.
+            "John Doe" if user's first_name=" John  " and last_name=" Doe  ".
+        """
+        return self.annotate(
+            user_full_name=Concat(
+                Trim("user__first_name"),
+                Value(" "),
+                Trim("user__last_name"),
+                output_field=CharField(),
+            )
+        )
+
+
+class EmployerApplicationManager(models.Manager):
+    def get_queryset(self):
+        return EmployerApplicationQuerySet(self.model, using=self._db)
+
+
 class EmployerApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
+    objects = EmployerApplicationManager.from_queryset(EmployerApplicationQuerySet)()
+
     notes = GenericRelation("handler_notes.Note")
 
     company = models.ForeignKey(

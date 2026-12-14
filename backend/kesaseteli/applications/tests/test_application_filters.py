@@ -217,8 +217,9 @@ def test_employer_application_filter_search_by_voucher_serial_number(rf):
     )
     assert set(filter_set1.qs) == {app1}
 
-    # Search using partial showable serial number
-    request2 = rf.get("/v1/employerapplications/", {"search": "3rj"})
+    # Search using mixed-case full user showable serial number
+    assert y_voucher1.user_showable_serial_number == "3rj-076"
+    request2 = rf.get("/v1/employerapplications/", {"search": "3Rj-076"})
     filter_set2 = EmployerApplicationFilter(
         request2.GET, queryset=EmployerApplication.objects.all(), request=request2
     )
@@ -232,12 +233,12 @@ def test_employer_application_filter_search_by_obsolete_unclean_serial_number(rf
     y_voucher = YouthSummerVoucherFactory(summer_voucher_serial_number=98765)
     EmployerSummerVoucherFactory(application=app1, youth_summer_voucher=y_voucher)
 
-    # app2 has an unlinked voucher with obsolete serial number matching 98765
+    # app2 has an unlinked voucher with obsolete serial number partially matching 98765
     app2 = EmployerApplicationFactory()
     EmployerSummerVoucherFactory(
         application=app2,
         youth_summer_voucher=None,
-        _obsolete_unclean_serial_number="98765",
+        _obsolete_unclean_serial_number="ABC9876543TEST",
     )
 
     # app3 has an unlinked voucher with unrelated serial number
@@ -248,14 +249,14 @@ def test_employer_application_filter_search_by_obsolete_unclean_serial_number(rf
         _obsolete_unclean_serial_number="11111",
     )
 
-    request = rf.get("/v1/employerapplications/", {"search": "876"})
+    request = rf.get("/v1/employerapplications/", {"search": "98765"})
     filter_set = EmployerApplicationFilter(
         request.GET, queryset=EmployerApplication.objects.all(), request=request
     )
     result = filter_set.qs
 
-    assert app1 in result
-    assert app2 in result
+    assert app1 in result  # Exact match using serial number
+    assert app2 in result  # Substring match using obsolete unclean serial number
     assert app3 not in result
 
 
