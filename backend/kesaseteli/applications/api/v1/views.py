@@ -7,8 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core import exceptions
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import CharField, Count, F, Func, Prefetch, Q, Value
-from django.db.models.functions import Concat
+from django.db.models import Count, F, Func, Prefetch, Q
 from django.db.utils import ProgrammingError
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect
@@ -83,10 +82,12 @@ from applications.exceptions import OptimisticLockError
 from applications.models import (
     Attachment,
     EmployerApplication,
+    EmployerApplicationQuerySet,
     EmployerSummerVoucher,
     School,
     SummerVoucherConfiguration,
     YouthApplication,
+    YouthApplicationQuerySet,
     YouthSummerVoucher,
 )
 from applications.services import (
@@ -259,39 +260,31 @@ class YouthApplicationFilter(filters.FilterSet):
         model = YouthApplication
         fields = ["status"]
 
-    def filter_search(self, queryset, name, value):
+    def filter_search(self, queryset: YouthApplicationQuerySet, name, value):
         """
         Filter queryset by the search string.
-        Find youth applications by full name or summer voucher serial number.
+
+        Find youth applications by any of the following youth's values:
+        - full name (substring match)
+        - summer voucher serial number (exact match)
+        - social security number (exact match)
         """
-        if value:
-            normalized_value = value.replace(" ", "").lower()
-            matching_voucher_serial_numbers = [
-                voucher.summer_voucher_serial_number
-                for voucher in YouthSummerVoucher.objects.filter(
-                    youth_application__in=queryset
-                )
-                if normalized_value
-                in voucher.user_showable_serial_number.replace(" ", "").lower()
-            ]
-            return queryset.annotate(
-                full_name=Concat(
-                    "first_name",
-                    Value(" "),
-                    "last_name",
-                    output_field=CharField(),
-                )
-            ).filter(
-                Q(full_name__icontains=value)
-                | Q(
-                    youth_summer_voucher__summer_voucher_serial_number__in=(
-                        matching_voucher_serial_numbers
-                    )
-                )
-                # SearchField stores only a hash so only exact match is possible
-                | Q(social_security_number=value.strip().upper())
+        value = str(value or "").strip().upper()
+        if not value:
+            return queryset
+
+        search_filters = Q(full_name__icontains=value) | Q(social_security_number=value)
+
+        try:
+            serial_number = YouthSummerVoucher.decode_user_showable_serial_number(value)
+        except ValueError:  # Invalid checksum or format
+            pass
+        else:
+            search_filters |= Q(
+                youth_summer_voucher__summer_voucher_serial_number=serial_number
             )
-        return queryset
+
+        return queryset.with_full_name().filter(search_filters)
 
     def filter_is_assigned_to_me(self, queryset, name, value):
         if value:
@@ -1375,59 +1368,49 @@ class EmployerApplicationFilter(filters.FilterSet):
             return queryset.filter(user=user)
         return queryset.none()
 
-    def filter_search(self, queryset, name, value):
+    def filter_search(self, queryset: EmployerApplicationQuerySet, name, value):
         """
         Filter queryset by the search string.
-        Find applications by company name, contact person name,
-        summer voucher serial number, bank account number, youth's full name,
-        or the application user's full name (first and last name concatenated).
+
+        Find employer applications by any of the following:
+        - company name (substring match)
+        - contact person name (substring match),
+        - bank account number (substring match with all whitespace removed)
+        - youth's full name (substring match)
+        - employer application's user's full name (substring match)
+        - summer voucher serial number (exact match)
+        - obsolete unclean summer voucher serial number (substring match)
         """
-        if value:
-            normalized_value = value.replace(" ", "")
-            youth_application_path = (
-                "summer_vouchers__youth_summer_voucher__youth_application"
-            )
-            queryset = queryset.annotate(
-                youth_full_name=Concat(
-                    f"{youth_application_path}__first_name",
-                    Value(" "),
-                    f"{youth_application_path}__last_name",
-                    output_field=CharField(),
-                ),
-                user_full_name=Concat(
-                    "user__first_name",
-                    Value(" "),
-                    "user__last_name",
-                    output_field=CharField(),
-                ),
-            )
+        value = str(value or "").strip()
+        if not value:
+            return queryset
 
-            search_filter = (
-                Q(company__name__icontains=value)
-                | Q(contact_person_name__icontains=value)
-                | Q(bank_account_number__icontains=normalized_value)
-                | Q(youth_full_name__icontains=value)
-                | Q(user_full_name__icontains=value)
-            )
+        value_without_whitespace = "".join(value.split())
 
-            matching_voucher_serial_numbers = [
-                voucher.summer_voucher_serial_number
-                for voucher in YouthSummerVoucher.objects.filter(
-                    employer_summer_vouchers__application__in=queryset
-                ).distinct()
-                if normalized_value.lower()
-                in voucher.user_showable_serial_number.replace(" ", "").lower()
-            ]
+        search_filters = (
+            Q(company__name__icontains=value)
+            | Q(contact_person_name__icontains=value)
+            | Q(bank_account_number__icontains=value_without_whitespace)
+            | Q(youth_full_name__icontains=value)
+            | Q(user_full_name__icontains=value)
+            | Q(summer_vouchers___obsolete_unclean_serial_number__icontains=value)
+        )
 
-            search_filter |= Q(
-                summer_vouchers__youth_summer_voucher__summer_voucher_serial_number__in=matching_voucher_serial_numbers
-            ) | Q(
-                summer_vouchers___obsolete_unclean_serial_number__in=matching_voucher_serial_numbers
-            )
+        try:
+            serial_number = YouthSummerVoucher.decode_user_showable_serial_number(value)
+        except ValueError:  # Invalid checksum or format
+            pass
+        else:
+            # EmployerSummerVoucher.youth_summer_voucher_id is a foreign key to
+            # YouthSummerVoucher.summer_voucher_serial_number:
+            search_filters |= Q(summer_vouchers__youth_summer_voucher_id=serial_number)
 
-            return queryset.filter(search_filter).distinct()
-
-        return queryset
+        return (
+            queryset.with_youth_full_name_alias()
+            .with_user_full_name()
+            .filter(search_filters)
+            .distinct()
+        )
 
     def filter_only_mine(self, queryset, name, value):
         """

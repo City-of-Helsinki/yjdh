@@ -982,19 +982,19 @@ def test_applications_list_filtered_by_search_voucher_serial_number(
     assert len(response.data) == 1
     assert str(response.data[0]["id"]) == str(app1.id)
 
-    # Search with partial showable serial number of app1
-    response = api_client.get(get_list_url(), {"search": "3rj"})
+    # Search with mixed-case version of full user showable serial number of app1
+    assert y_voucher1.user_showable_serial_number == "3rj-076"
+    response = api_client.get(get_list_url(), {"search": "3rJ-076"})
     assert response.status_code == 200
     assert len(response.data) == 1
     assert str(response.data[0]["id"]) == str(app1.id)
 
-    # Search with partial match on app2 and app3 (via _obsolete_unclean_serial_number)
+    # Search with partial match on app3 via _obsolete_unclean_serial_number
     response = api_client.get(get_list_url(), {"search": "876"})
     assert response.status_code == 200
-    assert len(response.data) == 2
+    assert len(response.data) == 1
     app_ids = {str(item["id"]) for item in response.data}
-    assert str(app2.id) in app_ids
-    assert str(app3.id) in app_ids
+    assert app_ids == {str(app3.id)}
 
     # Search for serial of unlinked voucher returns nothing
     response = api_client.get(get_list_url(), {"search": "555555"})
