@@ -91,6 +91,7 @@ const nextConfig = ({ env: envOverrides, ...restOverrides }) => {
     },
     transpilePackages: ['@frontend', 'styled-components', 'uuid'],
     experimental: {
+      agentUpgrade: 'security',
       // Page-data collection otherwise uses all detected CPUs. Limit its worker
       // pool so constrained CI build containers do not run out of memory.
       cpus: 4,
