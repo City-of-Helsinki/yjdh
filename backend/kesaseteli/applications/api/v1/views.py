@@ -75,6 +75,7 @@ from applications.api.v1.serializers import (
     YouthApplicationOutputSerializer,
     YouthApplicationSerializer,
     YouthApplicationStatusSerializer,
+    YouthApplicationVerificationSerializer,
 )
 from applications.enums import (
     AttachmentType,
@@ -112,6 +113,7 @@ from common.permissions import ApproverPermission, HandlerPermission
 from companies.models import Company
 from handler_notes.api.v1.serializers import NoteSerializer
 from shared.vtj.vtj_client import VTJClient
+from verification_tokens.models import VerificationToken
 
 LOGGER = logging.getLogger(__name__)
 
@@ -581,6 +583,65 @@ class YouthApplicationViewSet(
         )
         return Response(serializer.data)
 
+    @extend_schema(
+        request=None,
+        responses={200: OpenApiResponse(description="Verification code sent")},
+    )
+    @action(methods=["post"], detail=True, url_path="request-verification")
+    @transaction.atomic
+    def request_verification(self, request, *args, **kwargs) -> Response:
+        youth_application: YouthApplication = self.get_object().lock_for_update()
+        if not youth_application.can_set_additional_info:
+            return Response(
+                {
+                    "detail": _(
+                        "Additional information cannot be requested for "
+                        "this application."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        token = VerificationToken.objects.create_token(
+            youth_application,
+            VerificationToken.ADDITIONAL_INFO,
+            email=youth_application.email,
+        )
+        if not youth_application.send_additional_info_verification_email(
+            token.key, youth_application.language
+        ):
+            transaction.set_rollback(True)
+            return Response(
+                {"detail": _("Failed to send verification email.")},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        return Response(status=status.HTTP_200_OK)
+
+    @extend_schema(
+        request=YouthApplicationVerificationSerializer,
+        responses={200: OpenApiResponse(description="Application verified")},
+    )
+    @action(methods=["post"], detail=True, url_path="verify")
+    @transaction.atomic
+    def verify(self, request, *args, **kwargs) -> Response:
+        youth_application: YouthApplication = self.get_object()
+        serializer = YouthApplicationVerificationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        token = VerificationToken.objects.active_for(
+            youth_application,
+            VerificationToken.ADDITIONAL_INFO,
+            serializer.validated_data["code"],
+        ).first()
+        if token is None:
+            return Response(
+                {"detail": _("The verification code is invalid or expired.")},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        token.consume()
+        request.session[f"verified_youth_application_{youth_application.pk}"] = True
+        request.session.modified = True
+        return Response(status=status.HTTP_200_OK)
+
     @transaction.atomic
     @enforce_handler_view_adfs_login
     @extend_schema(responses=YouthApplicationSerializer)
@@ -636,6 +697,14 @@ class YouthApplicationViewSet(
     @action(methods=["post"], detail=True)
     def additional_info(self, request, *args, **kwargs) -> HttpResponse:
         youth_application: YouthApplication = self.get_object().lock_for_update()
+
+        if not request.user.is_authenticated and not request.session.get(
+            f"verified_youth_application_{youth_application.pk}", False
+        ):
+            return Response(
+                {"detail": _("The youth application has not been verified.")},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         if not youth_application.can_set_additional_info:
             return Response(

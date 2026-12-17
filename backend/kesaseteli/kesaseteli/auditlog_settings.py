@@ -33,6 +33,7 @@ AUDITLOG_EXCLUDE_TRACKING_MODELS = (
     # resilient-logger internal model, not subject to audit
     "resilient_logger.resilientlogentry",
     "applications.timelineactivitylog",  # permanent timeline log, not subject to audit
+    "verification_tokens.verificationtoken",  # short-lived authentication codes
 )
 
 AUDITLOG_INCLUDE_TRACKING_MODELS = (

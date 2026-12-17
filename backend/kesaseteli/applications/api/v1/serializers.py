@@ -1350,6 +1350,15 @@ class YouthApplicationStatusSerializer(serializers.ModelSerializer):
         ]
 
 
+class YouthApplicationVerificationSerializer(serializers.Serializer):
+    code = serializers.RegexField(
+        regex=r"^\d{6}$",
+        max_length=6,
+        min_length=6,
+        write_only=True,
+    )
+
+
 class NonVtjYouthApplicationSerializer(serializers.ModelSerializer):
     """Serializer for handler create-without-ssn youth applications (no Finnish SSN).
 

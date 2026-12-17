@@ -301,6 +301,7 @@ INSTALLED_APPS = [
     "applications.apps.ApplicationsConfig",
     "companies",
     "handler_notes",
+    "verification_tokens",
     "staff_admin_permissions.apps.StaffAdminPermissionsConfig",
     "django.contrib.postgres",
     "logger_extra",

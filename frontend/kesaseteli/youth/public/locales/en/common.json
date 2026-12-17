@@ -115,6 +115,14 @@
       "other": "Other reason, specify here below"
     }
   },
+  "verification": {
+    "title": "Confirm it is you",
+    "sendCode": "Send a verification code",
+    "emailSent": "Email sent. Check your mailbox and enter the code in the field below",
+    "code": "Verification code",
+    "verify": "Confirm",
+    "missingApplicationId": "Your application could not be found"
+  },
   "errors": {
     "required": "Information is missing or is incorrect",
     "minLength": "The information you entered is too short",

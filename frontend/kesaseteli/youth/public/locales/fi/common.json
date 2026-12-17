@@ -115,6 +115,14 @@
       "other": "Muu, kerro alla"
     }
   },
+  "verification": {
+    "title": "Vahvista, että se olet sinä",
+    "sendCode": "Lähetä kertakäyttökoodi sähköpostitse",
+    "emailSent": "Sähköposti lähetetty. Tarkista sähköpostisi ja syötä koodi alla olevaan kenttään",
+    "code": "Vahvistuskoodi",
+    "verify": "Vahvista",
+    "missingApplicationId": "Hakemusta ei löytynyt"
+  },
   "errors": {
     "required": "Tieto puuttuu",
     "minLength": "Syöttämäsi tieto on liian lyhyt",
