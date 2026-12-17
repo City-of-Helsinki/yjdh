@@ -27,6 +27,8 @@ class MockContextService:
                 return MockContextService._get_activation_context(language)
             elif template_type == EmailTemplateType.ADDITIONAL_INFO_REQUEST:
                 return MockContextService._get_additional_info_context(language)
+            elif template_type == EmailTemplateType.ADDITIONAL_INFO_VERIFICATION:
+                return {"verification_code": "123456"}
             elif template_type == EmailTemplateType.PROCESSING:
                 return MockContextService._get_processing_context(language)
             elif template_type == EmailTemplateType.YOUTH_SUMMER_VOUCHER:
@@ -100,6 +102,9 @@ class MockContextService:
         return {
             "message_content": "This is a mock external message content.",
             "language": language,
+            "additional_info_link": (
+                f"{settings.YOUTH_URL}/{language}/confirm?id=mock-uuid"
+            ),
         }
 
 

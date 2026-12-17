@@ -60,6 +60,12 @@ export const getYouthApplicationStatusQueryKey = (id: string): string =>
 export const getAdditionalInfoQueryKey = (id: string): string =>
   `${getYouthApplicationQueryKey(id)}additional_info/`;
 
+export const getAdditionalInfoVerificationRequestKey = (id: string): string =>
+  `${getYouthApplicationQueryKey(id)}request-verification/`;
+
+export const getAdditionalInfoVerificationKey = (id: string): string =>
+  `${getYouthApplicationQueryKey(id)}verify/`;
+
 export const getLogoutRedirectUrl = (locale?: string): string =>
   new URL(locale ?? '', window.location.origin).toString();
 

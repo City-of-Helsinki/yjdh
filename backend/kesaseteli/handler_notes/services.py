@@ -6,7 +6,11 @@ from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.utils.translation import gettext_lazy as _
 
-from applications.enums import EmailTemplateType, EmployerApplicationStatus
+from applications.enums import (
+    EmailTemplateType,
+    EmployerApplicationStatus,
+    YouthApplicationStatus,
+)
 from applications.models import EmployerApplication, YouthApplication
 from applications.services import EmailTemplateService
 from handler_notes.enums import NoteType
@@ -51,6 +55,10 @@ def send_external_message_email(note):
         "message_content": note.content,
         "language": language,
     }
+    if isinstance(target, YouthApplication):
+        target.refresh_from_db(fields=["status"])
+    if isinstance(target, YouthApplication) and target.can_set_additional_info:
+        context["additional_info_link"] = target.additional_info_verification_page_url()
 
     success = EmailTemplateService.send_email_from_db_template(
         template_type=template_type,
@@ -79,12 +87,18 @@ def _handle_additional_info_request(note, serializer, user):
     if target.assignee_id != user.pk:
         return
 
-    if target.status not in ALLOWED_EMPLOYER_ADDITIONAL_INFO_REQUEST_STATUSES:
-        return
-
-    target.status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
-    target.assignee = None
-    target.save(update_fields=["status", "assignee", "modified_at"])
+    if isinstance(target, EmployerApplication):
+        if target.status not in ALLOWED_EMPLOYER_ADDITIONAL_INFO_REQUEST_STATUSES:
+            return
+        target.status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+        target.assignee = None
+        target.save(update_fields=["status", "assignee", "modified_at"])
+    elif isinstance(target, YouthApplication):
+        if target.status != YouthApplicationStatus.APPLICATION_HANDLING:
+            return
+        target.status = YouthApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+        target.assignee = None
+        target.save(update_fields=["status", "assignee", "modified_at"])
 
 
 def _get_employer_application_content_type():

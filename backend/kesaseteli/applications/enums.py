@@ -343,6 +343,10 @@ class EmailTemplateType(models.TextChoices):
         "additional_info_request",
         _("Additional information request"),
     )
+    ADDITIONAL_INFO_VERIFICATION = (
+        "additional_info_verification",
+        _("Additional information verification"),
+    )
     PROCESSING = "processing", _("Processing")
     YOUTH_SUMMER_VOUCHER = "youth_summer_voucher", _("Youth summer voucher")
     YOUTH_EXTERNAL_MESSAGE = "youth_external_message", _("Youth external message")

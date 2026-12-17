@@ -491,6 +491,9 @@ class YouthApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
     def additional_info_page_url(self, pk):
         return self._localized_frontend_page_url("additional_info", id_query_param=pk)
 
+    def additional_info_verification_page_url(self):
+        return self._localized_frontend_page_url("confirm", id_query_param=self.pk)
+
     def activated_page_url(self):
         return self._localized_frontend_page_url("activated")
 
@@ -548,6 +551,21 @@ class YouthApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
             recipient_list=[self.email],
             error_message=_(
                 "Unable to send youth application's additional info request email"
+            ),
+        )
+
+    def send_additional_info_verification_email(
+        self, verification_code, language
+    ) -> bool:
+        from applications.services import EmailTemplateService
+
+        return EmailTemplateService.send_email_from_db_template(
+            template_type=EmailTemplateType.ADDITIONAL_INFO_VERIFICATION,
+            language=language,
+            context={"verification_code": verification_code, "language": language},
+            recipient_list=[self.email],
+            error_message=_(
+                "Unable to send youth application's additional info verification email"
             ),
         )
 

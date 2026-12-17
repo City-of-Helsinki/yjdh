@@ -141,6 +141,12 @@ def get_test_additional_info() -> dict:
     }
 
 
+def authorize_youth_application_session(client, youth_application):
+    session = client.session
+    session[f"verified_youth_application_{youth_application.pk}"] = True
+    session.save()
+
+
 def get_test_handling_data() -> dict:
     return {
         "encrypted_handler_vtj_json": json.loads(
@@ -2620,6 +2626,7 @@ def test_youth_applications_set_excess_additional_info(
     client_fixture = request.getfixturevalue(client_fixture_func.__name__)
 
     source_app = AdditionalInfoRequestedYouthApplicationFactory()
+    authorize_youth_application_session(client_fixture, source_app)
 
     # Check that the test objects are set up correctly
     assert source_app.additional_info_provided_at is None
@@ -2709,6 +2716,7 @@ def test_youth_applications_set_valid_additional_info(
     client_fixture = request.getfixturevalue(client_fixture_func.__name__)
 
     source_app = AdditionalInfoRequestedYouthApplicationFactory()
+    authorize_youth_application_session(client_fixture, source_app)
 
     # Check that the test object is set up correctly
     assert source_app.additional_info_provided_at is None
@@ -2794,6 +2802,7 @@ def test_youth_applications_set_invalid_additional_info(
     client_fixture = request.getfixturevalue(client_fixture_func.__name__)
 
     source_app = AdditionalInfoRequestedYouthApplicationFactory()
+    authorize_youth_application_session(client_fixture, source_app)
     old_additional_info_user_reasons = source_app.additional_info_user_reasons
     old_additional_info_description = source_app.additional_info_description
     old_additional_info_provided_at = source_app.additional_info_provided_at
@@ -2852,6 +2861,7 @@ def test_youth_applications_set_partial_additional_info(
     client_fixture = request.getfixturevalue(client_fixture_func.__name__)
 
     source_app = AdditionalInfoRequestedYouthApplicationFactory()
+    authorize_youth_application_session(client_fixture, source_app)
     old_additional_info_user_reasons = source_app.additional_info_user_reasons
     old_additional_info_description = source_app.additional_info_description
     old_additional_info_provided_at = source_app.additional_info_provided_at

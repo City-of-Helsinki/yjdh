@@ -115,6 +115,14 @@
       "other": "Annan orsak, skriv här nedan"
     }
   },
+  "verification": {
+    "title": "Bekräfta att det är du",
+    "sendCode": "Skicka verifieringskod",
+    "emailSent": "E-post skickat. Kontrollera din e-post och ange koden i fältet nedan",
+    "code": "Verifieringskod",
+    "verify": "Bekräfta",
+    "missingApplicationId": "Din ansökan kunde inte hittas"
+  },
   "errors": {
     "required": "Uppgifter fattas",
     "minLength": "Den inmatade texten är för kort",
