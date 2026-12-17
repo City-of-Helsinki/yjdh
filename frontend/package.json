@@ -146,7 +146,7 @@
     "pretty": "^2.0.0",
     "react": "^19.2.7",
     "react-i18next": "^15.6.0",
-    "testcafe": "^3.7.6",
+    "testcafe": "^3.7.9",
     "testcafe-reporter-html": "^1.4.6",
     "typescript": "^5.9.3"
   }
