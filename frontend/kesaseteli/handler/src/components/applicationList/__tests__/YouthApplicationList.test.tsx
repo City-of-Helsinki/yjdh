@@ -213,7 +213,7 @@ describe('YouthApplicationList', () => {
   it('sends search query parameter when search button is clicked in pending tab', async () => {
     renderComponent(<YouthApplicationList />);
 
-    const searchInput = screen.getByRole('textbox', { name: /haku/i });
+    const searchInput = screen.getByRole('textbox', { name: /^haku$/i });
     await userEvent.type(searchInput, 'Matti');
 
     const searchButton = screen.getByRole('button', { name: 'Hae' });
@@ -233,7 +233,7 @@ describe('YouthApplicationList', () => {
     // Switch to processed tab
     await userEvent.click(screen.getByText('Käsitellyt (8)'));
 
-    const searchInput = screen.getByRole('textbox', { name: /haku/i });
+    const searchInput = screen.getByRole('textbox', { name: /^haku$/i });
     await userEvent.type(searchInput, 'Maija');
 
     const searchButton = screen.getByRole('button', { name: 'Hae' });
@@ -250,7 +250,7 @@ describe('YouthApplicationList', () => {
   it('clears search query parameter when reset button is clicked in pending tab', async () => {
     renderComponent(<YouthApplicationList />);
 
-    const searchInput = screen.getByRole('textbox', { name: /haku/i });
+    const searchInput = screen.getByRole('textbox', { name: /^haku$/i });
     await userEvent.type(searchInput, 'Matti');
 
     const searchButton = screen.getByRole('button', { name: 'Hae' });
@@ -280,7 +280,7 @@ describe('YouthApplicationList', () => {
 
     const startDateInput = screen.getByRole('textbox', { name: /alkupäivä/i });
     const endDateInput = screen.getByRole('textbox', { name: /loppupäivä/i });
-    const searchInput = screen.getByRole('textbox', { name: /haku/i });
+    const searchInput = screen.getByRole('textbox', { name: /^haku$/i });
 
     await userEvent.type(startDateInput, '1.6.2024');
     await userEvent.type(endDateInput, '30.6.2024');

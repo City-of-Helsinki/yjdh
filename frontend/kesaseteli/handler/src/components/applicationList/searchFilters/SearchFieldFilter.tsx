@@ -1,6 +1,12 @@
 import { Button, ButtonVariant, DateInput, TextInput } from 'hds-react';
 import { useTranslation } from 'next-i18next';
-import React, { useEffect, useState } from 'react';
+import React, {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import useLocale from 'shared/hooks/useLocale';
 import styled, { DefaultTheme } from 'styled-components';
 
@@ -40,6 +46,146 @@ type SearchFieldFilterProps = {
   endDateLabel?: string;
 };
 
+type SearchInputHandle = {
+  getValue: () => string;
+  reset: () => void;
+};
+
+type SearchInputProps = {
+  id: string;
+  search?: string;
+  value?: string;
+  label?: string;
+  placeholder?: string;
+  onSearch: () => void;
+};
+
+const SearchInput = forwardRef<SearchInputHandle, SearchInputProps>(
+  (
+    { id, search, value: propValue, label, placeholder, onSearch },
+    ref
+  ): React.JSX.Element => {
+    const { t } = useTranslation();
+    const [value, setValue] = useState(propValue ?? search ?? '');
+
+    useEffect(() => {
+      if (propValue !== undefined || search !== undefined) {
+        setValue(propValue ?? search ?? '');
+      }
+    }, [propValue, search]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        getValue: () => value,
+        reset: () => setValue(''),
+      }),
+      [value]
+    );
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        onSearch();
+      }
+    };
+
+    return (
+      <$TextInput
+        id={id}
+        label={label ?? t('common:applicationList.filterSearch', 'Haku')}
+        placeholder={
+          placeholder ??
+          t('common:applicationList.filterSearchPlaceholder', 'Hae hakemuksia')
+        }
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={handleKeyDown}
+      />
+    );
+  }
+);
+
+type DateInputsHandle = {
+  getValues: () => { startDate: string; endDate: string };
+  reset: () => void;
+};
+
+type DateInputsProps = {
+  id: string;
+  startDate?: string;
+  endDate?: string;
+  startDateLabel?: string;
+  endDateLabel?: string;
+};
+
+const DateInputs = forwardRef<DateInputsHandle, DateInputsProps>(
+  (
+    {
+      id,
+      startDate: propStartDate,
+      endDate: propEndDate,
+      startDateLabel,
+      endDateLabel,
+    },
+    ref
+  ): React.JSX.Element => {
+    const { t } = useTranslation();
+    const locale = useLocale();
+    const [startDate, setStartDate] = useState(propStartDate ?? '');
+    const [endDate, setEndDate] = useState(propEndDate ?? '');
+
+    useEffect(() => {
+      if (propStartDate !== undefined) {
+        setStartDate(propStartDate);
+      }
+    }, [propStartDate]);
+
+    useEffect(() => {
+      if (propEndDate !== undefined) {
+        setEndDate(propEndDate);
+      }
+    }, [propEndDate]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        getValues: () => ({ startDate, endDate }),
+        reset: () => {
+          setStartDate('');
+          setEndDate('');
+        },
+      }),
+      [endDate, startDate]
+    );
+
+    return (
+      <>
+        <$DateInput
+          id={`${id}-start-date`}
+          label={
+            startDateLabel ??
+            t('common:applicationList.filterStartDate', 'Alkupäivä')
+          }
+          value={startDate}
+          onChange={setStartDate}
+          language={locale}
+        />
+        <$DateInput
+          id={`${id}-end-date`}
+          label={
+            endDateLabel ??
+            t('common:applicationList.filterEndDate', 'Loppupäivä')
+          }
+          value={endDate}
+          onChange={setEndDate}
+          language={locale}
+        />
+      </>
+    );
+  }
+);
+
 export default function SearchFieldFilter({
   id,
   onSearch,
@@ -56,45 +202,27 @@ export default function SearchFieldFilter({
   endDateLabel,
 }: Readonly<SearchFieldFilterProps>): React.JSX.Element {
   const { t } = useTranslation();
-  const locale = useLocale();
-
-  const initialValue = propValue ?? search ?? '';
-  const [searchValue, setSearchValue] = useState<string>(initialValue);
-  const [startDateValue, setStartDateValue] = useState<string>(
-    propStartDate ?? ''
-  );
-  const [endDateValue, setEndDateValue] = useState<string>(propEndDate ?? '');
-
-  useEffect(() => {
-    if (propValue !== undefined || search !== undefined) {
-      setSearchValue(propValue ?? search ?? '');
-    }
-  }, [propValue, search]);
-
-  useEffect(() => {
-    if (propStartDate !== undefined) {
-      setStartDateValue(propStartDate);
-    }
-  }, [propStartDate]);
-
-  useEffect(() => {
-    if (propEndDate !== undefined) {
-      setEndDateValue(propEndDate);
-    }
-  }, [propEndDate]);
+  const searchInputRef = useRef<SearchInputHandle>(null);
+  const dateInputsRef = useRef<DateInputsHandle>(null);
 
   const handleSearch = (): void => {
+    const searchValue = searchInputRef.current?.getValue() ?? '';
+
     if (showDateInputs) {
-      onSearch(searchValue, startDateValue, endDateValue);
+      const { startDate, endDate } = dateInputsRef.current?.getValues() ?? {
+        startDate: '',
+        endDate: '',
+      };
+      onSearch(searchValue, startDate, endDate);
     } else {
       onSearch(searchValue);
     }
   };
 
   const handleReset = (): void => {
-    setSearchValue('');
-    setStartDateValue('');
-    setEndDateValue('');
+    searchInputRef.current?.reset();
+    dateInputsRef.current?.reset();
+
     if (showDateInputs) {
       onSearch('', '', '');
     } else {
@@ -102,51 +230,26 @@ export default function SearchFieldFilter({
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleSearch();
-    }
-  };
-
   return (
     <$Wrapper $showDateInputs={showDateInputs}>
       {showDateInputs && (
-        <>
-          <$DateInput
-            id={`${id}-start-date`}
-            label={
-              startDateLabel ??
-              t('common:applicationList.filterStartDate', 'Alkupäivä')
-            }
-            value={startDateValue}
-            onChange={(value) => setStartDateValue(value)}
-            language={locale}
-            disableDatePicker={process.env.NODE_ENV === 'test'}
-          />
-          <$DateInput
-            id={`${id}-end-date`}
-            label={
-              endDateLabel ??
-              t('common:applicationList.filterEndDate', 'Loppupäivä')
-            }
-            value={endDateValue}
-            onChange={(value) => setEndDateValue(value)}
-            language={locale}
-            disableDatePicker={process.env.NODE_ENV === 'test'}
-          />
-        </>
+        <DateInputs
+          ref={dateInputsRef}
+          id={id}
+          startDate={propStartDate}
+          endDate={propEndDate}
+          startDateLabel={startDateLabel}
+          endDateLabel={endDateLabel}
+        />
       )}
-      <$TextInput
+      <SearchInput
+        ref={searchInputRef}
         id={id}
-        label={label ?? t('common:applicationList.filterSearch', 'Haku')}
-        placeholder={
-          placeholder ??
-          t('common:applicationList.filterSearchPlaceholder', 'Hae hakemuksia')
-        }
-        value={searchValue}
-        onChange={(e) => setSearchValue(e.target.value)}
-        onKeyDown={handleKeyDown}
+        search={search}
+        value={propValue}
+        label={label}
+        placeholder={placeholder}
+        onSearch={handleSearch}
       />
       <Button id={`${id}-search-button`} onClick={handleSearch} type="button">
         {buttonText ?? t('common:applicationList.searchButton', 'Hae')}

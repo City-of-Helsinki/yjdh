@@ -1,5 +1,4 @@
 import pytest
-from django.test import RequestFactory
 
 from applications.api.v1.views import EmployerApplicationFilter, YouthApplicationFilter
 from applications.models import EmployerApplication, YouthApplication
@@ -11,12 +10,6 @@ from common.tests.factories import (
     YouthSummerVoucherFactory,
 )
 from shared.common.tests.factories import StaffUserFactory
-
-
-@pytest.fixture
-def rf():
-    return RequestFactory()
-
 
 # ==========================================
 # YouthApplicationFilter Tests
