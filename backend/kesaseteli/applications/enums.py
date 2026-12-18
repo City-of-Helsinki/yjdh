@@ -103,6 +103,44 @@ class EmployerApplicationStatus(models.TextChoices):
         ]
 
 
+class EmployerApplicationRejectionReason(models.TextChoices):
+    """
+    Structured rejection reasons for employer applications.
+    Used in handler/approver rejection flows and exported to reporting / Power BI.
+    """
+
+    EMPLOYMENT_CRITERIA_NOT_MET = (
+        "employment_criteria_not_met",
+        _(
+            "Employment criteria not met: salary or work hours did not reach "
+            "the required minimum"
+        ),
+    )
+    REQUESTED_INFO_NOT_PROVIDED_IN_TIME = (
+        "requested_info_not_provided_in_time",
+        _("Requested information was not provided by the deadline"),
+    )
+    TAX_DEBT = (
+        "tax_debt",
+        _("Employer has tax debt"),
+    )
+    RESTRICTED_COUNTRY_CONNECTION = (
+        "restricted_country_connection",
+        _(
+            "Application was rejected due to a legally defined connection to a "
+            "country that prevents granting the benefit"
+        ),
+    )
+    PAYMENT_ERROR = (
+        "payment_error",
+        _("Payment could not be completed due to a payment system error"),
+    )
+    OTHER = (
+        "other",
+        _("Other reason (see handler notes)"),
+    )
+
+
 class YouthApplicationStatus(models.TextChoices):
     SUBMITTED = "submitted", _("Submitted")
     # Deprecated: AWAITING_MANUAL_PROCESSING is no longer actively used; unassigned

@@ -13,7 +13,10 @@ from rest_framework.reverse import reverse
 from rest_framework.test import APIClient
 
 from applications.api.v1.views import EmployerApplicationViewSet
-from applications.enums import EmployerApplicationStatus
+from applications.enums import (
+    EmployerApplicationRejectionReason,
+    EmployerApplicationStatus,
+)
 from applications.models import (
     EmployerApplication,
     EmployerSummerVoucher,
@@ -73,11 +76,19 @@ def get_action_url(action: str):
 
 
 def post_single_application_approver_action(
-    client, application_id: UUID | str, action: str
+    client,
+    application_id: UUID | str,
+    action: str,
+    extra_payload: dict | None = None,
 ):
-    return client.post(
-        get_action_url(action), {"application_ids": [application_id]}, format="json"
-    )
+    payload: dict = {"application_ids": [application_id]}
+    if action in ("approver_reject", "approver-reject"):
+        payload["rejection_reason"] = (
+            EmployerApplicationRejectionReason.EMPLOYMENT_CRITERIA_NOT_MET
+        )
+    if extra_payload:
+        payload.update(extra_payload)
+    return client.post(get_action_url(action), payload, format="json")
 
 
 @pytest.mark.parametrize(
@@ -270,8 +281,34 @@ def test_approver_reject(
     assert app.summer_vouchers.first().is_exported is True
     assert app.handler == staff_user
     assert app.handled_at == frozen_action_time
+    assert (
+        app.rejection_reason
+        == EmployerApplicationRejectionReason.EMPLOYMENT_CRITERIA_NOT_MET
+    )
     assert app.approver is None
     assert app.accepted_for_payment_at is None
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"rejection_reason": ""},
+        {"rejection_reason": "not_a_valid_reason"},
+    ],
+)
+def test_approver_reject_requires_valid_rejection_reason(approver_client, payload):
+    app = EmployerApplicationFactory(status=EmployerApplicationStatus.PAYMENT_REVIEW)
+    response = approver_client.post(
+        get_action_url("approver-reject"),
+        {"application_ids": [app.id], **payload},
+        format="json",
+    )
+    assert response.status_code == 400
+    app.refresh_from_db()
+    assert app.status == EmployerApplicationStatus.PAYMENT_REVIEW
+    assert app.rejection_reason is None
 
 
 @pytest.mark.django_db

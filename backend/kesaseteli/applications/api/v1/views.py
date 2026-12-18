@@ -51,7 +51,9 @@ from applications.api.v1.serializers import (
     ApplicationAssignSerializer,
     ApproverBulkActionResultSerializer,
     ApproverBulkActionSerializer,
+    ApproverBulkRejectSerializer,
     AttachmentSerializer,
+    EmployerApplicationRejectSerializer,
     EmployerApplicationSerializer,
     EmployerSummerVoucherAttachmentUploadInputSerializer,
     EmployerSummerVoucherSerializer,
@@ -1447,7 +1449,7 @@ class EmployerApplicationViewSet(ApplicationAssignmentViewSetMixin, ModelViewSet
         return HttpResponse(status=status.HTTP_400_BAD_REQUEST)
 
     @extend_schema(
-        request=None,
+        request=EmployerApplicationRejectSerializer,
         responses={
             200: OpenApiResponse(description="Application rejected"),
             400: OpenApiResponse(description="Application was not rejected"),
@@ -1459,7 +1461,14 @@ class EmployerApplicationViewSet(ApplicationAssignmentViewSetMixin, ModelViewSet
     def reject(self, request, *args, **kwargs) -> HttpResponse:
         application: EmployerApplication = self.get_object().lock_for_update()
 
-        if not application.is_rejected and application.reject(handler=request.user):
+        input_serializer = EmployerApplicationRejectSerializer(data=request.data)
+        input_serializer.is_valid(raise_exception=True)
+        rejection_reason = input_serializer.validated_data["rejection_reason"]
+
+        if not application.is_rejected and application.reject(
+            handler=request.user,
+            rejection_reason=rejection_reason,
+        ):
             return HttpResponse(status=status.HTTP_200_OK)
         return HttpResponse(status=status.HTTP_400_BAD_REQUEST)
 
@@ -1579,7 +1588,7 @@ class EmployerApplicationViewSet(ApplicationAssignmentViewSetMixin, ModelViewSet
         )
 
     @extend_schema(
-        request=ApproverBulkActionSerializer,
+        request=ApproverBulkRejectSerializer,
         responses={**_SHARED_APPROVER_ACTION_RESPONSES},
         description="Reject employer applications as approver",
     )
@@ -1589,10 +1598,17 @@ class EmployerApplicationViewSet(ApplicationAssignmentViewSetMixin, ModelViewSet
         permission_classes=[*permission_classes, ApproverPermission],
     )
     def approver_reject(self, request: Request, *args, **kwargs) -> Response:
-        return self._run_approver_action(
-            request,
-            EmployerApplicationApproverService.reject,
+        serializer = ApproverBulkRejectSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = EmployerApplicationApproverService.reject(
+            serializer.validated_data["application_ids"],
+            approver=request.user,
+            rejection_reason=serializer.validated_data["rejection_reason"],
         )
+        response_serializer = ApproverBulkActionResultSerializer(
+            {"successful_ids": result.successful_ids, "failed_ids": result.failed_ids}
+        )
+        return Response(response_serializer.data)
 
     @extend_schema(
         request=ApproverBulkActionSerializer,

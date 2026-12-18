@@ -81,6 +81,7 @@ class EmployerApplicationApproverService:
         handler: User | None
         handled_at: datetime | None
         accepted_for_payment_at: datetime | None
+        rejection_reason: str | None
         is_exported: bool
 
     @classmethod
@@ -185,7 +186,12 @@ class EmployerApplicationApproverService:
         )
 
     @classmethod
-    def reject(cls, app_ids, approver) -> ApproverActionResult:
+    def reject(
+        cls,
+        app_ids,
+        approver,
+        rejection_reason: str,
+    ) -> ApproverActionResult:
         """Reject given employer applications as approver"""
         return cls._transition(
             app_ids=app_ids,
@@ -194,6 +200,7 @@ class EmployerApplicationApproverService:
             # Set handler & handling timestamp when rejecting:
             handler=approver,
             handled_at=timezone.now(),
+            rejection_reason=rejection_reason,
             # Empty approver & approval timestamp when rejecting:
             approver=None,
             accepted_for_payment_at=None,
@@ -940,9 +947,16 @@ class TalpaWebhookService:
             talpa_request_id=request_id
         )
 
+        # Never transition applications already in ERROR_IN_PAYMENT or REJECTED:
+        # Talpa webhook calls must never resurrect a rejected application.
         apps = (
             EmployerApplication.objects.filter(summer_vouchers__id__in=voucher_ids)
-            .exclude(status=EmployerApplicationStatus.ERROR_IN_PAYMENT)
+            .exclude(
+                status__in=[
+                    EmployerApplicationStatus.ERROR_IN_PAYMENT,
+                    EmployerApplicationStatus.REJECTED,
+                ]
+            )
             .distinct()
         )
         records = list(apps.values_list("id", "status"))
@@ -968,16 +982,23 @@ class TalpaWebhookService:
 
         State Changes:
         - Applications: Status is transitioned to RECEIVED_BY_PAYMENT_SYSTEM (unless
-          already in ERROR_IN_PAYMENT or RECEIVED_BY_PAYMENT_SYSTEM).
+          already in ERROR_IN_PAYMENT, RECEIVED_BY_PAYMENT_SYSTEM, or REJECTED).
+          A REJECTED application is terminal for Talpa and must never be
+          resurrected by a webhook retry (e.g., replay of an already-invoiced
+          voucher from a mixed-outcome batch).
         - Audit/Timeline: A TimelineActivityLog entry is created for each
           application reflecting the status change to RECEIVED_BY_PAYMENT_SYSTEM.
         """
+        # Guard: Talpa webhook retries must never resurrect a REJECTED application
+        # (e.g., if a handler rejected an ERROR_IN_PAYMENT application after a
+        # mixed-outcome batch and Talpa later replays the invoiced voucher).
         apps = (
             EmployerApplication.objects.filter(summer_vouchers__id__in=voucher_ids)
             .exclude(
                 status__in=[
                     EmployerApplicationStatus.ERROR_IN_PAYMENT,
                     EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM,
+                    EmployerApplicationStatus.REJECTED,
                 ]
             )
             .distinct()
