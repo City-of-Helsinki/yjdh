@@ -23,6 +23,7 @@ from applications.enums import (
     AdditionalInfoUserReason,
     AttachmentType,
     EMPLOYER_REQUIRED_ATTACHMENT_TYPES,
+    EmployerApplicationRejectionReason,
     EmployerApplicationStatus,
     get_supported_languages,
     TimelineItemType,
@@ -138,6 +139,7 @@ class EmployerApplicationStatusValidator:
         ),
         EmployerApplicationStatus.ERROR_IN_PAYMENT: (
             EmployerApplicationStatus.APPLICATION_HANDLING,
+            EmployerApplicationStatus.REJECTED,
         ),
         EmployerApplicationStatus.REJECTED: (
             EmployerApplicationStatus.SUBMITTED,
@@ -189,6 +191,13 @@ class EmployerApplicationStatusValidator:
         return value
 
 
+class EmployerApplicationRejectSerializer(serializers.Serializer):
+    rejection_reason = serializers.ChoiceField(
+        choices=EmployerApplicationRejectionReason.choices,
+        required=True,
+    )
+
+
 class ApproverBulkActionSerializer(serializers.Serializer):
     application_ids = serializers.ListField(
         child=serializers.UUIDField(),
@@ -199,6 +208,13 @@ class ApproverBulkActionSerializer(serializers.Serializer):
         if len(value) != len(set(value)):
             raise serializers.ValidationError("Application IDs must be unique.")
         return value
+
+
+class ApproverBulkRejectSerializer(ApproverBulkActionSerializer):
+    rejection_reason = serializers.ChoiceField(
+        choices=EmployerApplicationRejectionReason.choices,
+        required=True,
+    )
 
 
 class ApproverBulkActionResultSerializer(serializers.Serializer):
@@ -691,6 +707,7 @@ class EmployerApplicationSerializer(
             "created_at",
             "modified_at",
             "status",
+            "rejection_reason",
             "street_address",
             "bank_account_number",
             "contact_person_name",
@@ -725,6 +742,7 @@ class EmployerApplicationSerializer(
             "user",
             "additional_info_provided_at",
             "assignee",
+            "rejection_reason",
         ]
 
     def _schedule_ytj_update(self, company):

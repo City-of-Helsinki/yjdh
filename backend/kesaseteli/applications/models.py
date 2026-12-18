@@ -31,6 +31,7 @@ from applications.enums import (
     ATTACHMENT_CONTENT_TYPE_CHOICES,
     AttachmentType,
     EmailTemplateType,
+    EmployerApplicationRejectionReason,
     EmployerApplicationStatus,
     HiredWithoutVoucherAssessment,
     JobType,
@@ -63,7 +64,14 @@ LOGGER = logging.getLogger(__name__)
 # Optimization. When assigning or unassigning, we only need to update and refresh
 # these fields to handle locked rows correctly when using select_for_update.
 _ASSIGNEE_UPDATE_FIELDS = ("assignee", "status", "modified_at")
-_HANDLE_UPDATE_FIELDS = ("status", "assignee", "handler", "handled_at", "modified_at")
+_EMPLOYER_HANDLE_UPDATE_FIELDS = (
+    "status",
+    "assignee",
+    "handler",
+    "handled_at",
+    "rejection_reason",
+    "modified_at",
+)
 
 
 class School(TimeStampedModel, UUIDModel):
@@ -1436,6 +1444,15 @@ class EmployerApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
         choices=EmployerApplicationStatus.choices,
         default=EmployerApplicationStatus.DRAFT,
     )
+    rejection_reason = models.CharField(
+        max_length=64,
+        null=True,
+        blank=True,
+        default=None,
+        choices=EmployerApplicationRejectionReason.choices,
+        verbose_name=_("rejection reason"),
+        help_text=_("Structured reason why the employer application was rejected."),
+    )
     submitted_at = models.DateTimeField(
         null=True,
         blank=True,
@@ -1654,10 +1671,15 @@ class EmployerApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
     def is_rejected(self) -> bool:
         return self.status == EmployerApplicationStatus.REJECTED
 
-    def _handle(self, status: str, handler):
+    def _handle(
+        self,
+        status: str,
+        handler,
+        rejection_reason: str | None = None,
+    ):
         """
         Handle the employer application by setting the status,
-        handler, handler_at timestamp and clearing the assignee.
+        handler, handled_at timestamp, rejection_reason and clearing the assignee.
         """
         if status not in EmployerApplicationStatus.handled_values():
             raise ValueError(f"Invalid handle status: {status}")
@@ -1665,7 +1687,10 @@ class EmployerApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
         self.assignee = None
         self.handler = handler
         self.handled_at = timezone.now()
-        self.save(update_fields=_HANDLE_UPDATE_FIELDS)
+        self.rejection_reason = (
+            rejection_reason if status == EmployerApplicationStatus.REJECTED else None
+        )
+        self.save(update_fields=_EMPLOYER_HANDLE_UPDATE_FIELDS)
 
     def can_accept(self, handler) -> bool:
         return (
@@ -1691,10 +1716,11 @@ class EmployerApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
         return self.status in [
             EmployerApplicationStatus.APPLICATION_HANDLING,
             EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED,
+            EmployerApplicationStatus.ERROR_IN_PAYMENT,
         ] and HandlerPermission.has_user_permission(handler)
 
     @transaction.atomic
-    def reject(self, handler) -> bool:
+    def reject(self, handler, rejection_reason: str) -> bool:
         """
         Reject this employer application using given handler user.
 
@@ -1704,6 +1730,7 @@ class EmployerApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
             self._handle(
                 status=EmployerApplicationStatus.REJECTED,
                 handler=handler,
+                rejection_reason=rejection_reason,
             )
         return self.is_rejected
 

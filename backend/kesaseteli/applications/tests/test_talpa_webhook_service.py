@@ -3,7 +3,10 @@ import uuid
 import pytest
 from django.db import transaction
 
-from applications.enums import EmployerApplicationStatus
+from applications.enums import (
+    EmployerApplicationRejectionReason,
+    EmployerApplicationStatus,
+)
 from applications.services import _VoucherClassification, TalpaWebhookService
 from common.tests.factories import (
     EmployerApplicationFactory,
@@ -191,3 +194,49 @@ def test_process_batch_mixed_outcomes_prioritize_error():
 
     app.refresh_from_db()
     assert app.status == EmployerApplicationStatus.ERROR_IN_PAYMENT
+
+
+def test_talpa_replay_never_resurrects_rejected_application():
+    """
+    Regression test: if a mixed-outcome batch leaves an application in
+    ERROR_IN_PAYMENT and a handler rejects it, a subsequent idempotent Talpa
+    webhook retry of the already-invoiced voucher must NEVER resurrect the
+    application back to RECEIVED_BY_PAYMENT_SYSTEM.
+    """
+    app = EmployerApplicationFactory(
+        status=EmployerApplicationStatus.ACCEPTED_FOR_PAYMENT
+    )
+    voucher_ok = EmployerSummerVoucherFactory(application=app)
+    voucher_fail = EmployerSummerVoucherFactory(application=app)
+
+    # 1. Mixed-outcome Talpa batch marks voucher_ok as invoiced and app as ERROR_IN_PAYMENT
+    first_service = TalpaWebhookService(
+        successful_ids={voucher_ok.id},
+        failed_ids={voucher_fail.id},
+        request_id="req-mixed-replay",
+    )
+    with transaction.atomic():
+        assert not first_service.validate_and_lock_vouchers()
+        assert first_service.process_batch() == 1
+
+    app.refresh_from_db()
+    assert app.status == EmployerApplicationStatus.ERROR_IN_PAYMENT
+
+    # 2. Handler rejects the application directly from ERROR_IN_PAYMENT
+    app.status = EmployerApplicationStatus.REJECTED
+    app.rejection_reason = EmployerApplicationRejectionReason.PAYMENT_ERROR
+    app.save(update_fields=["status", "rejection_reason"])
+
+    # 3. Talpa replays the same request_id with the already-invoiced voucher
+    replay_service = TalpaWebhookService(
+        successful_ids={voucher_ok.id},
+        failed_ids=set(),
+        request_id="req-mixed-replay",
+    )
+    with transaction.atomic():
+        assert not replay_service.validate_and_lock_vouchers()
+        assert replay_service.process_batch() == 0
+
+    app.refresh_from_db()
+    assert app.status == EmployerApplicationStatus.REJECTED
+    assert app.rejection_reason == EmployerApplicationRejectionReason.PAYMENT_ERROR

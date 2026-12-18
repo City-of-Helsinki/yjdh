@@ -234,6 +234,9 @@ class AnonymousReportingExportSerializer(_AnonymousVoucherBaseSerializer):
     company_industry = serializers.CharField(
         source="application.company.industry", read_only=True
     )
+    rejection_reason = serializers.CharField(
+        source="application.rejection_reason", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = EmployerSummerVoucher
@@ -260,6 +263,7 @@ class AnonymousReportingExportSerializer(_AnonymousVoucherBaseSerializer):
             "hired_without_voucher_assessment",
             "target_group_calculation_status",
             "job_type",
+            "rejection_reason",
         ]
         read_only_fields = fields
 

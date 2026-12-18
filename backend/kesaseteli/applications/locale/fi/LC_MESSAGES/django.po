@@ -1209,3 +1209,35 @@ msgstr ""
 #, python-format
 msgid "Invalid template syntax: %(error)s"
 msgstr ""
+
+msgid ""
+"Employment criteria not met: salary or work hours did not reach the required "
+"minimum"
+msgstr ""
+"Työssäoloehto ei täyttynyt: palkka tai työaika ei saavuttanut vaadittua "
+"vähimmäistasoa"
+
+msgid "Requested information was not provided by the deadline"
+msgstr "Pyydettyjä tietoja ei ole toimitettu määräaikaan mennessä"
+
+msgid "Employer has tax debt"
+msgstr "Työnantajalla verovelkaa"
+
+msgid ""
+"Application was rejected due to a legally defined connection to a country "
+"that prevents granting the benefit"
+msgstr ""
+"Hakemus hylättiin, koska henkilöllä on lainsäädännössä määritelty yhteys "
+"maahan, joka estää etuuden myöntämisen"
+
+msgid "Payment could not be completed due to a payment system error"
+msgstr "Maksatusta ei voitu suorittaa maksujärjestelmän virheen vuoksi"
+
+msgid "Other reason (see handler notes)"
+msgstr "Muu syy (kirjaa tarkennus käsittelijän huomioihin)"
+
+msgid "rejection reason"
+msgstr "hylkäyssyy"
+
+msgid "Structured reason why the employer application was rejected."
+msgstr "Rakenteinen syy työnantajan hakemuksen hylkäämiselle."
