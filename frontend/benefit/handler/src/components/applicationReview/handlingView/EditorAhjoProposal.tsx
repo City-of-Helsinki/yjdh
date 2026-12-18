@@ -1,8 +1,8 @@
 import Document from '@tiptap/extension-document';
 import Heading from '@tiptap/extension-heading';
-import History from '@tiptap/extension-history';
 import Paragraph from '@tiptap/extension-paragraph';
 import Text from '@tiptap/extension-text';
+import { UndoRedo } from '@tiptap/extensions';
 import { EditorContent, useEditor } from '@tiptap/react';
 import AppContext from 'benefit/handler/context/AppContext';
 import {
@@ -30,7 +30,7 @@ const EditorAhjoProposal: React.FC<EditorProps> = ({
   const editor = useEditor({
     extensions: [
       Document,
-      History,
+      UndoRedo,
       Paragraph,
       Text,
       Heading.configure({
