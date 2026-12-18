@@ -400,6 +400,8 @@
     }
   },
   "handlerNotes": {
+    "fromEmployer": "Työnantajalta",
+    "fromHandler": "Käsittelijältä",
     "sectionTitle": "Käsittelijän huomiot",
     "additionalInfoRequested": "Siirrä hakemus \"Lisätietoja pyydetty\" -tilaan",
     "cannotAddNoteNotAssignee": "Et voi lisätä huomioita, koska et ole hakemuksen käsittelijä.",

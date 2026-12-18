@@ -4,7 +4,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from handler_notes.enums import NoteType
+from applications.enums import APPLICATION_LANGUAGE_CHOICES
+from handler_notes.enums import NoteType, TargetGroup
 from handler_notes.managers import NoteQuerySet
 from shared.models.abstract_models import TimeStampedModel, UUIDModel
 
@@ -33,6 +34,12 @@ class Note(TimeStampedModel, UUIDModel):
         verbose_name=_("author"),
     )
 
+    from_employer = models.BooleanField(
+        default=False,
+        verbose_name=_("from employer"),
+        help_text=_("True if the message was written by the employer to the handler."),
+    )
+
     objects = NoteQuerySet.as_manager()
 
     seen_at = models.DateTimeField(null=True, blank=True, verbose_name=_("seen at"))
@@ -53,3 +60,20 @@ class Note(TimeStampedModel, UUIDModel):
             models.Index(fields=["content_type", "object_id"]),
         ]
         ordering = ["-created_at"]
+
+
+class Template(TimeStampedModel, UUIDModel):
+    language = models.CharField(
+        max_length=2, blank=False, choices=APPLICATION_LANGUAGE_CHOICES, default="fi"
+    )
+    target_group = models.CharField(
+        max_length=8,
+        blank=False,
+        choices=TargetGroup.choices,
+        default=TargetGroup.EMPLOYER,
+    )
+    heading = models.CharField(max_length=255, blank=False, verbose_name=_("heading"))
+    text = models.TextField(max_length=4096, blank=False, verbose_name=_("text"))
+
+    def __str__(self):
+        return f"{self.heading} ({self.language})"

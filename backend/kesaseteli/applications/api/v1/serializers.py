@@ -284,7 +284,7 @@ class AttachmentSerializer(serializers.ModelSerializer):
         summer_voucher = data.get("summer_voucher")
         youth_application = data.get("youth_application")
 
-        if not is_handler:
+        if not is_handler and not self.context.get("skip_status_check"):
             if (
                 summer_voucher
                 and summer_voucher.application.status
