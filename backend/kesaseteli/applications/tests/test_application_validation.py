@@ -126,6 +126,10 @@ def test_validate_name_with_invalid_unlisted_school(name):
             EmployerApplicationStatus.ERROR_IN_PAYMENT,
             EmployerApplicationStatus.APPLICATION_HANDLING,
         ),
+        (
+            EmployerApplicationStatus.ERROR_IN_PAYMENT,
+            EmployerApplicationStatus.REJECTED,
+        ),
         # Additional information retrieval paths:
         (
             EmployerApplicationStatus.APPLICATION_HANDLING,
@@ -528,7 +532,7 @@ def test_employer_application_status_validator_success(
             EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM,
             EmployerApplicationStatus.CANCELLED,
         ),
-        # ERROR_IN_PAYMENT can only transition to APPLICATION_HANDLING:
+        # ERROR_IN_PAYMENT can only transition to APPLICATION_HANDLING or REJECTED:
         (
             EmployerApplicationStatus.ERROR_IN_PAYMENT,
             EmployerApplicationStatus.DRAFT,
@@ -556,10 +560,6 @@ def test_employer_application_status_validator_success(
         (
             EmployerApplicationStatus.ERROR_IN_PAYMENT,
             EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM,
-        ),
-        (
-            EmployerApplicationStatus.ERROR_IN_PAYMENT,
-            EmployerApplicationStatus.REJECTED,
         ),
         (
             EmployerApplicationStatus.ERROR_IN_PAYMENT,

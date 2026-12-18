@@ -899,6 +899,7 @@ class EmployerApplicationAdmin(AuditlogAdminViewAccessLogMixin, admin.ModelAdmin
     ]
     list_filter = [
         "status",
+        "rejection_reason",
         "created_at",
         "modified_at",
     ]
@@ -924,6 +925,7 @@ class EmployerApplicationAdmin(AuditlogAdminViewAccessLogMixin, admin.ModelAdmin
                     "company",
                     "user",
                     "status",
+                    "rejection_reason",
                     "submitted_at",
                     "language",
                 )

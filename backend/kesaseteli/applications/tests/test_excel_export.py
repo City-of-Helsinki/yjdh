@@ -26,6 +26,7 @@ from applications.employer_excel_export import (
 )
 from applications.enums import (
     AdditionalInfoUserReason,
+    EmployerApplicationRejectionReason,
     EmployerApplicationStatus,
     ExcelColumns,
     VtjTestCase,
@@ -38,6 +39,7 @@ from applications.exporters.excel_exporter import (
     ExcelField,
     FIELDS,
     get_attachment_uri,
+    get_download_columns,
     get_exportable_fields,
     get_reporting_columns,
     get_talpa_columns,
@@ -48,6 +50,7 @@ from applications.exporters.excel_exporter import (
     INVOICER_PHONE_NUMBER_FIELD_TITLE,
     ORDER_FIELD_TITLE,
     RECEIVED_DATE_FIELD_TITLE,
+    REJECTION_REASON_FIELD_TITLE,
     REMOVABLE_REPORTING_FIELD_TITLES,
     REMOVABLE_TALPA_FIELD_TITLES,
     SALARY_PAID_FIELD_TITLE,
@@ -1202,4 +1205,32 @@ def test_employer_excel_download_writes_audit_log(api_client, submitted_summer_v
     assert audit_event.actor_id == response.wsgi_request.user.id
     assert audit_event.content_type == ContentType.objects.get_for_model(
         EmployerSummerVoucher
+    )
+
+
+def test_rejection_reason_column_only_in_reporting_excel():
+    reporting_titles = [f.title for f in get_reporting_columns()]
+    talpa_titles = [f.title for f in get_talpa_columns()]
+    download_titles = [f.title for f in get_download_columns()]
+
+    assert REJECTION_REASON_FIELD_TITLE in reporting_titles
+    assert REJECTION_REASON_FIELD_TITLE not in talpa_titles
+    assert REJECTION_REASON_FIELD_TITLE not in download_titles
+
+
+def test_rejection_reason_none_renders_as_empty_string_in_excel():
+    field = next(f for f in FIELDS if f.title == REJECTION_REASON_FIELD_TITLE)
+    assert (
+        handle_special_cases(None, "application__rejection_reason", None, field, None)
+        == ""
+    )
+    assert (
+        handle_special_cases(
+            EmployerApplicationRejectionReason.TAX_DEBT,
+            "application__rejection_reason",
+            None,
+            field,
+            None,
+        )
+        == EmployerApplicationRejectionReason.TAX_DEBT
     )
