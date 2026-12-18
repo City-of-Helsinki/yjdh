@@ -1,5 +1,6 @@
 import random
 import uuid
+from datetime import timedelta
 
 import pytest
 from auditlog.models import LogEntry
@@ -15,7 +16,10 @@ from applications.api.v1.serializers import (
     EmployerApplicationSerializer,
     EmployerSummerVoucherSerializer,
 )
-from applications.enums import EmployerApplicationStatus
+from applications.enums import (
+    EmployerApplicationRejectionReason,
+    EmployerApplicationStatus,
+)
 from applications.models import EmployerApplication
 from common.tests.factories import (
     EmployerApplicationFactory,
@@ -920,12 +924,86 @@ def test_handler_can_reject_application_in_handling_state(staff_client, applicat
     application.save()
 
     url = reverse("v1:employerapplication-reject", kwargs={"pk": application.pk})
-    response = staff_client.patch(url)
+    response = staff_client.patch(
+        url,
+        data={
+            "rejection_reason": (
+                EmployerApplicationRejectionReason.EMPLOYMENT_CRITERIA_NOT_MET
+            )
+        },
+        content_type="application/json",
+    )
 
     assert response.status_code == status.HTTP_200_OK
     application.refresh_from_db()
     assert application.status == EmployerApplicationStatus.REJECTED
     assert application.handler is not None
+    assert (
+        application.rejection_reason
+        == EmployerApplicationRejectionReason.EMPLOYMENT_CRITERIA_NOT_MET
+    )
+
+
+@pytest.mark.django_db
+def test_handler_can_reject_application_in_error_in_payment_preserving_approver(
+    staff_client, staff_user, application
+):
+    """
+    Test that a handler can directly reject an ERROR_IN_PAYMENT application
+    with a rejection reason while preserving approver and accepted_for_payment_at.
+    """
+    approved_at = timezone.now() - timedelta(days=1)
+    application.status = EmployerApplicationStatus.ERROR_IN_PAYMENT
+    application.approver = staff_user
+    application.accepted_for_payment_at = approved_at
+    application.save()
+
+    url = reverse("v1:employerapplication-reject", kwargs={"pk": application.pk})
+    response = staff_client.patch(
+        url,
+        data={"rejection_reason": EmployerApplicationRejectionReason.PAYMENT_ERROR},
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    application.refresh_from_db()
+    assert application.status == EmployerApplicationStatus.REJECTED
+    assert (
+        application.rejection_reason == EmployerApplicationRejectionReason.PAYMENT_ERROR
+    )
+    assert application.handler == staff_user
+    assert application.handled_at is not None
+    assert application.approver == staff_user
+    assert application.accepted_for_payment_at == approved_at
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"rejection_reason": ""},
+        {"rejection_reason": "invalid_reason"},
+    ],
+)
+def test_handler_reject_requires_valid_rejection_reason(
+    staff_client, application, payload
+):
+    """Test that rejecting an employer application requires a valid rejection_reason."""
+    application.status = EmployerApplicationStatus.ERROR_IN_PAYMENT
+    application.save()
+
+    url = reverse("v1:employerapplication-reject", kwargs={"pk": application.pk})
+    response = staff_client.patch(
+        url,
+        data=payload,
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    application.refresh_from_db()
+    assert application.status == EmployerApplicationStatus.ERROR_IN_PAYMENT
+    assert application.rejection_reason is None
 
 
 @pytest.mark.django_db

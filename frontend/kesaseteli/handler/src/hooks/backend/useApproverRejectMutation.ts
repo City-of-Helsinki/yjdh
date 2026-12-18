@@ -4,6 +4,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import { EmployerApplicationRejectionReason } from 'kesaseteli/handler/constants/rejection-reasons';
 import { BackendEndpoint } from 'kesaseteli-shared/backend-api/backend-api';
 import { useTranslation } from 'next-i18next';
 import { toast } from 'react-toastify';
@@ -11,23 +12,35 @@ import useBackendAPI from 'shared/hooks/useBackendAPI';
 
 import { ApproverBulkActionResult } from '../../types/application';
 
+export type ApproverRejectPayload = {
+  applicationIds: string[];
+  rejectionReason: EmployerApplicationRejectionReason;
+};
+
 type UseApproverRejectMutationParams = {
   onSuccess?: () => void;
 };
 
 const useApproverRejectMutation = (
   params?: UseApproverRejectMutationParams
-): UseMutationResult<ApproverBulkActionResult, Error, string[]> => {
+): UseMutationResult<
+  ApproverBulkActionResult,
+  Error,
+  ApproverRejectPayload
+> => {
   const { axios, handleResponse } = useBackendAPI();
   const queryClient = useQueryClient();
   const { t } = useTranslation();
 
   return useMutation({
-    mutationFn: (applicationIds: string[]) =>
+    mutationFn: ({ applicationIds, rejectionReason }: ApproverRejectPayload) =>
       handleResponse<ApproverBulkActionResult>(
         axios.post<ApproverBulkActionResult>(
           `${BackendEndpoint.EMPLOYER_APPLICATIONS}approver_reject/`,
-          { application_ids: applicationIds }
+          {
+            application_ids: applicationIds,
+            rejection_reason: rejectionReason,
+          }
         )
       ),
     onSuccess: (data) => {

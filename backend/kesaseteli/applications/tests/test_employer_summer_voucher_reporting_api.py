@@ -3,6 +3,10 @@ from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 
+from applications.enums import (
+    EmployerApplicationRejectionReason,
+    EmployerApplicationStatus,
+)
 from common.tests.factories import EmployerSummerVoucherFactory
 
 pytestmark = pytest.mark.django_db
@@ -150,3 +154,36 @@ def test_full_key_rejected_on_anonymous_export(api_client):
     url = reverse("anonymous-reporting-employer-summer-vouchers")
     response = api_client.get(url, HTTP_X_API_KEY=VALID_KEY)
     assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@override_settings(
+    REPORTING_EXPORT_API_KEY=VALID_KEY,
+    ANONYMOUS_REPORTING_EXPORT_API_KEY=VALID_ANONYMOUS_KEY,
+)
+@pytest.mark.parametrize(
+    "url_name,api_key",
+    [
+        ("reporting-employer-summer-vouchers", VALID_KEY),
+        ("anonymous-reporting-employer-summer-vouchers", VALID_ANONYMOUS_KEY),
+    ],
+)
+def test_reporting_export_includes_rejection_reason(api_client, url_name, api_key):
+    rejected_voucher = EmployerSummerVoucherFactory(
+        application__status=EmployerApplicationStatus.REJECTED,
+        application__rejection_reason=EmployerApplicationRejectionReason.PAYMENT_ERROR,
+    )
+    submitted_voucher = EmployerSummerVoucherFactory(
+        application__status=EmployerApplicationStatus.SUBMITTED,
+        application__rejection_reason=None,
+    )
+
+    url = reverse(url_name)
+    response = api_client.get(f"{url}?limit=10", HTTP_X_API_KEY=api_key)
+    assert response.status_code == status.HTTP_200_OK
+
+    records_by_id = {r["id"]: r for r in response.data["results"]}
+    assert (
+        records_by_id[str(rejected_voucher.id)]["rejection_reason"]
+        == EmployerApplicationRejectionReason.PAYMENT_ERROR
+    )
+    assert records_by_id[str(submitted_voucher.id)]["rejection_reason"] is None

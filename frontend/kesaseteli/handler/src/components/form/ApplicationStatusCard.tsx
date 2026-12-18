@@ -16,21 +16,25 @@ import {
 type Props = {
   submittedAt?: string | null;
   status: React.ReactNode;
+  rejectionReason?: string | null;
   id: string;
   assignee?: Assignee | string | null;
   modified_at?: string;
   applicationType: ApplicationListType;
   isHandled?: boolean;
+  hideAssignment?: boolean;
 };
 
 const ApplicationStatusCard: React.FC<Props> = ({
   submittedAt,
   status,
+  rejectionReason,
   id,
   assignee,
   modified_at,
   applicationType,
   isHandled = false,
+  hideAssignment = false,
 }) => {
   const { t } = useTranslation();
   const dateLabelId = `status-card-date-label-${id}`;
@@ -39,9 +43,7 @@ const ApplicationStatusCard: React.FC<Props> = ({
   return (
     <$StatusCard data-testid="handlerApplication-status-card">
       <$FieldWrapper role="group" aria-labelledby={dateLabelId}>
-        <$FieldLabel id={dateLabelId}>
-          {dateLabel}
-        </$FieldLabel>
+        <$FieldLabel id={dateLabelId}>{dateLabel}</$FieldLabel>
         <$FieldValue>
           {convertToUIDateAndTimeFormat(submittedAt) || '-'}
         </$FieldValue>
@@ -52,7 +54,16 @@ const ApplicationStatusCard: React.FC<Props> = ({
         <$FieldValue>{status}</$FieldValue>
       </$FieldWrapper>
 
-      {!isHandled && (
+      {rejectionReason && (
+        <$FieldWrapper data-testid="handlerApplication-rejection-reason">
+          <$FieldLabel>
+            {t('common:handlerApplication.rejectionReason')}
+          </$FieldLabel>
+          <$FieldValue>{rejectionReason}</$FieldValue>
+        </$FieldWrapper>
+      )}
+
+      {!isHandled && !hideAssignment && (
         <$FieldWrapper data-testid="handlerApplication-assignee-box">
           <$AssigneeHeading id="assignee-box-heading">
             {t('common:handlerApplication.assignee')}

@@ -10,15 +10,23 @@ import {
   $ActionsHeading,
   $ButtonsRow,
 } from 'kesaseteli/handler/components/form/ActionButtons.sc';
+import { EmployerApplicationRejectionReason } from 'kesaseteli/handler/constants/rejection-reasons';
 import useCompleteEmployerApplicationQuery from 'kesaseteli/handler/hooks/backend/useCompleteEmployerApplicationQuery';
 import useAssignee from 'kesaseteli/handler/hooks/useAssignee';
-import EmployerCompleteOperation from 'kesaseteli/handler/types/employer-complete-operation';
 import HandlerEmployerApplication from 'kesaseteli/handler/types/HandlerEmployerApplication';
+import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 import { useTranslation } from 'next-i18next';
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import Button from 'shared/components/button/Button';
 import { GridCellProps } from 'shared/components/forms/section/FormSection.sc';
 import useConfirm from 'shared/hooks/useConfirm';
+import styled from 'styled-components';
+
+import RejectEmployerApplicationDialog from './RejectEmployerApplicationDialog';
+
+const $StatusNotification = styled(Notification)`
+  margin-bottom: var(--spacing-m);
+`;
 
 type Props = GridCellProps & {
   application: HandlerEmployerApplication;
@@ -40,44 +48,75 @@ const EmployerActionButtons: React.FC<Props> = ({
   const { t } = useTranslation();
   const { id, assignee, status } = application;
   const { confirm } = useConfirm();
-  const { isPending, mutate } = useCompleteEmployerApplicationQuery(id);
+  const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
+  const { isPending, mutate } = useCompleteEmployerApplicationQuery(id, {
+    onSuccess: () => {
+      setIsRejectDialogOpen(false);
+    },
+  });
   const { isAssignee } = useAssignee(assignee);
 
-  const complete = useCallback(
-    async (type: EmployerCompleteOperation['type']): Promise<void> => {
-      const isConfirmed = await confirm({
-        header: t(`common:dialog.${type}.title`),
-        content: t(`common:dialog.${type}.content`),
-        submitButtonLabel: t(`common:dialog.${type}.submit`),
-        submitButtonIcon: ICONS[type],
-        submitButtonVariant:
-          type === 'reject' ? ButtonVariant.Danger : ButtonVariant.Primary,
-      });
-      if (isConfirmed) {
-        mutate({ type });
-      }
+  const isErrorInPayment =
+    status === EmployerApplicationStatus.ERROR_IN_PAYMENT;
+
+  const handleAccept = useCallback(async (): Promise<void> => {
+    const isConfirmed = await confirm({
+      header: t('common:dialog.accept.title'),
+      content: t('common:dialog.accept.content'),
+      submitButtonLabel: t('common:dialog.accept.submit'),
+      submitButtonIcon: ICONS.accept,
+      submitButtonVariant: ButtonVariant.Primary,
+    });
+    if (isConfirmed) {
+      mutate({ type: 'accept' });
+    }
+  }, [confirm, t, mutate]);
+
+  const handleRejectOpen = useCallback(() => {
+    setIsRejectDialogOpen(true);
+  }, []);
+
+  const handleRejectClose = useCallback(() => {
+    setIsRejectDialogOpen(false);
+  }, []);
+
+  const handleRejectSubmit = useCallback(
+    (rejectionReason: EmployerApplicationRejectionReason) => {
+      mutate({ type: 'reject', rejection_reason: rejectionReason });
     },
-    [confirm, t, mutate]
+    [mutate]
   );
 
-  const handleAccept = useCallback(() => complete('accept'), [complete]);
-  const handleReject = useCallback(() => complete('reject'), [complete]);
+  const isAcceptDisabled =
+    disabled || isPending || !isAssignee || isErrorInPayment;
+  const isRejectDisabled = isErrorInPayment
+    ? isPending
+    : disabled || isPending || !isAssignee;
 
   return (
     <$ActionsContainer {...gridCellprops}>
       <$ActionsHeading id="action-buttons-heading">
         {t('common:handlerApplication.actionsTitle')}
       </$ActionsHeading>
-      {showNotification && (
-        <Notification
+      {isErrorInPayment && (
+        <$StatusNotification
+          type="alert"
+          label={t(`common:applicationList.employer.status.${status}`)}
+        >
+          {t(
+            'common:handlerApplication.statusTooltip.employer.errorInPaymentActionHint'
+          )}
+        </$StatusNotification>
+      )}
+      {showNotification && !isErrorInPayment && (
+        <$StatusNotification
           type="info"
           label={t(`common:applicationList.employer.status.${status}`)}
-          style={{ marginBottom: 'var(--spacing-m)' }}
         >
           {t(
             'common:handlerApplication.statusTooltip.employer.noActionsAvailable'
           )}
-        </Notification>
+        </$StatusNotification>
       )}
       <$ButtonsRow aria-labelledby="action-buttons-heading">
         <Button
@@ -86,21 +125,28 @@ const EmployerActionButtons: React.FC<Props> = ({
           iconStart={ICONS.accept}
           onClick={handleAccept}
           isLoading={isPending}
-          disabled={disabled || isPending || !isAssignee}
+          disabled={isAcceptDisabled}
         >
           {t('common:handlerApplication.accept')}
         </Button>
         <Button
           variant={ButtonVariant.Danger}
           iconStart={ICONS.reject}
-          onClick={handleReject}
+          onClick={handleRejectOpen}
           loadingText={t('common:handlerApplication.saving')}
           isLoading={isPending}
-          disabled={disabled || isPending || !isAssignee}
+          disabled={isRejectDisabled}
         >
           {t('common:handlerApplication.reject')}
         </Button>
       </$ButtonsRow>
+      <RejectEmployerApplicationDialog
+        id={`reject-employer-application-dialog-${id}`}
+        isOpen={isRejectDialogOpen}
+        onClose={handleRejectClose}
+        onSubmit={handleRejectSubmit}
+        isLoading={isPending}
+      />
     </$ActionsContainer>
   );
 };

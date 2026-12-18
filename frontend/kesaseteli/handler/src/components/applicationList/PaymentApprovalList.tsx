@@ -12,6 +12,7 @@ import {
   TabPanel,
   Tabs,
 } from 'hds-react';
+import { EmployerApplicationRejectionReason } from 'kesaseteli/handler/constants/rejection-reasons';
 import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 import { useTranslation } from 'next-i18next';
 import React, { useEffect, useState } from 'react';
@@ -31,6 +32,7 @@ import {
   EmployerApplication,
   PaginatedResponse,
 } from '../../types/application';
+import RejectEmployerApplicationDialog from '../employer-application/RejectEmployerApplicationDialog';
 import ApplicationListTable, {
   TableState,
   useApplicationTableQuery,
@@ -262,9 +264,6 @@ export default function PaymentApprovalList(): React.JSX.Element {
       case 'accept':
         return acceptMutation;
 
-      case 'reject':
-        return rejectMutation;
-
       case 'return_to_handler':
         return returnToHandlerMutation;
 
@@ -324,6 +323,15 @@ export default function PaymentApprovalList(): React.JSX.Element {
         ? processedSelectedRows
         : pendingSelectedRows;
     mutation.mutate(rowsToSubmit.map(String));
+  };
+
+  const handleBulkRejectSubmit = (
+    rejectionReason: EmployerApplicationRejectionReason
+  ): void => {
+    rejectMutation.mutate({
+      applicationIds: pendingSelectedRows.map(String),
+      rejectionReason,
+    });
   };
 
   const dialogDetails = getDialogDetails();
@@ -521,7 +529,7 @@ export default function PaymentApprovalList(): React.JSX.Element {
       <Dialog
         id="bulk-action-confirm-dialog"
         aria-labelledby="bulk-action-confirm-dialog-header"
-        isOpen={confirmAction !== null}
+        isOpen={confirmAction !== null && confirmAction !== 'reject'}
         close={closeConfirmDialog}
         closeButtonLabelText={t('common:utility.close')}
       >
@@ -548,6 +556,17 @@ export default function PaymentApprovalList(): React.JSX.Element {
           </Button>
         </Dialog.ActionButtons>
       </Dialog>
+
+      <RejectEmployerApplicationDialog
+        id="bulk-reject-confirm-dialog"
+        isOpen={confirmAction === 'reject'}
+        onClose={closeConfirmDialog}
+        onSubmit={handleBulkRejectSubmit}
+        isLoading={rejectMutation.isPending}
+        title={t(BULK_REJECT_SUBMIT_KEY)}
+        content={t(BULK_REJECT_CONFIRM_KEY)}
+        submitButtonLabel={t(BULK_REJECT_SUBMIT_KEY)}
+      />
     </>
   );
 }

@@ -51,6 +51,7 @@ flowchart LR
   ADDITIONAL_INFO_PROVIDED -.->|Employer Cancels Application| CANCELLED
 
   ERROR_IN_PAYMENT --->|Handler Starts Handling Application| APPLICATION_HANDLING
+  ERROR_IN_PAYMENT ==>|Handler Rejects Application| REJECTED
 
   APPLICATION_HANDLING -->|Handler Requests Additional Information| ADDITIONAL_INFO_REQUESTED
   APPLICATION_HANDLING ==>|Handler Accepts Application| PAYMENT_REVIEW

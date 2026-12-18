@@ -1,6 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { EmployerApplicationRejectionReason } from 'kesaseteli/handler/constants/rejection-reasons';
 import HandlerEmployerApplication from 'kesaseteli/handler/types/HandlerEmployerApplication';
+import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 import React from 'react';
 
 import EmployerActionButtons from '../EmployerActionButtons';
@@ -39,13 +42,17 @@ describe('EmployerActionButtons', () => {
   const queryClient = new QueryClient();
   const mockApplication = {
     id: 'test-app-id',
+    status: EmployerApplicationStatus.APPLICATION_HANDLING,
     assignee: { name: 'Test User' },
   } as unknown as HandlerEmployerApplication;
 
-  const renderComponent = (): void => {
+  const renderComponent = (
+    application: HandlerEmployerApplication = mockApplication,
+    props: { disabled?: boolean; showNotification?: boolean } = {}
+  ): void => {
     render(
       <QueryClientProvider client={queryClient}>
-        <EmployerActionButtons application={mockApplication} />
+        <EmployerActionButtons application={application} {...props} />
       </QueryClientProvider>
     );
   };
@@ -88,7 +95,7 @@ describe('EmployerActionButtons', () => {
     mockConfirm.mockResolvedValue(true);
 
     renderComponent();
-    fireEvent.click(
+    await userEvent.click(
       screen.getByRole('button', { name: /common:handlerapplication.accept/i })
     );
 
@@ -103,23 +110,78 @@ describe('EmployerActionButtons', () => {
     });
   });
 
-  it('calls confirm and mutate on reject', async () => {
+  it('opens rejection reason dialog and submits selected reason on reject', async () => {
     mockUseAssignee.mockReturnValue({ isAssignee: true });
-    mockConfirm.mockResolvedValue(true);
 
     renderComponent();
-    fireEvent.click(
+    await userEvent.click(
       screen.getByRole('button', { name: /common:handlerapplication.reject/i })
     );
 
-    expect(mockConfirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        header: 'common:dialog.reject.title',
-      })
+    expect(
+      screen.getByText('common:dialog.rejectEmployer.title')
+    ).toBeInTheDocument();
+
+    const reasonRadio = screen.getByLabelText(
+      `common:employerRejectionReasons.${EmployerApplicationRejectionReason.EMPLOYMENT_CRITERIA_NOT_MET}`
+    );
+    await userEvent.click(reasonRadio);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /common:dialog\.reject\.submit/i })
     );
 
     await waitFor(() => {
-      expect(mockMutate).toHaveBeenCalledWith({ type: 'reject' });
+      expect(mockMutate).toHaveBeenCalledWith({
+        type: 'reject',
+        rejection_reason:
+          EmployerApplicationRejectionReason.EMPLOYMENT_CRITERIA_NOT_MET,
+      });
+    });
+  });
+
+  it('enables direct reject and disables accept on ERROR_IN_PAYMENT without assignee', async () => {
+    mockUseAssignee.mockReturnValue({ isAssignee: false });
+
+    const errorApp = {
+      ...mockApplication,
+      status: EmployerApplicationStatus.ERROR_IN_PAYMENT,
+      assignee: null,
+    } as unknown as HandlerEmployerApplication;
+
+    renderComponent(errorApp, { disabled: true, showNotification: true });
+
+    expect(
+      screen.getByText(
+        'common:handlerApplication.statusTooltip.employer.errorInPaymentActionHint'
+      )
+    ).toBeInTheDocument();
+
+    const acceptBtn = screen.getByRole('button', {
+      name: /common:handlerapplication.accept/i,
+    });
+    const rejectBtn = screen.getByRole('button', {
+      name: /common:handlerapplication.reject/i,
+    });
+
+    expect(acceptBtn).toBeDisabled();
+    expect(rejectBtn).toBeEnabled();
+
+    await userEvent.click(rejectBtn);
+    await userEvent.click(
+      screen.getByLabelText(
+        `common:employerRejectionReasons.${EmployerApplicationRejectionReason.PAYMENT_ERROR}`
+      )
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: /common:dialog\.reject\.submit/i })
+    );
+
+    await waitFor(() => {
+      expect(mockMutate).toHaveBeenCalledWith({
+        type: 'reject',
+        rejection_reason: EmployerApplicationRejectionReason.PAYMENT_ERROR,
+      });
     });
   });
 });

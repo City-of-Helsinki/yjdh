@@ -46,6 +46,7 @@ JOB_TYPE_FIELD_TITLE = _("Työtehtävien pääluokka")
 OFFICE_FIELD_TITLE = _("Toimipaikka")
 COST_CENTER_FIELD_TITLE = _("Kustannuspaikka")
 STATUS_FIELD_TITLE = _("Tila")
+REJECTION_REASON_FIELD_TITLE = _("Hylkäyssyy")
 
 
 def resolve_target_group_and_status(youth_application) -> tuple[str, str]:
@@ -146,6 +147,7 @@ REMOVABLE_TALPA_FIELD_TITLES = [
     _("Muuta"),
     JOB_TYPE_FIELD_TITLE,
     STATUS_FIELD_TITLE,
+    REJECTION_REASON_FIELD_TITLE,
 ]
 
 # These fields are omitted when exporting the "Download" Excel sheet.
@@ -194,6 +196,7 @@ REMOVABLE_DOWNLOAD_FIELD_TITLES = [
     _("Hyväksyjä etunimi"),
     _("Hyväksyjä sukunimi"),
     _("Erikoistapauksen laskentatila"),
+    REJECTION_REASON_FIELD_TITLE,
 ]
 
 
@@ -413,6 +416,13 @@ FIELDS = [
         "white",
     ),
     ExcelField(STATUS_FIELD_TITLE, "%s", ["status"], 30, "#F7DAE3"),
+    ExcelField(
+        REJECTION_REASON_FIELD_TITLE,
+        "%s",
+        ["application__rejection_reason"],
+        30,
+        "#F7DAE3",
+    ),
 ]
 
 
@@ -562,6 +572,8 @@ def handle_special_cases(
                 value = str(JobType(value).label)
             except ValueError:
                 pass  # keep raw value if unknown
+    elif attr_str == "application__rejection_reason":
+        value = value or ""
     return value
 
 

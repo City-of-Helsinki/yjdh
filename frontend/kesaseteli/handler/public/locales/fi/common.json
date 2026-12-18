@@ -173,6 +173,7 @@
     "receipt_confirmed_at": "Vastaanotettu",
     "additional_info_provided_at": "Toimitettu",
     "status": "Tila",
+    "rejectionReason": "Hylkäyssyy",
     "employerApplicationTitle": "Työnantajan tiedot",
     "employerCompanySectionTitle": "Yrityksen tiedot",
     "employerCompanySectionTooltip": "Yrityksen rekisteritiedot (nimi, Y-tunnus, toimiala, yritysmuoto ja katuosoite) on haettu automaattisesti PRH:n avoimen datan rajapinnasta. Yrityksen osoite on työnantajan itsensä ilmoittama.",
@@ -276,7 +277,8 @@
       "accepted": "Hakemus on hyväksytty ja kesäseteli on lähetetty sähköpostitse.",
       "rejected": "Hakemus on hylätty.",
       "employer": {
-        "noActionsAvailable": "Hakemukselle ei ole saatavilla käsittelytoimintoja tässä tilassa."
+        "noActionsAvailable": "Hakemukselle ei ole saatavilla käsittelytoimintoja tässä tilassa.",
+        "errorInPaymentActionHint": "Hakemuksen maksatuksessa tapahtui virhe Talpa-järjestelmässä. Voit hylätä hakemuksen ja valita hylkäyssyyn."
       }
     },
     "vtjInfo": {
@@ -299,6 +301,14 @@
       "outsideHelsinki": "Henkilö ei asu Helsingissä",
       "isDead": "Henkilö on kuollut!"
     }
+  },
+  "employerRejectionReasons": {
+    "employment_criteria_not_met": "Työssäoloehto ei täyttynyt: palkka tai työaika ei saavuttanut vaadittua vähimmäistasoa",
+    "requested_info_not_provided_in_time": "Pyydettyjä tietoja ei ole toimitettu määräaikaan mennessä",
+    "tax_debt": "Työnantajalla verovelkaa",
+    "restricted_country_connection": "Hakemus hylättiin, koska henkilöllä on lainsäädännössä määritelty yhteys maahan, joka estää etuuden myöntämisen",
+    "payment_error": "Maksatusta ei voitu suorittaa maksujärjestelmän virheen vuoksi",
+    "other": "Muu syy (kirjaa tarkennus käsittelijän huomioihin)"
   },
   "reasons": {
     "unlisted_school": "Kouluani ei löytynyt listalta",
@@ -325,6 +335,11 @@
       "title": "Oletko varma?",
       "content": "Toimintoa ei voi peruuttaa.",
       "submit": "Hylkää"
+    },
+    "rejectEmployer": {
+      "title": "Hylkää hakemus",
+      "reasonLabel": "Valitse hylkäyssyy",
+      "otherReasonHint": "Kirjaa tarkempi syy hakemuksen Käsittelijän huomiot -osioon (sisäinen huomio). Älä sisällytä henkilötietoja raportointitietoihin."
     },
     "resendVoucher": {
       "title": "Oletko varma?",
