@@ -7,7 +7,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.core import exceptions
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, F, Func, Prefetch
+from django.db.models import Count, F, Func, Prefetch, Q
 from django.db.utils import ProgrammingError
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import redirect
@@ -82,10 +82,12 @@ from applications.exceptions import OptimisticLockError
 from applications.models import (
     Attachment,
     EmployerApplication,
+    EmployerApplicationQuerySet,
     EmployerSummerVoucher,
     School,
     SummerVoucherConfiguration,
     YouthApplication,
+    YouthApplicationQuerySet,
     YouthSummerVoucher,
 )
 from applications.services import (
@@ -226,9 +228,18 @@ class JobTypeListView(ListAPIView):
 class YouthApplicationFilter(filters.FilterSet):
     status = filters.MultipleChoiceFilter(choices=YouthApplicationStatus.choices)
     year = filters.NumberFilter(field_name="created_at__year")
-    # TODO: In the future, define search filters
-    # (e.g., search = filters.CharFilter(method="filter_search"))
-    # once requirements for text search across name/email are finalized.
+    start_date = filters.DateFilter(
+        field_name="created_at",
+        lookup_expr="date__gte",
+        input_formats=["%d.%m.%Y", "%Y-%m-%d"],
+    )
+    end_date = filters.DateFilter(
+        field_name="created_at",
+        lookup_expr="date__lte",
+        input_formats=["%d.%m.%Y", "%Y-%m-%d"],
+    )
+    search = filters.CharFilter(method="filter_search")
+
     ordering = filters.OrderingFilter(
         fields=[
             (field_name, field_name)
@@ -248,6 +259,32 @@ class YouthApplicationFilter(filters.FilterSet):
     class Meta:
         model = YouthApplication
         fields = ["status"]
+
+    def filter_search(self, queryset: YouthApplicationQuerySet, name, value):
+        """
+        Filter queryset by the search string.
+
+        Find youth applications by any of the following youth's values:
+        - full name (substring match)
+        - summer voucher serial number (exact match)
+        - social security number (exact match)
+        """
+        value = str(value or "").strip().upper()
+        if not value:
+            return queryset
+
+        search_filters = Q(full_name__icontains=value) | Q(social_security_number=value)
+
+        try:
+            serial_number = YouthSummerVoucher.decode_user_showable_serial_number(value)
+        except ValueError:  # Invalid checksum or format
+            pass
+        else:
+            search_filters |= Q(
+                youth_summer_voucher__summer_voucher_serial_number=serial_number
+            )
+
+        return queryset.with_full_name().filter(search_filters)
 
     def filter_is_assigned_to_me(self, queryset, name, value):
         if value:
@@ -1289,6 +1326,17 @@ class EmployerApplicationFilter(filters.FilterSet):
     year = filters.NumberFilter(field_name="submitted_at__year")
     created_at = filters.DateTimeFromToRangeFilter()
     modified_at = filters.DateTimeFromToRangeFilter()
+    start_date = filters.DateFilter(
+        field_name="submitted_at",
+        lookup_expr="date__gte",
+        input_formats=["%d.%m.%Y", "%Y-%m-%d"],
+    )
+    end_date = filters.DateFilter(
+        field_name="submitted_at",
+        lookup_expr="date__lte",
+        input_formats=["%d.%m.%Y", "%Y-%m-%d"],
+    )
+    search = filters.CharFilter(method="filter_search")
     ordering = filters.OrderingFilter(
         # (Model field name, parameter name) tuples:
         fields=[
@@ -1319,6 +1367,50 @@ class EmployerApplicationFilter(filters.FilterSet):
         if user and user.is_authenticated:
             return queryset.filter(user=user)
         return queryset.none()
+
+    def filter_search(self, queryset: EmployerApplicationQuerySet, name, value):
+        """
+        Filter queryset by the search string.
+
+        Find employer applications by any of the following:
+        - company name (substring match)
+        - contact person name (substring match),
+        - bank account number (substring match with all whitespace removed)
+        - youth's full name (substring match)
+        - employer application's user's full name (substring match)
+        - summer voucher serial number (exact match)
+        - obsolete unclean summer voucher serial number (substring match)
+        """
+        value = str(value or "").strip()
+        if not value:
+            return queryset
+
+        value_without_whitespace = "".join(value.split())
+
+        search_filters = (
+            Q(company__name__icontains=value)
+            | Q(contact_person_name__icontains=value)
+            | Q(bank_account_number__icontains=value_without_whitespace)
+            | Q(youth_full_name__icontains=value)
+            | Q(user_full_name__icontains=value)
+            | Q(summer_vouchers___obsolete_unclean_serial_number__icontains=value)
+        )
+
+        try:
+            serial_number = YouthSummerVoucher.decode_user_showable_serial_number(value)
+        except ValueError:  # Invalid checksum or format
+            pass
+        else:
+            # EmployerSummerVoucher.youth_summer_voucher_id is a foreign key to
+            # YouthSummerVoucher.summer_voucher_serial_number:
+            search_filters |= Q(summer_vouchers__youth_summer_voucher_id=serial_number)
+
+        return (
+            queryset.with_youth_full_name_alias()
+            .with_user_full_name()
+            .filter(search_filters)
+            .distinct()
+        )
 
     def filter_only_mine(self, queryset, name, value):
         """
