@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { EmployerApplicationRejectionReason } from 'kesaseteli/handler/constants/rejection-reasons';
 import renderComponent from 'kesaseteli-shared/__tests__/utils/components/render-component';
 import FakeObjectFactory from 'kesaseteli-shared/__tests__/utils/FakeObjectFactory';
 import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
@@ -58,5 +59,41 @@ describe('EmployerApplicationStatusFieldsSection', () => {
     );
 
     expect(screen.getByText('Uusi hakemus')).toBeInTheDocument();
+  });
+
+  it('hides AssignmentControls when application status is ERROR_IN_PAYMENT', () => {
+    const application = fakeObjectFactory.fakeHandlerEmployerApplication({
+      status: EmployerApplicationStatus.ERROR_IN_PAYMENT,
+      assignee: null,
+    });
+    renderComponent(
+      <EmployerApplicationStatusSection application={application} />
+    );
+
+    expect(
+      screen.queryByTestId('handlerApplication-assignee-box')
+    ).not.toBeInTheDocument();
+  });
+
+  it('displays localized rejection reason when application is REJECTED', () => {
+    const application = {
+      ...fakeObjectFactory.fakeHandlerEmployerApplication({
+        status: EmployerApplicationStatus.REJECTED,
+        assignee: null,
+      }),
+      rejection_reason: EmployerApplicationRejectionReason.PAYMENT_ERROR,
+    };
+    renderComponent(
+      <EmployerApplicationStatusSection application={application} />
+    );
+
+    expect(
+      screen.getByTestId('handlerApplication-rejection-reason')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Maksatusta ei voitu suorittaa maksujärjestelmän virheen vuoksi'
+      )
+    ).toBeInTheDocument();
   });
 });

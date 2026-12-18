@@ -30,10 +30,18 @@ const useCompleteEmployerApplicationQuery = (
   const queryClient = useQueryClient();
   const { onSuccess, ...restOptions } = options ?? {};
   return useMutation({
-    mutationFn: ({ type }) =>
-      handleResponse<HandlerEmployerApplication>(
-        axios.patch(`${BackendEndpoint.EMPLOYER_APPLICATIONS}${id}/${type}/`)
-      ),
+    mutationFn: (operation) => {
+      const payload =
+        operation.type === 'reject'
+          ? { rejection_reason: operation.rejection_reason }
+          : undefined;
+      return handleResponse<HandlerEmployerApplication>(
+        axios.patch(
+          `${BackendEndpoint.EMPLOYER_APPLICATIONS}${id}/${operation.type}/`,
+          payload
+        )
+      );
+    },
     onSuccess: (data, variables, onMutateResult, context) => {
       void queryClient.invalidateQueries({
         queryKey: [getEmployerApplicationQueryKey(id)],

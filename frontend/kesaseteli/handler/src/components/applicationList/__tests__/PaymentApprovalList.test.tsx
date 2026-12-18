@@ -1,6 +1,7 @@
 /* eslint-disable scanjs-rules/property_sessionStorage, scanjs-rules/identifier_sessionStorage */
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { EmployerApplicationRejectionReason } from 'kesaseteli/handler/constants/rejection-reasons';
 import renderComponent from 'kesaseteli-shared/__tests__/utils/components/render-component';
 import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 import React from 'react';
@@ -18,9 +19,10 @@ jest.mock('../../../hooks/backend/useApproverAcceptForPaymentMutation', () =>
   }))
 );
 
+const mockRejectMutate = jest.fn();
 jest.mock('../../../hooks/backend/useApproverRejectMutation', () =>
   jest.fn(() => ({
-    mutate: jest.fn(),
+    mutate: mockRejectMutate,
     isPending: false,
   }))
 );
@@ -127,6 +129,37 @@ describe('PaymentApprovalList', () => {
 
     // After filter change, row selection must be cleared and the button must be disabled
     expect(returnToReviewButton).toBeDisabled();
+  });
+
+  it('requires a rejection reason when bulk rejecting pending applications', async () => {
+    mockRejectMutate.mockClear();
+    renderComponent(<PaymentApprovalList />);
+
+    const rowCheckbox = screen.getByRole('checkbox', {
+      name: /rivin valinta/i,
+    });
+    await userEvent.click(rowCheckbox);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: /hylkää valitut/i })
+    );
+
+    const dialog = screen.getByRole('dialog');
+    const submitBtn = within(dialog).getByRole('button', {
+      name: /hylkää valitut/i,
+    });
+    expect(submitBtn).toBeDisabled();
+
+    await userEvent.click(
+      within(dialog).getByLabelText(/työnantajalla verovelkaa/i)
+    );
+    expect(submitBtn).toBeEnabled();
+
+    await userEvent.click(submitBtn);
+    expect(mockRejectMutate).toHaveBeenCalledWith({
+      applicationIds: ['pending-1'],
+      rejectionReason: EmployerApplicationRejectionReason.TAX_DEBT,
+    });
   });
 });
 
