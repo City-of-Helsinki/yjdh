@@ -1,3 +1,4 @@
+import { EmployerApplicationRejectionReason } from 'kesaseteli/handler/constants/rejection-reasons';
 import Application from 'kesaseteli-shared/types/application';
 import Employment from 'kesaseteli-shared/types/employment';
 import { KesaseteliAttachment } from 'shared/types/attachment';
@@ -20,6 +21,7 @@ type HandlerEmployerApplication = Omit<Application, 'summer_vouchers'> & {
   invoicer_email: string;
   invoicer_phone_number: string;
   created_at: string;
+  rejection_reason?: EmployerApplicationRejectionReason | null;
   summer_vouchers: HandlerSummerVoucher[];
 };
 
