@@ -65,6 +65,12 @@ const EmployerApplicationStatusSection: React.FC<{
   const sectionTitle = t('common:handlerApplication.application');
   const statusProps = getStatusLabelProps(application.status);
 
+  const rejectionReasonLabel =
+    application.status === EmployerApplicationStatus.REJECTED &&
+    application.rejection_reason
+      ? t(`common:employerRejectionReasons.${application.rejection_reason}`)
+      : null;
+
   return (
     <>
       {!withoutTitle && (
@@ -85,11 +91,15 @@ const EmployerApplicationStatusSection: React.FC<{
             </StatusLabel>
           </$StatusValueWrapper>
         }
+        rejectionReason={rejectionReasonLabel}
         id={application.id}
         assignee={application.assignee}
         modified_at={application.modified_at}
         applicationType={APPLICATION_LIST_TYPES.EMPLOYER}
         isHandled={isHandledEmployerApplicationStatus(application.status)}
+        hideAssignment={
+          application.status === EmployerApplicationStatus.ERROR_IN_PAYMENT
+        }
       />
     </>
   );
