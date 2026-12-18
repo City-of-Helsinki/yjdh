@@ -11,16 +11,33 @@ import { getFrontendUrl } from '../utils/url.utils';
 const url = getFrontendUrl(`/`);
 const aariApplicationLink = getApplicationLinkByEmployeeName('Aari Hömpömpö');
 
+const isAariListedUnderTab = async (
+  t: TestController,
+  tabHeading: string
+): Promise<boolean> => {
+  const tab = Selector('[role="tab"]').filterVisible().withText(tabHeading);
+  await t.expect(tab.exists).ok({ timeout: 10_000 });
+  await t.click(tab);
+  await t
+    .expect(Selector('.react-loading-skeleton').exists)
+    .notOk({ timeout: 10_000 });
+  return aariApplicationLink.exists;
+};
+
 const openAariApplicationIfPending = async (
   t: TestController
 ): Promise<boolean> => {
   await t.expect(Selector('tbody tr').exists).ok({ timeout: 10_000 });
 
   if (!(await aariApplicationLink.exists)) {
-    await t.click(
-      Selector('li').withText(fi.applications.list.headings.accepted)
-    );
-    await t.expect(aariApplicationLink.visible).ok({ timeout: 10_000 });
+    // An advanced Aari is under the pending tab until its batch is decided,
+    // and under the in-payment tab after that.
+    const hasAdvanced =
+      (await isAariListedUnderTab(t, fi.applications.list.headings.pending)) ||
+      (await isAariListedUnderTab(t, fi.applications.list.headings.inPayment));
+    await t
+      .expect(hasAdvanced)
+      .ok('Aari Hömpömpö was not found in any handled application tab');
     // eslint-disable-next-line no-console
     console.warn(
       'Skipping Ahjo test: Aari Hömpömpö has already advanced to accepted.'
