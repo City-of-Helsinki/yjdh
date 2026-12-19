@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.3](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-youth-v2.5.2...kesaseteli-youth-v2.5.3) (2026-12-19)
+
+
+### Dependencies
+
+* Upgrade next 16.4.1 to 16.5.2 ([38cad18](https://github.com/City-of-Helsinki/yjdh/commit/38cad182f5c38cc61bcbea81f1f0f17b93dc385d))
+
 ## [2.5.2](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-youth-v2.5.1...kesaseteli-youth-v2.5.2) (2026-11-26)
 
 
