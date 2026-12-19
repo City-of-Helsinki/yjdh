@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.25.1](https://github.com/City-of-Helsinki/yjdh/compare/benefit-backend-v2.25.0...benefit-backend-v2.25.1) (2026-12-19)
+
+
+### Dependencies
+
+* Bump django from 5.2.17 to 5.2.20 in /backend/benefit ([4eb5e8c](https://github.com/City-of-Helsinki/yjdh/commit/4eb5e8c0c023c29a661fea119491e2b4194196a4))
+* Bump djangorestframework from 3.18.1 to 3.18.3 in /backend/benefit ([3c22beb](https://github.com/City-of-Helsinki/yjdh/commit/3c22bebb79f46f47d18bf5442b88abaf3f32959e))
+* Bump filelock from 4.2.1 to 4.3.0 in /backend/benefit ([fba3fb0](https://github.com/City-of-Helsinki/yjdh/commit/fba3fb0ed1cd8e80b13510f1c822c2c455849d9b))
+* Bump urllib3 from 2.7.0 to 2.8.0 in /backend/benefit ([89a3408](https://github.com/City-of-Helsinki/yjdh/commit/89a340872dadd5f4c29de272eb5f119e736da539))
+
 ## [2.25.0](https://github.com/City-of-Helsinki/yjdh/compare/benefit-backend-v2.24.10...benefit-backend-v2.25.0) (2026-11-26)
 
 
