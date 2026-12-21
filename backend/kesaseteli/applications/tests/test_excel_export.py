@@ -253,6 +253,7 @@ def test_youth_excel_download_writes_audit_log(staff_client, youth_application):
     )
     assert audit_event.additional_data == {
         "is_sent": False,
+        "request_id": response["X-Request-ID"],
         "request_path": youth_excel_download_url(),
         "method": "YouthApplicationExcelExportViewSet.list",
     }
@@ -292,6 +293,7 @@ def test_excel_download_writes_audit_log(staff_client, columns, download_type):
     )
     assert audit_event.additional_data == {
         "is_sent": False,
+        "request_id": response["X-Request-ID"],
         "request_path": download_url,
         "method": "EmployerApplicationExcelExportView.get",
         "parameters": {

@@ -2,6 +2,7 @@ import base64
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from auditlog.models import LogEntry
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
@@ -192,6 +193,15 @@ def test_webhook_marks_invoiced(unauthenticated_api_client):
     )
     tl = TimelineActivityLog.objects.get(application_id=voucher.application_id)
     assert tl.new_value == EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM
+
+    audit_entry = LogEntry.objects.filter(
+        action=LogEntry.Action.ACCESS,
+        actor_email="talpa-system",
+        additional_data__method="TalpaWebhookView.post",
+    ).first()
+    assert audit_entry is not None
+    assert audit_entry.additional_data["talpa_request_id"] == "req-123"
+    assert audit_entry.additional_data["request_id"] == response["X-Request-ID"]
 
 
 @override_settings(TALPA_WEBHOOK_API_KEY=VALID_KEY)

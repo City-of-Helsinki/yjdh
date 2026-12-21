@@ -303,6 +303,7 @@ INSTALLED_APPS = [
     "handler_notes",
     "staff_admin_permissions.apps.StaffAdminPermissionsConfig",
     "django.contrib.postgres",
+    "logger_extra",
     "resilient_logger",
     "kesaseteli",  # MUST BE LAST for AUDIT LOGGING enforcement! See app's apps.py
 ]
@@ -315,6 +316,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
+    "logger_extra.middleware.XRequestIdMiddleware",
     "csp.middleware.CSPMiddleware",
     "common.middleware.PermissionsPolicyMiddleware",
     "django.middleware.locale.LocaleMiddleware",
@@ -426,30 +428,83 @@ RESILIENT_LOGGER = {
     "chunk_size": 500,
 }
 
+# Automatically attach active logger_extra context (e.g. request_id) to
+# django-auditlog LogEntry.additional_data via logger_extra.extras.django_auditlog.
+# Serves the same correlation purpose as django-auditlog's CID while aligning with
+# DjangoAuditLogSourceEntry (which ships additional_data, not LogEntry.cid).
+LOGGER_EXTRA_AUGMENT_DJANGO_AUDITLOG = True
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
+    "filters": {
+        "context": {
+            "()": "logger_extra.filter.LoggerContextFilter",
+        },
+    },
     "formatters": {
-        "verbose": {
-            "format": "%(asctime)s p%(process)d %(name)s %(levelname)s: %(message)s",
-        }
+        "json": {
+            "()": "logger_extra.formatter.JSONFormatter",
+        },
     },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
-            "formatter": "verbose",
+            "formatter": "json",
+            "filters": ["context"],
         },
     },
+    "root": {
+        "handlers": ["console"],
+        "level": "WARNING",
+    },
+    # Named loggers set propagate=False so records handled here do not bubble up
+    # to the root logger above and get emitted twice to the console handler.
     "loggers": {
-        "django": {"handlers": ["console"], "level": env.str("DJANGO_LOG_LEVEL")},
+        "django": {
+            "handlers": ["console"],
+            "level": env.str("DJANGO_LOG_LEVEL"),
+            "propagate": False,
+        },
         "djangosaml2": {
             "handlers": ["console"],
             "level": env.str("DJANGOSAML2_LOG_LEVEL"),
+            "propagate": False,
         },
-        "shared": {"handlers": ["console"], "level": env.str("SHARED_LOG_LEVEL")},
+        "shared": {
+            "handlers": ["console"],
+            "level": env.str("SHARED_LOG_LEVEL"),
+            "propagate": False,
+        },
         "kesaseteli": {
             "handlers": ["console"],
             "level": env.str("KESASETELI_LOG_LEVEL"),
+            "propagate": False,
+        },
+        "applications": {
+            "handlers": ["console"],
+            "level": env.str("KESASETELI_LOG_LEVEL"),
+            "propagate": False,
+        },
+        "companies": {
+            "handlers": ["console"],
+            "level": env.str("KESASETELI_LOG_LEVEL"),
+            "propagate": False,
+        },
+        "common": {
+            "handlers": ["console"],
+            "level": env.str("KESASETELI_LOG_LEVEL"),
+            "propagate": False,
+        },
+        "handler_notes": {
+            "handlers": ["console"],
+            "level": env.str("KESASETELI_LOG_LEVEL"),
+            "propagate": False,
+        },
+        "staff_admin_permissions": {
+            "handlers": ["console"],
+            "level": env.str("KESASETELI_LOG_LEVEL"),
+            "propagate": False,
         },
     },
 }

@@ -118,7 +118,8 @@ class TalpaWebhookView(APIView):
     To compensate, this view writes an explicit ACCESS log entry (via
     ``AuditAccessLogService``) *before* the update.  That entry records:
     - ``actor_email="talpa-system"`` as a stable, recognisable system actor
-    - the full list of voucher IDs and the ``request_id`` in ``additional_data``
+    - the full list of voucher IDs and the ``talpa_request_id`` in ``additional_data``
+      (while ``django-logger-extra`` attaches the HTTP ``request_id``)
 
     This gives auditors a complete, searchable record of what Talpa sent and
     when, even though no per-row UPDATE entries exist in the audit trail.
@@ -239,7 +240,7 @@ class TalpaWebhookView(APIView):
                 "method": f"{self.__class__.__name__}.post",
                 "successful_ids": [str(i) for i in successful_ids],
                 "failed_ids": [str(i) for i in failed_ids],
-                "request_id": request_id,
+                "talpa_request_id": request_id,
             },
         )
 
