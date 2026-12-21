@@ -33,7 +33,7 @@
     "heading": "Minimipalkka ei täyttynyt",
     "language": "fi",
     "target_group": "employer",
-    "text": "Hei,\n\nHakemuksenne tietojen mukaan vaadittava minimipalkka ei ole täyttynyt. Kesäsetelin kriteereinä ovat vähintään 60 tunnin työaika sekä vähintään 500 euron palkka.\n\nPyydämme teitä maksamaan nuorelle puuttuvan osuuden ja liittämään päivitetyn palkkalaskelman. Mikäli tämä ei ole mahdollista, tarvitsemme tiedon palkan vajavaisuuden syystä. Jos palkkakriteeri ei ole täyttynyt työnantajasta riippumattomasta syystä, voimme mahdollisesti tilannekohtaisesti hyväksyä hakemuksen.\n\nVoitte tarvittaessa lukea Kesäsetelin kriteerit sivuiltamme:\nhttps://nuorten.hel.fi/opiskelu-ja-tyo/kesaseteli/\n\nKiitos jo etukäteen!\\n\\nYstävällisin terveisin,\\nKesäseteli\\nNuorisopalvelut, kulttuuri- ja vapaa-ajan toimiala\\nPuh. 09 310 21721"
+    "text": "Hei,\n\nHakemuksenne tietojen mukaan vaadittava minimipalkka ei ole täyttynyt. Kesäsetelin kriteereinä ovat vähintään 60 tunnin työaika sekä vähintään 500 euron palkka.\n\nPyydämme teitä maksamaan nuorelle puuttuvan osuuden ja liittämään päivitetyn palkkalaskelman. Mikäli tämä ei ole mahdollista, tarvitsemme tiedon palkan vajavaisuuden syystä. Jos palkkakriteeri ei ole täyttynyt työnantajasta riippumattomasta syystä, voimme mahdollisesti tilannekohtaisesti hyväksyä hakemuksen.\n\nVoitte tarvittaessa lukea Kesäsetelin kriteerit sivuiltamme:\nhttps://nuorten.hel.fi/opiskelu-ja-tyo/kesaseteli/\n\nKiitos jo etukäteen!\n\nYstävällisin terveisin,\nKesäseteli\nNuorisopalvelut, kulttuuri- ja vapaa-ajan toimiala\nPuh. 09 310 21721"
   },
   {
     "heading": "TyEl puuttuu",
@@ -70,5 +70,149 @@
     "language": "fi",
     "target_group": "youth",
     "text": "Tarkistamme juuri Kesäsetelihakemustanne. Tarvitsemme vielä tiedon millä luokalla olet opiskellut kuluvana lukuvuonna? Liittäisitkö kuvakaappauksen Wilmasta, jossa luokka-asteesi tai opintojen aloittamisvuotesi näkyy.\n\nYstävällisin terveisin,\nKesäseteli\nNuorisopalvelut, kulttuuri- ja vapaa-ajan toimiala\nPuh. 09 310 21721"
+  },
+  {
+    "heading": "Underskrifter saknas",
+    "language": "sv",
+    "target_group": "employer",
+    "text": "Hej,\n\nArbetsgivarens och arbetstagarens underskrifter saknas i er ansökan. Vi ber er bifoga en fullständigt undertecknad kopia av arbetsavtalet.\n\nEftersom den unga redan har utfört arbetet kan ni vid behov använda en elektronisk underskriftstjänst. Då behöver den unga inte komma på plats för att underteckna avtalet. Här är åtminstone en elektronisk underskriftstjänst: Ilmainen sähköinen allekirjoitus - Aatos Sign.\n\nTack på förhand!\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "Semesterersättning saknas",
+    "language": "sv",
+    "target_group": "employer",
+    "text": "Hej,\n\nSemesterersättning saknas i den lönespecifikation ni har skickat.\nOm en ung person arbetar 14 arbetsdagar eller 35 timmar under en kalendermånad tjänar hen in semester enligt semesterlagen. Den ska betalas ut utöver lönen när anställningen upphör, det vill säga semesterersättningen får inte ingå i grundlönen.\n\nVi ber er bifoga en ny lönespecifikation där den utbetalda semesterersättningen framgår.\n\nHär hittar ni mer information om semesterersättning (på finska): https://tyosuojelu.fi/tyosuhde/vuosiloma/lomapalkka-ja-korvaus\nHjälp med att beräkna semesterersättning (på finska): https://www.palkkaus.fi/abc/loma-ajan-palkka-ja-lomalaskenta/\n\nInformation om vad en lönespecifikation ska innehålla (på finska): https://www.palkkaus.fi/abc/palkkalaskelma/\nAnvisningar för hur en lönespecifikation görs via webbplatsen palkka.fi (på finska):\nhttps://www.palkka.fi/Ohjeet/Ohje/y/34\nEtt exempel på en lönespecifikation finns via denna länk (på finska):\nhttps://www.palkka.fi/Mallit_fi/Palkkalaskelma_palkkatodistus.pdf\nOm ni behöver rådgivning med att göra en lönespecifikation på palkka.fi hittar ni deras kontaktuppgifter via denna länk (på finska): https://www.palkka.fi/Ohjeet/Ohje/y/172\n\nTack på förhand!\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "För låg lön",
+    "language": "sv",
+    "target_group": "employer",
+    "text": "Hej,\n\nAv den lönespecifikation ni har skickat framgår det att den unga har betalats för låg grundlön och att semesterersättningen har inkluderats i summan på 500 €. Ett kriterium för Sommarsedeln är att lönen ska vara minst 500 euro. Semesterersättningen ska betalas utöver lönen och får inte ingå i grundlönen.\nFör att uppfylla Sommarsedelns minimikriterier måste den saknade delen av lönen ännu betalas till den unga.\nVi ber er bifoga en uppdaterad lönespecifikation som visar utbetalningen av den saknade delen.\n\nTack på förhand!\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "Lönespecifikation saknas",
+    "language": "sv",
+    "target_group": "employer",
+    "text": "Hej,\n\nEn lönespecifikation saknas bland de bilagor ni har skickat. Vi ber er bifoga den ungas lönespecifikation för handläggningen av er ansökan. Observera att lönespecifikationen också ska innehålla en specifikation av eventuella tillägg, till exempel semesterersättning som alltid betalas utöver lönen.\n\nInformation om vad en lönespecifikation ska innehålla (på finska): https://www.palkkaus.fi/abc/palkkalaskelma/\nAnvisningar för hur en lönespecifikation görs via webbplatsen palkka.fi (på finska):\nhttps://www.palkka.fi/Ohjeet/Ohje/y/34\nEtt exempel på en lönespecifikation finns via denna länk (på finska):\nhttps://www.palkka.fi/Mallit_fi/Palkkalaskelma_palkkatodistus.pdf\nOm ni behöver rådgivning med att göra en lönespecifikation på palkka.fi hittar ni deras kontaktuppgifter via denna länk (på finska): https://www.palkka.fi/Ohjeet/Ohje/y/172\n\nTack på förhand!\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "För få arbetstimmar",
+    "language": "sv",
+    "target_group": "employer",
+    "text": "Hej,\n\nEnligt uppgifterna i er ansökan har den krävda arbetstiden inte uppfyllts. Kriterierna för Sommarsedeln är minst 60 arbetstimmar samt en lön på minst 500 euro.\n\nVi ber er skriftligen bekräfta antalet arbetade timmar. Om 60 arbetstimmar inte har uppfyllts behöver vi information om orsaken till det lägre antalet arbetstimmar. Om timkriteriet inte har uppfyllts av en orsak som inte beror på arbetsgivaren kan vi eventuellt godkänna ansökan från fall till fall.\n\nNi kan vid behov läsa kriterierna för Sommarsedeln på vår webbplats:\nhttps://nuorten.hel.fi/sv/studier-och-jobb/sommarsedeln/\n\nTack på förhand!\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "Minimilönen uppfylldes inte",
+    "language": "sv",
+    "target_group": "employer",
+    "text": "Hej,\n\nEnligt uppgifterna i er ansökan har den krävda minimilönen inte uppfyllts. Kriterierna för Sommarsedeln är minst 60 arbetstimmar samt en lön på minst 500 euro.\n\nVi ber er betala den saknade delen till den unga och bifoga en uppdaterad lönespecifikation. Om detta inte är möjligt behöver vi information om orsaken till den lägre lönen. Om lönekriteriet inte har uppfyllts av en orsak som inte beror på arbetsgivaren kan vi eventuellt godkänna ansökan från fall till fall.\n\nNi kan vid behov läsa kriterierna för Sommarsedeln på vår webbplats:\nhttps://nuorten.hel.fi/sv/studier-och-jobb/sommarsedeln/\n\nTack på förhand!\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "ArPL saknas",
+    "language": "sv",
+    "target_group": "employer",
+    "text": "Hej,\n\nArPL-avgiften saknas i den lönespecifikation ni har skickat. Den ska betalas på lönen för en ung person som har fyllt 17 år.\n\nVi ber er bifoga en ny lönespecifikation där arbetspensionsavgiften framgår.\n\nInformation om vad en lönespecifikation ska innehålla (på finska): https://www.palkkaus.fi/abc/palkkalaskelma/\nAnvisningar för hur en lönespecifikation görs via webbplatsen palkka.fi (på finska):\nhttps://www.palkka.fi/Ohjeet/Ohje/y/34\nExempel på lönespecifikation (på finska): https://www.palkka.fi/Mallit_fi/Palkkalaskelma_palkkatodistus.pdf\nOm ni behöver rådgivning med att göra en lönespecifikation på palkka.fi hittar ni deras kontaktuppgifter via denna länk (på finska): https://www.palkka.fi/Ohjeet/Ohje/y/172\n\nTack på förhand!\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "Tack för de uppgifter ni har lämnat",
+    "language": "sv",
+    "target_group": "employer",
+    "text": "Hej,\n\nTack för de uppgifter ni har lämnat! Er ansökan är nu i ordning och går vidare till utbetalning inom de närmaste veckorna.\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "Inte Helsingforsbo",
+    "language": "sv",
+    "target_group": "youth",
+    "text": "Tyvärr kunde vi inte godkänna din ansökan om Helsingfors stads sommarsedel, eftersom den endast erbjuds till personer som bor i Helsingfors. Du kan ansöka om sommarsedel i din egen hemkommun om det finns ett sommarsedelsystem där.\nKriterierna för att få sommarsedeln hittar du på vår webbplats Med sommarsedeln mot ditt drömsommarjobb!\nhttps://nuorten.hel.fi/sv/studier-och-jobb/sommarsedeln/\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "Fel ålder",
+    "language": "sv",
+    "target_group": "youth",
+    "text": "Tyvärr kunde vi inte godkänna din ansökan om Helsingfors stads sommarsedel på grund av din ålder.\nKriterierna för att få sommarsedeln hittar du på vår webbplats Med sommarsedeln mot ditt drömsommarjobb!\nhttps://nuorten.hel.fi/sv/studier-och-jobb/sommarsedeln/\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "Fel årskurs",
+    "language": "sv",
+    "target_group": "youth",
+    "text": "Tyvärr kunde vi inte godkänna din ansökan om Helsingfors stads sommarsedel på grund av din årskurs.\nKriterierna för att få sommarsedeln hittar du på vår webbplats Med sommarsedeln mot ditt drömsommarjobb!\nhttps://nuorten.hel.fi/sv/studier-och-jobb/sommarsedeln/\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "Tilläggsuppgifter: årskurs",
+    "language": "sv",
+    "target_group": "youth",
+    "text": "Vi granskar just nu din ansökan om Sommarsedeln. Vi behöver ännu veta vilken årskurs du har studerat i under innevarande läsår? Kan du bifoga en skärmdump från Wilma där din årskurs eller det år du påbörjade dina studier framgår.\n\nMed vänliga hälsningar,\nSommarsedeln\nUngdomstjänster, kultur- och fritidssektorn\nTfn 09 310 21721"
+  },
+  {
+    "heading": "Signatures missing",
+    "language": "en",
+    "target_group": "employer",
+    "text": "Hello,\n\nThe employer's and employee's signatures are missing from your application. Please attach a fully signed copy of the employment contract.\n\nSince the young person has already completed the work, you can use an electronic signature service if needed. This way, the young person does not need to come in person to sign. Here is at least one electronic signature service: Ilmainen sähköinen allekirjoitus - Aatos Sign.\n\nThank you in advance!\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Holiday compensation missing",
+    "language": "en",
+    "target_group": "employer",
+    "text": "Hello,\n\nHoliday compensation is missing from the payslip you submitted.\nIf a young person works 14 working days or 35 hours during a calendar month, they accrue annual holiday in accordance with the Annual Holidays Act. It must be paid on top of the salary at the end of the employment relationship, meaning holiday compensation must not be included in the basic salary.\n\nPlease attach a new payslip showing the paid holiday compensation.\n\nYou can find more information about holiday compensation here (in Finnish): https://tyosuojelu.fi/tyosuhde/vuosiloma/lomapalkka-ja-korvaus\nHelp with calculating holiday compensation (in Finnish): https://www.palkkaus.fi/abc/loma-ajan-palkka-ja-lomalaskenta/\n\nInformation on what a payslip must include (in Finnish): https://www.palkkaus.fi/abc/palkkalaskelma/\nInstructions on how to create a payslip via palkka.fi (in Finnish):\nhttps://www.palkka.fi/Ohjeet/Ohje/y/34\nA sample payslip can be found via this link (in Finnish):\nhttps://www.palkka.fi/Mallit_fi/Palkkalaskelma_palkkatodistus.pdf\nIf you need advice on creating a payslip on palkka.fi, their contact details can be found via this link (in Finnish): https://www.palkka.fi/Ohjeet/Ohje/y/172\n\nThank you in advance!\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Salary too low",
+    "language": "en",
+    "target_group": "employer",
+    "text": "Hello,\n\nThe payslip you submitted shows that the young person was paid too little basic salary and that holiday compensation was included in the €500 amount. A criterion of the Summer Job Voucher is that the salary paid must be at least €500. Holiday compensation must be paid on top of the salary and must not be included in the basic salary.\nTo meet the minimum criteria of the Summer Job Voucher, the missing portion of the salary must still be paid to the young person.\nPlease attach an updated payslip showing payment of the missing portion.\n\nThank you in advance!\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Payslip missing",
+    "language": "en",
+    "target_group": "employer",
+    "text": "Hello,\n\nA payslip is missing from the attachments you submitted. Please attach the young person's payslip so we can process your application. Please note that the payslip must also itemise any supplements, such as holiday compensation, which is always paid on top of the salary.\n\nInformation on what a payslip must include (in Finnish): https://www.palkkaus.fi/abc/palkkalaskelma/\nInstructions on how to create a payslip via palkka.fi (in Finnish):\nhttps://www.palkka.fi/Ohjeet/Ohje/y/34\nA sample payslip can be found via this link (in Finnish):\nhttps://www.palkka.fi/Mallit_fi/Palkkalaskelma_palkkatodistus.pdf\nIf you need advice on creating a payslip on palkka.fi, their contact details can be found via this link (in Finnish): https://www.palkka.fi/Ohjeet/Ohje/y/172\n\nThank you in advance!\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Not enough working hours",
+    "language": "en",
+    "target_group": "employer",
+    "text": "Hello,\n\nAccording to the information in your application, the required working hours have not been met. The criteria for the Summer Job Voucher are at least 60 working hours and a salary of at least €500.\n\nPlease confirm in writing the number of hours worked. If 60 working hours were not completed, we need to know the reason for the shortfall in hours. If the hours criterion was not met for a reason beyond the employer's control, we may be able to approve the application on a case-by-case basis.\n\nIf needed, you can read the Summer Job Voucher criteria on our website:\nhttps://nuorten.hel.fi/en/studies-and-work/the-summer-job-voucher/\n\nThank you in advance!\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Minimum wage not met",
+    "language": "en",
+    "target_group": "employer",
+    "text": "Hello,\n\nAccording to the information in your application, the required minimum salary has not been met. The criteria for the Summer Job Voucher are at least 60 working hours and a salary of at least €500.\n\nPlease pay the missing amount to the young person and attach an updated payslip. If this is not possible, we need to know the reason for the shortfall in salary. If the salary criterion was not met for a reason beyond the employer's control, we may be able to approve the application on a case-by-case basis.\n\nIf needed, you can read the Summer Job Voucher criteria on our website:\nhttps://nuorten.hel.fi/en/studies-and-work/the-summer-job-voucher/\n\nThank you in advance!\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "TyEL contribution missing",
+    "language": "en",
+    "target_group": "employer",
+    "text": "Hello,\n\nThe TyEL (earnings-related pension) contribution is missing from the payslip you submitted. It must be paid on the salary of a young person who has turned 17.\n\nPlease attach a new payslip showing the earnings-related pension contribution.\n\nInformation on what a payslip must include (in Finnish): https://www.palkkaus.fi/abc/palkkalaskelma/\nInstructions on how to create a payslip via palkka.fi (in Finnish):\nhttps://www.palkka.fi/Ohjeet/Ohje/y/34\nSample payslip (in Finnish): https://www.palkka.fi/Mallit_fi/Palkkalaskelma_palkkatodistus.pdf\nIf you need advice on creating a payslip on palkka.fi, their contact details can be found via this link (in Finnish): https://www.palkka.fi/Ohjeet/Ohje/y/172\n\nThank you in advance!\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Thank you for the information you provided",
+    "language": "en",
+    "target_group": "employer",
+    "text": "Hello,\n\nThank you for the information you provided! Your application is now in order and will proceed to payment within the next few weeks.\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Not a Helsinki resident",
+    "language": "en",
+    "target_group": "youth",
+    "text": "Unfortunately, we could not approve your application for the City of Helsinki Summer Job Voucher, as it is only offered to residents of Helsinki. You can apply for a summer job voucher in your own municipality of residence if it has a summer job voucher scheme.\nYou can find the eligibility criteria for the Summer Job Voucher on our website:\nhttps://nuorten.hel.fi/en/studies-and-work/the-summer-job-voucher/\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Wrong age",
+    "language": "en",
+    "target_group": "youth",
+    "text": "Unfortunately, we could not approve your application for the City of Helsinki Summer Job Voucher due to your age.\nYou can find the eligibility criteria for the Summer Job Voucher on our website:\nhttps://nuorten.hel.fi/en/studies-and-work/the-summer-job-voucher/\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Wrong grade",
+    "language": "en",
+    "target_group": "youth",
+    "text": "Unfortunately, we could not approve your application for the City of Helsinki Summer Job Voucher due to your grade level.\nYou can find the eligibility criteria for the Summer Job Voucher on our website:\nhttps://nuorten.hel.fi/en/studies-and-work/the-summer-job-voucher/\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
+  },
+  {
+    "heading": "Additional information: grade",
+    "language": "en",
+    "target_group": "youth",
+    "text": "We are currently reviewing your Summer Job Voucher application. We still need to know which grade you have been studying in during the current school year. Could you please attach a screenshot from Wilma showing your grade level or the year you started your studies?\n\nKind regards,\nSummer Job Voucher\nYouth Services, Culture and Leisure Division\nTel. 09 310 21721"
   }
 ]
