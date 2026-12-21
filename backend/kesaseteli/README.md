@@ -20,6 +20,7 @@
   - [Authentication Matrix](#authentication-matrix)
 - [Environment Variables](#environment-variables)
 - [Audit Logging](#audit-logging)
+  - [Request Correlation & Structured Logging (`django-logger-extra`)](#request-correlation--structured-logging-django-logger-extra)
 - [Documentation](#documentation)
   - [Handler Timeline](#handler-timeline)
   - [API Documentation](#api-documentation)
@@ -250,6 +251,36 @@ on registered models to the `auditlog_logentry` table. Configuration lives in
 `django-resilient-logger`'s `DjangoAuditLogSource`. See
 [Auth & Compliance Logging](kesaseteli/AUTH_LOGGING.md) for details on the
 shipping pipeline.
+
+### Request Correlation & Structured Logging (`django-logger-extra`)
+
+Kesäseteli uses
+[`django-logger-extra`](https://github.com/City-of-Helsinki/django-logger-extra)
+(requested by Platta) so that uWSGI access logs (`HTTP_X_REQUEST_ID` in
+[`.prod/uwsgi.ini`](.prod/uwsgi.ini)), Django application JSON logs,
+`django-auditlog` entries, and `django-resilient-logger` entries can all be
+grouped by the same `request_id`:
+
+- **`logger_extra.middleware.XRequestIdMiddleware`** (configured in
+  `MIDDLEWARE` directly after `CorsMiddleware`) reads the incoming
+  `X-Request-ID` header (or generates a UUID if absent or invalid), binds
+  `request_id` to `logger_extra`'s request context, and sets the `X-Request-ID`
+  response header.
+- **Structured JSON logging**: `LOGGING` attaches
+  `logger_extra.filter.LoggerContextFilter` and
+  `logger_extra.formatter.JSONFormatter` to the `console` handler so application
+  logs include `context.request_id` as structured JSON.
+- **Automatic `django-auditlog` context augmentation (CID equivalent)**:
+  `LOGGER_EXTRA_AUGMENT_DJANGO_AUDITLOG = True` connects
+  `logger_extra.extras.django_auditlog` to `auditlog.LogEntry`'s `pre_save`
+  signal, copying the active logger context (including `request_id`) into
+  `LogEntry.additional_data`. `DjangoAuditLogSourceEntry` then ships
+  `additional_data` to Elasticsearch under `audit_event.extra`.
+  - `django-auditlog`'s native `LogEntry.cid` column is intentionally **not**
+    used: `auditlog_extra.middleware.AuditlogMiddleware` does not call
+    `auditlog.cid.set_cid()`, and `DjangoAuditLogSourceEntry` exports
+    `additional_data` rather than `cid`. Using `django-logger-extra` serves the
+    same correlation purpose as CID across both application logs and audit logs.
 
 ## Documentation
 

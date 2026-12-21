@@ -1383,6 +1383,7 @@ def test_youth_application_fetch_employee_data_success_writes_audit_log(
     )
     assert audit_event.additional_data == {
         "is_sent": False,
+        "request_id": response["X-Request-ID"],
         "request_path": url,
         "method": "YouthApplicationViewSet.fetch_employee_data",
         "parameters": {
@@ -1459,6 +1460,7 @@ def test_youth_application_fetch_employee_data_not_found_writes_audit_log(user_c
     )
     assert audit_event.additional_data == {
         "is_sent": False,
+        "request_id": response["X-Request-ID"],
         "request_path": url,
         "method": "YouthApplicationViewSet.fetch_employee_data",
         "parameters": {

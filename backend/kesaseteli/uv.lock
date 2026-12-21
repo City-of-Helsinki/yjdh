@@ -384,6 +384,18 @@ wheels = [
 ]
 
 [[package]]
+name = "django-logger-extra"
+version = "1.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/41/35/ab8020493782bd19bc9326b55b2e36b32daea2ea03bc5a34d0369db7024c/django_logger_extra-1.4.0.tar.gz", hash = "sha256:0ec76de815fbd45a8c3d9c03ada6af7371282007ad10ad7e2f5af18d0579948b", size = 20999, upload-time = "2026-12-11T07:04:02.411Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/93/30/9e5450c8171ab30faeb761304e29a42a1e9689fcd44a1b2c4a2b749a3f67/django_logger_extra-1.4.0-py3-none-any.whl", hash = "sha256:d792c60236f4c9170ac4f04553a357c53bd732217510e23fa670c0879869e82a", size = 12847, upload-time = "2026-12-11T07:04:01.027Z" },
+]
+
+[[package]]
 name = "django-resilient-logger"
 version = "3.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -727,6 +739,7 @@ dependencies = [
     { name = "django-extensions" },
     { name = "django-filter" },
     { name = "django-localflavor" },
+    { name = "django-logger-extra" },
     { name = "django-resilient-logger" },
     { name = "django-searchable-encrypted-fields" },
     { name = "django-storages", extra = ["azure"] },
@@ -778,6 +791,7 @@ requires-dist = [
     { name = "django-extensions" },
     { name = "django-filter" },
     { name = "django-localflavor" },
+    { name = "django-logger-extra" },
     { name = "django-resilient-logger" },
     { name = "django-searchable-encrypted-fields" },
     { name = "django-storages", extras = ["azure"] },

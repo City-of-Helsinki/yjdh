@@ -271,5 +271,6 @@ def test_download_attachment_writes_audit_log(client):
     assert audit_event.additional_data == {
         "is_sent": False,
         "method": "AttachmentAdmin.download_view",
+        "request_id": response["X-Request-ID"],
         "request_path": url,
     }

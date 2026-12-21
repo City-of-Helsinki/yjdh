@@ -16,6 +16,7 @@ dependencies = [
     "django-filter",
     "drf-spectacular",
     "django-localflavor",
+    "django-logger-extra",
     "django-searchable-encrypted-fields",
     "django-storages[azure]",
     "django~=5.2",
