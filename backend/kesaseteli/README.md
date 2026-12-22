@@ -29,6 +29,7 @@
   - [Management Commands](#management-commands)
     - [Create Summer Voucher Configuration](#create-summer-voucher-configuration)
     - [Ensure Talpa Export Test Applications](#ensure-talpa-export-test-applications)
+    - [Create Sample Applications](#create-sample-applications)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
@@ -371,4 +372,76 @@ command itself performs no environment check.
 
 ```bash
 python manage.py ensure_talpa_export_test_applications --count 5
+```
+
+#### Create Sample Applications
+
+`uv run manage.py create_sample_applications`
+
+Creates realistic sample youth and employer applications across different workflow
+states using FactoryBoy. Automatically ensures a `SummerVoucherConfiguration`
+exists for the target year (without overwriting an existing one) and includes
+sample internal handler notes on relevant scenarios.
+
+**Intended use & prerequisites:**
+
+Strictly for **local, dev, test, and staging environments — never production**.
+- Requires `NEXT_PUBLIC_DISABLE_VTJ=True` or `NEXT_PUBLIC_MOCK_FLAG=True` (not
+  bypassable with `--force`) so opening generated youth records in the Handler
+  UI never sends generated SSNs to live VTJ.
+- Refuses to run when `settings.DEBUG` is `False` unless `--force` is passed.
+- Nothing is created unless `--preset` or `--scenarios` is explicitly specified.
+
+**Presets (`--preset`):**
+
+*   `basic`: Balanced mix of common youth and employer application states.
+*   `youth`: All 7 youth application scenarios (including non-VTJ).
+*   `employer`: All 11 employer application scenarios (draft through Talpa export,
+    payment error, rejected, and cancelled).
+*   `handler_queue`: Unhandled youth and employer applications waiting in the
+    Handler UI queue.
+*   `all`: All 18 scenarios.
+
+**Arguments:**
+
+*   `--list`: List available presets and scenario keys without modifying the DB.
+*   `--preset`: Named bundle of scenarios (`basic`, `youth`, `employer`,
+    `handler_queue`, `all`).
+*   `--scenarios`: One or more individual scenario keys to create (combinable
+    with `--preset`).
+*   `--count`: Number of applications to create per selected scenario (default: `1`).
+*   `--year`: Target year for timestamps, employment dates, and
+    `SummerVoucherConfiguration` (default: current year).
+*   `--prefix`: Optional prefix prepended to applicant first names and fresh
+    company names (e.g. `"[Test]"`).
+*   `--business-id`: Attach generated employer applications to an existing
+    `Company` with this `business_id` (useful for viewing them in the Employer UI).
+*   `--handler-username`: Reuse an existing active staff/superuser account for
+    `assignee`, `handler`, `approver`, and note `author`.
+*   `--with-attachments`: Also create dummy PDF `Attachment` files on non-draft
+    employer vouchers (`employment_contract` + `payslip`) and youth
+    additional-info scenarios (`unclassified`). Skipped by default so `media/`
+    stays clean.
+*   `--force`: Allow running when `settings.DEBUG` is `False`.
+
+**Examples:**
+
+```bash
+# List available presets and scenario keys
+uv run manage.py create_sample_applications --list
+
+# Create the balanced basic preset
+uv run manage.py create_sample_applications --preset basic
+
+# Create only specific scenarios with a recognizable prefix
+uv run manage.py create_sample_applications --scenarios youth_accepted employer_submitted --prefix "[Sample]"
+
+# Populate handler queue scenarios with dummy PDF attachments
+uv run manage.py create_sample_applications --preset handler_queue --with-attachments
+
+# Create previous-year employer applications for annual-previous / reporting exports
+uv run manage.py create_sample_applications --preset employer --year 2025
+
+# Attach employer applications to a specific company (for Employer UI testing)
+uv run manage.py create_sample_applications --preset employer --business-id 1234567-8
 ```
