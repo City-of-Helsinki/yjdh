@@ -15,7 +15,10 @@ from shared.common.tests.factories import (
 def test_attachment_inline_rendered(admin_client):
     # Create an employer summer voucher and an attachment for it
     voucher = EmployerSummerVoucherFactory()
-    attachment = AttachmentFactory(summer_voucher=voucher)
+    attachment = AttachmentFactory(
+        summer_voucher=voucher,
+        content_type="application/pdf",
+    )
 
     # Resolve URL for EmployerSummerVoucher change page
     url = reverse(
@@ -28,7 +31,7 @@ def test_attachment_inline_rendered(admin_client):
 
     content = response.content.decode("utf-8")
     assert attachment.get_attachment_type_display() in content
-    assert attachment.content_type in content
+    assert attachment.get_content_type_display() in content
 
     # The download link should be visible in the inline
     download_url = reverse(
