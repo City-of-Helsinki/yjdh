@@ -17,15 +17,25 @@ const useMessageTemplatesQuery = (
 
   const query = useQuery({
     queryKey: [getTemplatesQueryKey(targetGroup, lang)],
-    queryFn: () =>
-      handleResponse<MessageTemplate[]>(
+    queryFn: async () => {
+      const templates = await handleResponse<MessageTemplate[]>(
         axios.get<MessageTemplate[]>(BackendEndpoint.TEMPLATES, {
           params: {
             ...(lang && { lang }),
             target_group: targetGroup,
           },
         })
-      ),
+      );
+      if (templates.length === 0 && (lang === 'sv' || lang === 'en')) {
+        return handleResponse<MessageTemplate[]>(
+          axios.get<MessageTemplate[]>(BackendEndpoint.TEMPLATES, {
+            params: { lang: 'fi', target_group: targetGroup },
+          })
+        );
+      }
+
+      return templates;
+    },
     enabled: Boolean(targetGroup),
   });
 

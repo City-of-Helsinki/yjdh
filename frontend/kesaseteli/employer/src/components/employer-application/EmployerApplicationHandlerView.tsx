@@ -2,19 +2,18 @@ import { Notification, Tab, TabList, TabPanel } from 'hds-react';
 import useMediaQuery from 'kesaseteli/employer/hooks/useMediaQuery';
 import { useTranslation } from 'next-i18next';
 import React, { useState } from 'react';
-import { convertToUIDateAndTimeFormat } from 'shared/utils/date.utils';
 import { useTheme } from 'styled-components';
 
 import useExternalMessagesQuery from '../../hooks/backend/useExternalMessagesQuery';
 import useMarkMessagesReadMutation from '../../hooks/backend/useMarkMessagesReadMutation';
 import useUnreadMessagesCountQuery from '../../hooks/backend/useUnreadMessagesCountQuery';
+import type { EmployerMessageComposer } from '../../hooks/useEmployerMessageComposer';
 import type HandlerEmployerApplication from '../../types/HandlerEmployerApplication';
 import { HandlerSummerVoucher } from '../../types/HandlerEmployerApplication';
 import {
   $CompanySection,
   $ContactSection,
   $InvoicerSection,
-  $Message,
   $PanelGrid,
   $PaymentSection,
   $StatusSection,
@@ -22,6 +21,7 @@ import {
   $VoucherSection,
   $YouthSection,
 } from './EmployerApplicationHandlerView.sc';
+import EmployerApplicationMessageList from './EmployerApplicationMessageList';
 import EmployerApplicationStatusSection from './EmployerApplicationStatusFieldsSection';
 import EmployerAttachmentForm from './EmployerAttachmentForm';
 import EmployerCompanyFieldsSection from './EmployerCompanyFieldsSection';
@@ -32,17 +32,30 @@ import EmployerPaymentFieldsSection from './EmployerPaymentFieldsSection';
 import EmployerVoucherFieldsSection from './EmployerVoucherFieldsSection';
 import YouthInfoFieldsSection from './YouthInfoFieldsSection';
 
-type Props = {
+type ApplicationProps = {
   application: HandlerEmployerApplication;
 };
 
+type Props = ApplicationProps & {
+  composer: EmployerMessageComposer;
+};
+
 const EmployerApplicationPanel: React.FC<
-  Props & {
+  ApplicationProps & {
     voucher: HandlerSummerVoucher;
     messageDraft: string;
     onMessageDraftChange: (value: string) => void;
+    isMessagePending: boolean;
+    onSubmitMessage: (content: string) => void;
   }
-> = ({ application, voucher, messageDraft, onMessageDraftChange }) => {
+> = ({
+  application,
+  voucher,
+  messageDraft,
+  onMessageDraftChange,
+  isMessagePending,
+  onSubmitMessage,
+}) => {
   const { data: messages } = useExternalMessagesQuery(application.id);
   const { t } = useTranslation();
 
@@ -82,34 +95,12 @@ const EmployerApplicationPanel: React.FC<
           />
         )}
         <EmployerMessageForm
-          applicationId={application.id}
           draft={messageDraft}
           onDraftChange={onMessageDraftChange}
+          isPending={isMessagePending}
+          onSubmit={onSubmitMessage}
         />
-        {messages &&
-          messages.map((message) => (
-            <$Message key={message.id} $fromEmployer={message.from_employer}>
-              <p className="message-date">
-                {convertToUIDateAndTimeFormat(message.created_at)}
-              </p>
-              <p className="message-author">{message.author_name}</p>
-              <div className="message-content">
-                {message.content
-                  .split('\n')
-                  .map((line: string, index: number) => (
-                    <React.Fragment
-                      key={[
-                        ...line.replace(/\s+/g, '-'),
-                        ['-'],
-                        ...index.toString(),
-                      ].join('')}
-                    >
-                      <p className="message-line">{line}</p>
-                    </React.Fragment>
-                  ))}
-              </div>
-            </$Message>
-          ))}
+        <EmployerApplicationMessageList messages={messages} />
       </div>
     </$PanelGrid>
   );
@@ -121,15 +112,22 @@ const EmployerApplicationPanel: React.FC<
  * Supports both modern 1-to-1 application-voucher layouts and historical/legacy
  * multi-voucher layouts (via a tabbed interface).
  */
-const EmployerApplicationHandlerView: React.FC<Props> = ({ application }) => {
+const EmployerApplicationHandlerView: React.FC<Props> = ({
+  application,
+  composer,
+}) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(`(max-width: ${theme.breakpoints.m})`);
   const [isNotificationOpen, setIsNotificationOpen] = useState(true);
   const [isMessageNotificationOpen, setIsMessageNotificationOpen] =
     useState(true);
-  // Held here so the unsent message survives voucher tab switches
-  const [messageDraft, setMessageDraft] = useState('');
+  const {
+    draft: messageDraft,
+    onDraftChange: setMessageDraft,
+    isPending: isMessagePending,
+    submitMessage,
+  } = composer;
   const { data: unreadCountData } = useUnreadMessagesCountQuery(application.id);
   const { mutate: markMessagesRead } = useMarkMessagesReadMutation(
     application.id
@@ -178,6 +176,8 @@ const EmployerApplicationHandlerView: React.FC<Props> = ({ application }) => {
           voucher={voucher}
           messageDraft={messageDraft}
           onMessageDraftChange={setMessageDraft}
+          isMessagePending={isMessagePending}
+          onSubmitMessage={submitMessage}
         />
       </>
     );
@@ -225,6 +225,8 @@ const EmployerApplicationHandlerView: React.FC<Props> = ({ application }) => {
               voucher={voucher}
               messageDraft={messageDraft}
               onMessageDraftChange={setMessageDraft}
+              isMessagePending={isMessagePending}
+              onSubmitMessage={submitMessage}
             />
           </TabPanel>
         ))}

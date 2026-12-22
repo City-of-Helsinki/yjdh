@@ -1,6 +1,9 @@
+import Axios from 'axios';
+import EmployerApplicationCommunicationView from 'kesaseteli/employer/components/employer-application/EmployerApplicationCommunicationView';
 import EmployerApplicationHandlerView from 'kesaseteli/employer/components/employer-application/EmployerApplicationHandlerView';
 import withEmployerAuth from 'kesaseteli/employer/hocs/withEmployerAuth';
 import useApplicationQuery from 'kesaseteli/employer/hooks/backend/useApplicationQuery';
+import useEmployerMessageComposer from 'kesaseteli/employer/hooks/useEmployerMessageComposer';
 import type HandlerEmployerApplication from 'kesaseteli/employer/types/HandlerEmployerApplication';
 import { GetStaticPaths, GetStaticProps } from 'next';
 import Head from 'next/head';
@@ -21,13 +24,51 @@ const $DetailPageWrapper = styled.div`
   }
 `;
 
-const EmployerApplicationDetail: React.FC = () => {
+type ApplicationViewsProps = {
+  applicationId: string;
+  application?: HandlerEmployerApplication;
+  isDetailNotFound: boolean;
+  showDetail: boolean;
+};
+
+const EmployerApplicationViews: React.FC<ApplicationViewsProps> = ({
+  applicationId,
+  application,
+  isDetailNotFound,
+  showDetail,
+}) => {
+  const composer = useEmployerMessageComposer(applicationId);
+
+  return (
+    <>
+      {showDetail && application && (
+        <EmployerApplicationHandlerView
+          application={application}
+          composer={composer}
+        />
+      )}
+      {isDetailNotFound && (
+        <EmployerApplicationCommunicationView
+          applicationId={applicationId}
+          composer={composer}
+        />
+      )}
+    </>
+  );
+};
+
+export const EmployerApplicationDetail: React.FC = () => {
   const { t } = useTranslation();
   const { value: applicationId, isRouterLoading } = useRouterQueryParam('id');
 
-  const { isError, isLoading, isSuccess, data } =
+  const { error, isError, isLoading, isSuccess, data } =
     useApplicationQuery<HandlerEmployerApplication>(applicationId);
-  const notFound = isError || (!applicationId && !isRouterLoading);
+  const isDetailNotFound =
+    isError &&
+    Axios.isAxiosError(error) &&
+    error.response?.status === 404;
+  const notFound =
+    (isError && !isDetailNotFound) || (!applicationId && !isRouterLoading);
 
   if (isRouterLoading || isLoading) {
     return <PageLoadingSpinner />;
@@ -45,8 +86,14 @@ const EmployerApplicationDetail: React.FC = () => {
           header={t('common:handlerApplication.title')}
           as="h2"
         />
-        {isSuccess && data && (
-          <EmployerApplicationHandlerView application={data} />
+        {applicationId && !notFound && (
+          <EmployerApplicationViews
+            key={applicationId}
+            applicationId={applicationId}
+            application={data}
+            isDetailNotFound={isDetailNotFound}
+            showDetail={isSuccess && !isError && Boolean(data)}
+          />
         )}
         {notFound && (
           <$Notification

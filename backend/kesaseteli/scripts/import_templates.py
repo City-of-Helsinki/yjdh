@@ -25,7 +25,6 @@ import sys
 
 import django
 
-from handler_notes.models import Template
 
 # Add the parent directory of 'scripts' to the Python path so Django imports work
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -34,6 +33,8 @@ sys.path.append(BACKEND_DIR)
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "kesaseteli.settings")
 django.setup()
+
+from handler_notes.models import Template
 
 employer_json = os.path.join(
     BACKEND_DIR, "handler_notes", "templates", "templates.json"

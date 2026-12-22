@@ -595,8 +595,9 @@ def test_additional_attachment_for_submitted_application_creates_timeline_entry(
 @pytest.mark.django_db
 @override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
 def test_additional_attachment_moves_requested_application_to_provided(
-    request, api_client, submitted_summer_voucher
+    request, api_client, submitted_summer_voucher, settings, tmp_path
 ):
+    settings.MEDIA_ROOT = tmp_path
     application = submitted_summer_voucher.application
     application.status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
     application.save()
@@ -620,6 +621,142 @@ def test_additional_attachment_moves_requested_application_to_provided(
     application.refresh_from_db()
     assert (
         application.status == EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
+    )
+    attachment = submitted_summer_voucher.attachments.get()
+    assert attachment.attachment_file.storage.exists(attachment.attachment_file.name)
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_additional_attachment_is_removed_when_status_transition_fails(
+    request, api_client, submitted_summer_voucher, settings, tmp_path, monkeypatch
+):
+    settings.MEDIA_ROOT = tmp_path
+    application = submitted_summer_voucher.application
+    application.status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+    application.save()
+
+    def fail_status_transition(application_id):
+        raise RuntimeError("status transition failed")
+
+    monkeypatch.setattr(
+        "applications.api.v1.views.mark_additional_info_provided",
+        fail_status_transition,
+    )
+
+    with open(
+        os.path.join(request.fspath.dirname, "data", "valid_pdf_file.pdf"), "rb"
+    ) as valid_file:
+        with pytest.raises(RuntimeError, match="status transition failed"):
+            api_client.post(
+                reverse(
+                    "v1:employersummervoucher-post-additional-attachment",
+                    kwargs={"pk": submitted_summer_voucher.pk},
+                ),
+                {
+                    "attachment_file": valid_file,
+                    "attachment_type": str(AttachmentType.PAYSLIP),
+                },
+                format="multipart",
+            )
+
+    assert not Attachment.objects.exists()
+    assert list(tmp_path.iterdir()) == []
+    application.refresh_from_db()
+    assert application.status == EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+
+
+@pytest.mark.django_db(transaction=True)
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_concurrent_additional_attachments_respect_per_type_limit(
+    request, api_client, user, summer_voucher, monkeypatch
+):
+    import threading
+
+    from django.db import connections
+    from rest_framework.test import APIClient
+
+    summer_voucher.application.status = (
+        EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+    )
+    summer_voucher.application.save()
+
+    for _ in range(AttachmentSerializer.MAX_ATTACHMENTS_PER_TYPE - 1):
+        response = _upload_file(
+            request, api_client, summer_voucher, "pdf", AttachmentType.PAYSLIP
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+
+    first_validation_complete = threading.Event()
+    release_first_validation = threading.Event()
+    second_validation_started = threading.Event()
+    results = []
+    errors = []
+    results_lock = threading.Lock()
+    original_is_valid = AttachmentSerializer.is_valid
+
+    def synchronized_is_valid(serializer, *args, **kwargs):
+        result = original_is_valid(serializer, *args, **kwargs)
+        if threading.current_thread().name == "first-upload":
+            first_validation_complete.set()
+            if not release_first_validation.wait(timeout=10):
+                raise TimeoutError("Timed out waiting to release first upload")
+        else:
+            second_validation_started.set()
+        return result
+
+    monkeypatch.setattr(AttachmentSerializer, "is_valid", synchronized_is_valid)
+    upload_url = reverse(
+        "v1:employersummervoucher-post-additional-attachment",
+        kwargs={"pk": summer_voucher.pk},
+    )
+    upload_path = os.path.join(
+        request.fspath.dirname, "data", "valid_pdf_file.pdf"
+    )
+    session_data = dict(api_client.session)
+
+    def upload():
+        try:
+            client = APIClient()
+            client.force_authenticate(user)
+            session = client.session
+            session.update(session_data)
+            session.save()
+            with open(upload_path, "rb") as valid_file:
+                response = client.post(
+                    upload_url,
+                    {
+                        "attachment_file": valid_file,
+                        "attachment_type": str(AttachmentType.PAYSLIP),
+                    },
+                    format="multipart",
+                )
+            with results_lock:
+                results.append(response.status_code)
+        except Exception as error:
+            with results_lock:
+                errors.append(error)
+        finally:
+            connections.close_all()
+
+    first = threading.Thread(target=upload, name="first-upload")
+    second = threading.Thread(target=upload, name="second-upload")
+    first.start()
+    assert first_validation_complete.wait(timeout=10)
+    second.start()
+    second_validated_before_release = second_validation_started.wait(timeout=1)
+    release_first_validation.set()
+    first.join(timeout=10)
+    second.join(timeout=10)
+
+    assert not first.is_alive()
+    assert not second.is_alive()
+    assert not errors
+    assert not second_validated_before_release
+    assert sorted(results) == [status.HTTP_201_CREATED, status.HTTP_400_BAD_REQUEST]
+    assert (
+        summer_voucher.attachments.filter(attachment_type=AttachmentType.PAYSLIP).count()
+        == AttachmentSerializer.MAX_ATTACHMENTS_PER_TYPE
     )
 
 
