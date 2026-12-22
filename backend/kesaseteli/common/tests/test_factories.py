@@ -5,6 +5,8 @@ from requests.exceptions import ReadTimeout
 
 from applications.enums import (
     AdditionalInfoUserReason,
+    EmployerApplicationRejectionReason,
+    EmployerApplicationStatus,
     VtjTestCase,
     YouthApplicationStatus,
 )
@@ -14,22 +16,36 @@ from applications.tests.conftest import *  # noqa
 from common.tests.factories import (
     AcceptableNonVtjYouthApplicationFactory,
     AcceptableYouthApplicationFactory,
+    AcceptedForPaymentEmployerApplicationFactory,
     AcceptedNonVtjYouthApplicationFactory,
     AcceptedYouthApplicationFactory,
     ActiveUnhandledYouthApplicationFactory,
     ActiveYouthApplicationFactory,
+    AdditionalInfoProvidedEmployerApplicationFactory,
     AdditionalInfoProvidedYouthApplicationFactory,
+    AdditionalInfoRequestedEmployerApplicationFactory,
     AdditionalInfoRequestedYouthApplicationFactory,
+    ApplicationHandlingEmployerApplicationFactory,
+    ApplicationHandlingYouthApplicationFactory,
     AwaitingManualProcessingYouthApplicationFactory,
+    CancelledEmployerApplicationFactory,
+    DraftEmployerApplicationFactory,
+    ErrorInPaymentEmployerApplicationFactory,
     InactiveNeedAdditionalInfoYouthApplicationFactory,
     InactiveNoNeedAdditionalInfoYouthApplicationFactory,
     InactiveVtjTestCaseYouthApplicationFactory,
     InactiveYouthApplicationFactory,
+    PaymentReviewEmployerApplicationFactory,
+    PdfAttachmentFactory,
+    ReceivedByPaymentSystemEmployerApplicationFactory,
     RejectableYouthApplicationFactory,
+    RejectedEmployerApplicationFactory,
     RejectedNonVtjYouthApplicationFactory,
     RejectedYouthApplicationFactory,
+    SubmittedEmployerApplicationFactory,
     UnhandledYouthApplicationFactory,
     YouthApplicationFactory,
+    YouthPdfAttachmentFactory,
     YouthSummerVoucherFactory,
 )
 from shared.common.utils import social_security_number_birthdate
@@ -79,6 +95,11 @@ EXPECTED_NON_VTJ_YOUTH_APPLICATION_ATTRIBUTES = {
         (
             AdditionalInfoProvidedYouthApplicationFactory,
             [YouthApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED.value],
+            {"need_additional_info": True},
+        ),
+        (
+            ApplicationHandlingYouthApplicationFactory,
+            [YouthApplicationStatus.APPLICATION_HANDLING.value],
             {"need_additional_info": True},
         ),
         (
@@ -336,3 +357,128 @@ def test_youth_summer_voucher_factory():
     assert len(set(youth_application_pks)) == len(youth_application_pks), (
         "Duplicates in youth application primary keys"
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("factory_cls", "expected_status"),
+    [
+        (DraftEmployerApplicationFactory, EmployerApplicationStatus.DRAFT.value),
+        (
+            SubmittedEmployerApplicationFactory,
+            EmployerApplicationStatus.SUBMITTED.value,
+        ),
+        (
+            AdditionalInfoRequestedEmployerApplicationFactory,
+            EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED.value,
+        ),
+        (
+            AdditionalInfoProvidedEmployerApplicationFactory,
+            EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED.value,
+        ),
+        (
+            ApplicationHandlingEmployerApplicationFactory,
+            EmployerApplicationStatus.APPLICATION_HANDLING.value,
+        ),
+        (
+            PaymentReviewEmployerApplicationFactory,
+            EmployerApplicationStatus.PAYMENT_REVIEW.value,
+        ),
+        (
+            AcceptedForPaymentEmployerApplicationFactory,
+            EmployerApplicationStatus.ACCEPTED_FOR_PAYMENT.value,
+        ),
+        (
+            ReceivedByPaymentSystemEmployerApplicationFactory,
+            EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM.value,
+        ),
+        (
+            ErrorInPaymentEmployerApplicationFactory,
+            EmployerApplicationStatus.ERROR_IN_PAYMENT.value,
+        ),
+        (RejectedEmployerApplicationFactory, EmployerApplicationStatus.REJECTED.value),
+        (
+            CancelledEmployerApplicationFactory,
+            EmployerApplicationStatus.CANCELLED.value,
+        ),
+    ],
+)
+def test_employer_application_status_factories(factory_cls, expected_status):
+    """Status-specific employer factories populate workflow fields and auto-create 1 qualifying voucher."""
+    app = factory_cls()
+    app.full_clean()
+
+    assert app.status == expected_status
+    assert (app.submitted_at is None) == (
+        expected_status == EmployerApplicationStatus.DRAFT.value
+    )
+    assert app.summer_vouchers.count() == 1
+
+    voucher = app.summer_vouchers.first()
+    voucher.full_clean()
+    assert voucher.youth_summer_voucher is not None
+    assert voucher.ordering == 0
+    assert voucher.is_exported == (
+        expected_status == EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM.value
+    )
+    if expected_status == EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM.value:
+        assert voucher.invoiced_at is not None
+        assert voucher.talpa_request_id == f"sample-talpa-{app.pk}"
+    elif expected_status == EmployerApplicationStatus.ERROR_IN_PAYMENT.value:
+        assert voucher.talpa_request_id == f"sample-talpa-err-{app.pk}"
+    else:
+        assert voucher.talpa_request_id == ""
+
+    if expected_status == EmployerApplicationStatus.APPLICATION_HANDLING.value:
+        assert app.assignee is not None
+    if (
+        expected_status
+        == EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED.value
+    ):
+        assert app.additional_info_provided_at is not None
+    if expected_status in EmployerApplicationStatus.handled_values():
+        assert app.handler is not None
+        assert app.handled_at is not None
+    if expected_status in (
+        EmployerApplicationStatus.ACCEPTED_FOR_PAYMENT.value,
+        EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM.value,
+        EmployerApplicationStatus.ERROR_IN_PAYMENT.value,
+    ):
+        assert app.approver is not None
+        assert app.accepted_for_payment_at is not None
+    if expected_status == EmployerApplicationStatus.REJECTED.value:
+        assert (
+            app.rejection_reason
+            == EmployerApplicationRejectionReason.EMPLOYMENT_CRITERIA_NOT_MET.value
+        )
+
+
+@pytest.mark.django_db
+def test_employer_application_status_factory_voucher_count_overrides():
+    """``vouchers__count`` overrides default voucher creation (0 or multi-voucher ordering)."""
+    empty_app = SubmittedEmployerApplicationFactory(vouchers__count=0)
+    assert empty_app.summer_vouchers.count() == 0
+
+    multi_app = SubmittedEmployerApplicationFactory(vouchers__count=2)
+    assert list(
+        multi_app.summer_vouchers.order_by("ordering").values_list(
+            "ordering", flat=True
+        )
+    ) == [0, 1]
+
+
+@pytest.mark.django_db
+def test_pdf_attachment_factories(settings, tmp_path):
+    """``PdfAttachmentFactory`` and ``YouthPdfAttachmentFactory`` produce valid PDFs passing ``full_clean()``."""
+    settings.MEDIA_ROOT = str(tmp_path)
+
+    employer_attachment = PdfAttachmentFactory()
+    youth_attachment = YouthPdfAttachmentFactory()
+
+    for attachment in (employer_attachment, youth_attachment):
+        assert attachment.content_type == "application/pdf"
+        attachment.full_clean()
+        with attachment.attachment_file.open("rb") as f:
+            content = f.read()
+        assert content.startswith(b"%PDF-1.4\n")
+        assert b"startxref\n164\n%%EOF\n" in content

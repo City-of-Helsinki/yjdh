@@ -1,5 +1,6 @@
 import random
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from typing import List, Optional
 
 import factory
@@ -12,6 +13,7 @@ from applications.enums import (
     AdditionalInfoUserReason,
     ATTACHMENT_CONTENT_TYPE_CHOICES,
     AttachmentType,
+    EmployerApplicationRejectionReason,
     EmployerApplicationStatus,
     get_supported_languages,
     HiredWithoutVoucherAssessment,
@@ -42,6 +44,24 @@ from companies.models import Company, Office
 from shared.common.tests.factories import (
     DuplicateAllowingUserFactory,
     HandlerUserFactory,
+    StaffSuperuserFactory,
+)
+
+MINIMAL_PDF_BYTES = (
+    b"%PDF-1.4\n"
+    b"1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
+    b"2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj\n"
+    b"3 0 obj<</Type/Page/MediaBox[0 0 612 792]/Parent 2 0 R>>endobj\n"
+    b"xref\n"
+    b"0 4\n"
+    b"0000000000 65535 f \n"
+    b"0000000009 00000 n \n"
+    b"0000000052 00000 n \n"
+    b"0000000101 00000 n \n"
+    b"trailer<</Size 4/Root 1 0 R>>\n"
+    b"startxref\n"
+    b"164\n"
+    b"%%EOF\n"
 )
 
 
@@ -76,7 +96,7 @@ class AttachmentFactory(
 ):
     attachment_type = factory.Faker("random_element", elements=AttachmentType.values)
     content_type = factory.Faker(
-        "random_element", elements=[val[1] for val in ATTACHMENT_CONTENT_TYPE_CHOICES]
+        "random_element", elements=[val[0] for val in ATTACHMENT_CONTENT_TYPE_CHOICES]
     )
     attachment_file = factory.django.FileField(filename="file.pdf")
     summer_voucher = factory.SubFactory(
@@ -87,12 +107,21 @@ class AttachmentFactory(
         model = Attachment
 
 
+class PdfAttachmentFactory(AttachmentFactory):
+    """Employer voucher attachment with valid minimal PDF bytes."""
+
+    content_type = "application/pdf"
+    attachment_file = factory.django.FileField(
+        filename="file.pdf", data=MINIMAL_PDF_BYTES
+    )
+
+
 class YouthAttachmentFactory(
     SaveAfterPostGenerationMixin, factory.django.DjangoModelFactory
 ):
     attachment_type = AttachmentType.UNCLASSIFIED
     content_type = factory.Faker(
-        "random_element", elements=[val[1] for val in ATTACHMENT_CONTENT_TYPE_CHOICES]
+        "random_element", elements=[val[0] for val in ATTACHMENT_CONTENT_TYPE_CHOICES]
     )
     attachment_file = factory.django.FileField(filename="file.pdf")
     youth_application = factory.SubFactory(
@@ -101,6 +130,15 @@ class YouthAttachmentFactory(
 
     class Meta:
         model = Attachment
+
+
+class YouthPdfAttachmentFactory(YouthAttachmentFactory):
+    """Youth application attachment with valid minimal PDF bytes."""
+
+    content_type = "application/pdf"
+    attachment_file = factory.django.FileField(
+        filename="file.pdf", data=MINIMAL_PDF_BYTES
+    )
 
 
 class EmployerSummerVoucherFactory(
@@ -174,6 +212,138 @@ class EmployerApplicationFactory(
 
     class Meta:
         model = EmployerApplication
+
+
+class AbstractStatusEmployerApplicationFactory(EmployerApplicationFactory):
+    """Base factory for status-specific ``EmployerApplication`` factories.
+
+    Auto-creates 1 qualifying ``EmployerSummerVoucher`` by default (overridable
+    via ``vouchers__count=N`` or disabled with ``vouchers__count=0``), each
+    linked to an accepted ``YouthApplication`` and its ``YouthSummerVoucher``.
+    """
+
+    class Meta:
+        abstract = True
+        model = EmployerApplication
+
+    @factory.post_generation
+    def vouchers(self, create, extracted, **kwargs):
+        if not create:
+            return
+
+        count = kwargs.pop("count", 1)
+        if count <= 0:
+            return
+
+        year = kwargs.pop("year", timezone.localdate().year)
+        youth_handler = kwargs.pop("handler", None) or self.handler
+        first_name_prefix = kwargs.pop("first_name_prefix", "")
+        is_exported = kwargs.pop(
+            "is_exported",
+            self.status == EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM.value,
+        )
+        invoiced_at = kwargs.pop("invoiced_at", timezone.now() if is_exported else None)
+        if self.status == EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM.value:
+            default_talpa_id = f"sample-talpa-{self.pk}"
+        elif self.status == EmployerApplicationStatus.ERROR_IN_PAYMENT.value:
+            default_talpa_id = f"sample-talpa-err-{self.pk}"
+        else:
+            default_talpa_id = ""
+        talpa_request_id = kwargs.pop("talpa_request_id", default_talpa_id)
+
+        for idx in range(count):
+            youth_kwargs: dict = {"is_unlisted_school": False}
+            if youth_handler is not None:
+                youth_kwargs["handler"] = youth_handler
+            if first_name_prefix:
+                raw_name = f"{first_name_prefix} {get_faker().first_name()}"
+                youth_kwargs["first_name"] = raw_name[:128].strip()
+            youth_app = AcceptedYouthApplicationFactory(**youth_kwargs)
+            EmployerSummerVoucherFactory(
+                application=self,
+                youth_summer_voucher=youth_app.youth_summer_voucher,
+                ordering=idx,
+                employment_start_date=date(year, 6, 1),
+                employment_end_date=date(year, 7, 31),
+                employment_work_hours=Decimal("80.00"),
+                employment_salary_paid=Decimal("950.00"),
+                is_exported=is_exported,
+                invoiced_at=invoiced_at,
+                talpa_request_id=talpa_request_id,
+                **kwargs,
+            )
+
+
+class DraftEmployerApplicationFactory(AbstractStatusEmployerApplicationFactory):
+    status = EmployerApplicationStatus.DRAFT.value
+    submitted_at = None
+
+
+class SubmittedEmployerApplicationFactory(AbstractStatusEmployerApplicationFactory):
+    status = EmployerApplicationStatus.SUBMITTED.value
+
+
+class AdditionalInfoRequestedEmployerApplicationFactory(
+    AbstractStatusEmployerApplicationFactory
+):
+    status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED.value
+
+
+class AdditionalInfoProvidedEmployerApplicationFactory(
+    AbstractStatusEmployerApplicationFactory
+):
+    status = EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED.value
+    additional_info_provided_at = factory.LazyFunction(timezone.now)
+
+
+class ApplicationHandlingEmployerApplicationFactory(
+    AbstractStatusEmployerApplicationFactory
+):
+    status = EmployerApplicationStatus.APPLICATION_HANDLING.value
+    assignee = factory.SubFactory(HandlerUserFactory)
+
+
+class PaymentReviewEmployerApplicationFactory(AbstractStatusEmployerApplicationFactory):
+    status = EmployerApplicationStatus.PAYMENT_REVIEW.value
+    handler = factory.SubFactory(HandlerUserFactory)
+    handled_at = factory.LazyFunction(timezone.now)
+
+
+class AcceptedForPaymentEmployerApplicationFactory(
+    AbstractStatusEmployerApplicationFactory
+):
+    status = EmployerApplicationStatus.ACCEPTED_FOR_PAYMENT.value
+    handler = factory.SubFactory(HandlerUserFactory)
+    handled_at = factory.LazyFunction(timezone.now)
+    approver = factory.SubFactory(StaffSuperuserFactory)
+    accepted_for_payment_at = factory.LazyFunction(timezone.now)
+
+
+class ReceivedByPaymentSystemEmployerApplicationFactory(
+    AcceptedForPaymentEmployerApplicationFactory
+):
+    status = EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM.value
+
+
+class ErrorInPaymentEmployerApplicationFactory(
+    AcceptedForPaymentEmployerApplicationFactory
+):
+    status = EmployerApplicationStatus.ERROR_IN_PAYMENT.value
+
+
+class RejectedEmployerApplicationFactory(AbstractStatusEmployerApplicationFactory):
+    status = EmployerApplicationStatus.REJECTED.value
+    handler = factory.SubFactory(HandlerUserFactory)
+    handled_at = factory.LazyFunction(timezone.now)
+    rejection_reason = (
+        EmployerApplicationRejectionReason.EMPLOYMENT_CRITERIA_NOT_MET.value
+    )
+
+
+class CancelledEmployerApplicationFactory(AbstractStatusEmployerApplicationFactory):
+    status = EmployerApplicationStatus.CANCELLED.value
+    handler = factory.SubFactory(HandlerUserFactory)
+    handled_at = factory.LazyFunction(timezone.now)
 
 
 def get_listed_test_schools() -> List[str]:
@@ -718,6 +888,12 @@ class AdditionalInfoRequestedYouthApplicationFactory(AbstractYouthApplicationFac
 
 class AdditionalInfoProvidedYouthApplicationFactory(AbstractYouthApplicationFactory):
     status = YouthApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED.value
+
+
+class ApplicationHandlingYouthApplicationFactory(AbstractYouthApplicationFactory):
+    status = YouthApplicationStatus.APPLICATION_HANDLING.value
+    assignee = factory.SubFactory(HandlerUserFactory)
+    _has_additional_info = True
 
 
 class AwaitingManualProcessingYouthApplicationFactory(AbstractYouthApplicationFactory):
