@@ -1,11 +1,13 @@
 import logging
 import uuid
+from collections.abc import Callable
 from functools import cached_property
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
 from django.core import exceptions
 from django.core.exceptions import PermissionDenied
+from django.core.files.storage import Storage
 from django.db import transaction
 from django.db.models import Count, F, Func, Prefetch
 from django.db.utils import ProgrammingError
@@ -1694,7 +1696,7 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         HandlerPermission | EmployerSummerVoucherPermission,
     ]
 
-    def get_queryset(self, restrict_status: bool = True):
+    def get_queryset(self, *, restrict_status: bool = True):
         """
         Fetch summer vouchers of DRAFT/SUBMITTED status applications
         of the user's company.
@@ -1779,7 +1781,6 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
             404: OpenApiResponse(description="Voucher not found"),
         },
     )
-    @transaction.atomic
     @action(
         methods=("POST",),
         detail=True,
@@ -1793,9 +1794,34 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         Unlike `post_attachment`, this is not limited to editable application
         statuses. The upload is recorded on the application's timeline.
         """
-        return self._create_attachment(request, enforce_status=False)
+        saved_file: list[tuple[Storage, str]] = []
+        try:
+            with transaction.atomic():
+                return self._create_attachment(
+                    request,
+                    enforce_status=False,
+                    on_file_saved=lambda storage, name: saved_file.append(
+                        (storage, name)
+                    ),
+                )
+        except Exception:
+            if saved_file:
+                storage, name = saved_file[0]
+                try:
+                    storage.delete(name)
+                except Exception:
+                    LOGGER.exception(
+                        "Failed to remove attachment after transaction rollback"
+                    )
+            raise
 
-    def _create_attachment(self, request: Request, enforce_status: bool) -> Response:
+    def _create_attachment(
+        self,
+        request: Request,
+        *,
+        enforce_status: bool,
+        on_file_saved: Callable[[Storage, str], None] | None = None,
+    ) -> Response:
         if enforce_status:
             obj = self.get_object()
         else:
@@ -1836,6 +1862,11 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         context["is_handler"] = is_handler
         context["skip_status_check"] = not enforce_status
 
+        if not enforce_status:
+            EmployerSummerVoucher.objects.select_for_update(of=("self",)).get(
+                pk=obj.pk
+            )
+
         serializer = AttachmentSerializer(
             data={
                 "summer_voucher": obj.id,
@@ -1846,7 +1877,11 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
             context=context,
         )
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        attachment = serializer.save()
+        if on_file_saved is not None:
+            on_file_saved(
+                attachment.attachment_file.storage, attachment.attachment_file.name
+            )
         # Decide by company membership: HandlerPermission accepts every user
         # when NEXT_PUBLIC_MOCK_FLAG is on.
         if not enforce_status and get_user_company(request) == obj.application.company:

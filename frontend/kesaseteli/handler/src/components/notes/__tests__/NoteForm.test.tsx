@@ -263,6 +263,41 @@ describe('NoteForm', () => {
       );
     });
 
+    it.each(['sv', 'en'])(
+      'shows Finnish templates for an application with language %s',
+      async (applicationLanguage) => {
+        renderComponent(
+          <NoteForm
+            targetType={NoteTargetType.EMPLOYER_APPLICATION}
+            targetId="emp-1"
+            onSubmit={mockSubmit}
+            isLoading={false}
+            applicationLanguage={applicationLanguage}
+          />
+        );
+
+        await userEvent.click(screen.getByLabelText(/ulkoinen viesti/i));
+
+        expect(mockUseMessageTemplatesQuery).toHaveBeenCalledWith(
+          'employer',
+          applicationLanguage
+        );
+
+        await userEvent.click(
+          screen.getByRole('combobox', { name: /valitse viestipohja/i })
+        );
+        await userEvent.click(
+          await screen.findByRole('option', {
+            name: /employer template heading/i,
+          })
+        );
+
+        expect(screen.getByLabelText(/kirjoita huomio/i)).toHaveValue(
+          'Employer Template Text'
+        );
+      }
+    );
+
     it('populates youth message templates and sets content on template select', async () => {
       renderComponent(
         <NoteForm

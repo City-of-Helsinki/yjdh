@@ -1,10 +1,9 @@
 import { ButtonSize } from 'hds-react';
 import { useTranslation } from 'next-i18next';
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import Button from 'shared/components/button/Button';
 import useLocale from 'shared/hooks/useLocale';
 
-import useSendMessageMutation from '../../hooks/backend/useSendMessageMutation';
 import {
   $CharCounter,
   $FormActions,
@@ -18,46 +17,28 @@ export const MESSAGE_MAX_CHARS = 4096;
 const CHAR_COUNTER_WARN_THRESHOLD = 100;
 
 type Props = {
-  applicationId: string;
-  /** Optional controlled draft, lets the parent keep it across remounts. */
-  draft?: string;
-  onDraftChange?: (value: string) => void;
+  draft: string;
+  onDraftChange: (value: string) => void;
+  isPending: boolean;
+  onSubmit: (content: string) => void;
 };
 
 const EmployerMessageForm: React.FC<Props> = ({
-  applicationId,
   draft,
   onDraftChange,
+  isPending,
+  onSubmit,
 }) => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const [localContent, setLocalContent] = useState('');
-  const isControlled = draft !== undefined && onDraftChange !== undefined;
-  const content = isControlled ? draft : localContent;
-  const setContent = isControlled ? onDraftChange : setLocalContent;
-  const latestContent = useRef(content);
-  latestContent.current = content;
-  const { mutate: sendMessage, isPending } =
-    useSendMessageMutation(applicationId);
 
   const handleSubmit = (event: React.FormEvent): void => {
     event.preventDefault();
-    if (!content.trim() || isPending) return;
-    const submittedContent = content;
-    sendMessage(
-      { content: submittedContent.trim() },
-      {
-        onSuccess: () => {
-          // Keep edits made while the request was pending
-          if (latestContent.current === submittedContent) {
-            setContent('');
-          }
-        },
-      }
-    );
+    if (!draft.trim() || isPending) return;
+    onSubmit(draft);
   };
 
-  const charsLeft = MESSAGE_MAX_CHARS - content.length;
+  const charsLeft = MESSAGE_MAX_CHARS - draft.length;
 
   return (
     <$FormContainer
@@ -72,8 +53,8 @@ const EmployerMessageForm: React.FC<Props> = ({
       <$TextArea
         id="employer-message-content"
         label={t('common:employerMessages.contentLabel')}
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
+        value={draft}
+        onChange={(e) => onDraftChange(e.target.value)}
         maxLength={MESSAGE_MAX_CHARS}
         required
         rows={4}
@@ -88,7 +69,7 @@ const EmployerMessageForm: React.FC<Props> = ({
           <Button
             type="submit"
             size={ButtonSize.Small}
-            disabled={!content.trim() || isPending}
+            disabled={!draft.trim() || isPending}
             isLoading={isPending}
             loadingText={t('common:employerMessages.sending')}
           >

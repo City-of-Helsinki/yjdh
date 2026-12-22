@@ -1,39 +1,57 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import renderComponent from 'kesaseteli-shared/__tests__/utils/components/render-component';
 import React from 'react';
 
 import EmployerMessageForm from '../EmployerMessageForm';
 
-const mockMutate = jest.fn();
-
-jest.mock('../../../hooks/backend/useSendMessageMutation', () => ({
-  __esModule: true,
-  default: () => ({ mutate: mockMutate, isPending: false }),
-}));
+const mockOnDraftChange = jest.fn();
+const mockOnSubmit = jest.fn();
 
 describe('EmployerMessageForm', () => {
   beforeEach(() => {
-    mockMutate.mockReset();
+    mockOnDraftChange.mockReset();
+    mockOnSubmit.mockReset();
   });
 
   it('disables send button while the message is empty', () => {
-    renderComponent(<EmployerMessageForm applicationId="app-1" />);
-    expect(screen.getByRole('button', { name: /lähetä/i })).toBeDisabled();
+    renderComponent(
+      <EmployerMessageForm
+        draft=""
+        onDraftChange={mockOnDraftChange}
+        isPending={false}
+        onSubmit={mockOnSubmit}
+      />
+    );
+    expect(screen.getByRole('button', { name: /lähet/i })).toBeDisabled();
   });
 
-  it('sends message content and clears the form', async () => {
-    mockMutate.mockImplementation((_payload, options) => options.onSuccess());
-    renderComponent(<EmployerMessageForm applicationId="app-1" />);
+  it('submits the current draft', async () => {
+    renderComponent(
+      <EmployerMessageForm
+        draft="Hei käsittelijä"
+        onDraftChange={mockOnDraftChange}
+        isPending={false}
+        onSubmit={mockOnSubmit}
+      />
+    );
 
-    const input = screen.getByLabelText(/^viesti/i);
-    await userEvent.type(input, 'Hei käsittelijä');
     await userEvent.click(screen.getByRole('button', { name: /lähetä/i }));
 
-    expect(mockMutate).toHaveBeenCalledWith(
-      { content: 'Hei käsittelijä' },
-      expect.any(Object)
+    expect(mockOnSubmit).toHaveBeenCalledWith('Hei käsittelijä');
+  });
+
+  it('keeps the message editable while sending', () => {
+    renderComponent(
+      <EmployerMessageForm
+        draft="Hei käsittelijä"
+        onDraftChange={mockOnDraftChange}
+        isPending
+        onSubmit={mockOnSubmit}
+      />
     );
-    await waitFor(() => expect(input).toHaveValue(''));
+
+    expect(screen.getByRole('button', { name: /lähet/i })).toBeDisabled();
+    expect(screen.getByLabelText(/^viesti/i)).toBeEnabled();
   });
 });

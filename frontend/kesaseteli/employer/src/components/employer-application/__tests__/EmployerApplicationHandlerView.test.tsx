@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import renderComponent from 'kesaseteli-shared/__tests__/utils/components/render-component';
 import FakeObjectFactory from 'kesaseteli-shared/__tests__/utils/FakeObjectFactory';
@@ -6,10 +6,11 @@ import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-
 import React from 'react';
 
 import useExternalMessagesQuery from '../../../hooks/backend/useExternalMessagesQuery';
+import useEmployerMessageComposer from '../../../hooks/useEmployerMessageComposer';
 import HandlerEmployerApplication, {
   HandlerSummerVoucher,
 } from '../../../types/HandlerEmployerApplication';
-import EmployerApplicationHandlerView from '../EmployerApplicationHandlerView';
+import EmployerApplicationHandlerViewWithComposer from '../EmployerApplicationHandlerView';
 
 jest.mock('../../../hooks/backend/useExternalMessagesQuery', () => ({
   __esModule: true,
@@ -18,6 +19,28 @@ jest.mock('../../../hooks/backend/useExternalMessagesQuery', () => ({
 
 const fakeObjectFactory = new FakeObjectFactory();
 const mockUseExternalMessagesQuery = jest.mocked(useExternalMessagesQuery);
+const mockSendMessage = jest.fn();
+
+const EmployerApplicationHandlerView: React.FC<{
+  application: HandlerEmployerApplication;
+}> = ({ application }) => {
+  const composer = useEmployerMessageComposer(application.id);
+
+  return (
+    <EmployerApplicationHandlerViewWithComposer
+      application={application}
+      composer={composer}
+    />
+  );
+};
+
+jest.mock('../../../hooks/backend/useSendMessageMutation', () => ({
+  __esModule: true,
+  default: () => ({
+    mutate: (...args: unknown[]) => mockSendMessage(...args),
+    isPending: false,
+  }),
+}));
 
 const mockVoucher1: HandlerSummerVoucher = {
   ...fakeObjectFactory.fakeHandlerSummerVoucher({
@@ -124,6 +147,7 @@ describe('EmployerApplicationHandlerView', () => {
 
   beforeEach(() => {
     matchMediaMatches = false;
+    mockSendMessage.mockReset();
     mockUseExternalMessagesQuery.mockReturnValue({
       data: [],
     } as unknown as ReturnType<typeof useExternalMessagesQuery>);
@@ -231,6 +255,68 @@ describe('EmployerApplicationHandlerView', () => {
     // second voucher serial number is visible
     expect(screen.getByText(/SN-002/)).toBeInTheDocument();
     expect(screen.queryByText(/SN-001/)).not.toBeInTheDocument();
+  });
+
+  it('shares pending state and draft across voucher tabs while allowing edits', async () => {
+    const callbacks: { onSuccess: () => void; onError: () => void }[] = [];
+    mockSendMessage.mockImplementation((_payload, options) => {
+      callbacks.push(options);
+    });
+
+    renderComponent(
+      <EmployerApplicationHandlerView
+        application={mockApplicationTwoVouchers}
+      />
+    );
+
+    const firstInput = screen.getByLabelText(/^viesti/i);
+    await userEvent.type(firstInput, 'Hei käsittelijä');
+    await userEvent.click(screen.getByRole('button', { name: /lähetä/i }));
+
+    expect(mockSendMessage).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('tab', { name: /kesäseteli 2/i }));
+
+    const secondInput = screen.getByLabelText(/^viesti/i);
+    const sendButton = screen.getByRole('button', { name: /lähet/i });
+    expect(secondInput).toHaveValue('Hei käsittelijä');
+    expect(secondInput).toBeEnabled();
+    expect(sendButton).toBeDisabled();
+
+    await userEvent.click(sendButton);
+    expect(mockSendMessage).toHaveBeenCalledTimes(1);
+
+    await userEvent.type(secondInput, ' muokattu');
+    expect(secondInput).toHaveValue('Hei käsittelijä muokattu');
+
+    act(() => callbacks[0].onSuccess());
+    expect(secondInput).toHaveValue('Hei käsittelijä muokattu');
+  });
+
+  it('clears a sent draft on success and preserves it for retry on failure', async () => {
+    const callbacks: { onSuccess: () => void; onError: () => void }[] = [];
+    mockSendMessage.mockImplementation((_payload, options) => {
+      callbacks.push(options);
+    });
+
+    renderComponent(
+      <EmployerApplicationHandlerView
+        application={mockApplicationTwoVouchers}
+      />
+    );
+
+    const input = screen.getByLabelText(/^viesti/i);
+    await userEvent.type(input, 'Hei käsittelijä');
+    await userEvent.click(screen.getByRole('button', { name: /lähetä/i }));
+    act(() => callbacks[0].onError());
+
+    expect(input).toHaveValue('Hei käsittelijä');
+    expect(screen.getByRole('button', { name: /lähetä/i })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole('button', { name: /lähetä/i }));
+    expect(mockSendMessage).toHaveBeenCalledTimes(2);
+    act(() => callbacks[1].onSuccess());
+
+    expect(input).toHaveValue('');
   });
 
   it('renders company details', () => {

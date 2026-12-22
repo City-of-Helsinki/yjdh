@@ -185,7 +185,9 @@ class NoteViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def send_message(self, request, pk=None):
         """Employer sends a message to the handler."""
-        if HandlerPermission.has_user_permission(request.user):
+        if request.user.is_active and (
+            request.user.is_staff or request.user.is_superuser
+        ):
             # Handlers write messages through the regular note endpoints.
             raise PermissionDenied(_("Handlers cannot send messages as an employer."))
 

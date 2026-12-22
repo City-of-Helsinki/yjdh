@@ -93,6 +93,101 @@ describe('useMessageTemplatesQuery', () => {
     expect(nock.isDone()).toBe(true);
   });
 
+  it.each(['sv', 'en'])(
+    'fetches Finnish templates when the %s catalog is empty',
+    async (lang) => {
+      const finnishTemplates = [
+        {
+          id: 'fi-template',
+          heading: 'Finnish template',
+          text: 'Finnish text',
+          target_group: 'employer',
+          language: 'fi',
+        },
+      ];
+
+      nock(API_BASE_TEST_URL)
+        .get(BackendEndpoint.TEMPLATES)
+        .query({ lang, target_group: 'employer' })
+        .reply(200, []);
+      nock(API_BASE_TEST_URL)
+        .get(BackendEndpoint.TEMPLATES)
+        .query({ lang: 'fi', target_group: 'employer' })
+        .reply(200, finnishTemplates);
+
+      const { result } = renderHook(
+        () => useMessageTemplatesQuery('employer', lang),
+        { wrapper }
+      );
+
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      expect(result.current.data).toEqual(finnishTemplates);
+      expect(nock.isDone()).toBe(true);
+    }
+  );
+
+  it('uses localized templates without requesting Finnish templates', async () => {
+    const localizedTemplates = [
+      {
+        id: 'sv-template',
+        heading: 'Swedish template',
+        text: 'Swedish text',
+        target_group: 'employer',
+        language: 'sv',
+      },
+    ];
+
+    nock(API_BASE_TEST_URL)
+      .get(BackendEndpoint.TEMPLATES)
+      .query({ lang: 'sv', target_group: 'employer' })
+      .reply(200, localizedTemplates);
+
+    const { result } = renderHook(
+      () => useMessageTemplatesQuery('employer', 'sv'),
+      { wrapper }
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual(localizedTemplates);
+    expect(nock.isDone()).toBe(true);
+  });
+
+  it('keeps an empty Finnish catalog empty after an empty localized response', async () => {
+    nock(API_BASE_TEST_URL)
+      .get(BackendEndpoint.TEMPLATES)
+      .query({ lang: 'en', target_group: 'employer' })
+      .reply(200, []);
+    nock(API_BASE_TEST_URL)
+      .get(BackendEndpoint.TEMPLATES)
+      .query({ lang: 'fi', target_group: 'employer' })
+      .reply(200, []);
+
+    const { result } = renderHook(
+      () => useMessageTemplatesQuery('employer', 'en'),
+      { wrapper }
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([]);
+    expect(nock.isDone()).toBe(true);
+  });
+
+  it('does not request Finnish templates when the localized request fails', async () => {
+    nock(API_BASE_TEST_URL)
+      .get(BackendEndpoint.TEMPLATES)
+      .query({ lang: 'sv', target_group: 'employer' })
+      .reply(500, 'server error');
+
+    const { result } = renderHook(
+      () => useMessageTemplatesQuery('employer', 'sv'),
+      { wrapper }
+    );
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(mockErrorHandler).toHaveBeenCalled();
+    expect(nock.isDone()).toBe(true);
+  });
+
   it('fetches youth message templates successfully', async () => {
     const mockTemplates = [
       {

@@ -74,6 +74,18 @@ def test_employer_cannot_send_to_other_company_application(employer_setup):
     )
     response = client.post(_send_url(other), {"content": "Hi"}, format="json")
     assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert (
+        client.get(
+            reverse("v1:handlernotes-external-messages", kwargs={"pk": other.pk})
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert (
+        client.post(
+            reverse("v1:handlernotes-mark-read", kwargs={"pk": other.pk})
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
     assert not Note.objects.exists()
 
 
@@ -134,7 +146,7 @@ def test_message_does_not_change_other_statuses(employer_setup):
         EmployerApplicationStatus.APPLICATION_HANDLING,
     ],
 )
-def test_employer_keeps_messaging_access_after_info_provided(
+def test_employer_keeps_messaging_access_in_messaging_statuses(
     employer_setup, app_status
 ):
     client, application, _ = employer_setup
@@ -142,18 +154,16 @@ def test_employer_keeps_messaging_access_after_info_provided(
     application.save()
 
     kwargs = {"pk": application.pk}
-    assert (
-        client.post(
-            _send_url(application), {"content": "More"}, format="json"
-        ).status_code
-        == status.HTTP_201_CREATED
+    send_response = client.post(
+        _send_url(application), {"content": "More"}, format="json"
     )
-    assert (
-        client.get(
-            reverse("v1:handlernotes-external-messages", kwargs=kwargs)
-        ).status_code
-        == status.HTTP_200_OK
+    assert send_response.status_code == status.HTTP_201_CREATED
+
+    messages_response = client.get(
+        reverse("v1:handlernotes-external-messages", kwargs=kwargs)
     )
+    assert messages_response.status_code == status.HTTP_200_OK
+    assert [message["content"] for message in messages_response.data] == ["More"]
     assert (
         client.get(
             reverse("v1:handlernotes-unread-messages-count", kwargs=kwargs)
@@ -163,4 +173,36 @@ def test_employer_keeps_messaging_access_after_info_provided(
     assert (
         client.post(reverse("v1:handlernotes-mark-read", kwargs=kwargs)).status_code
         == status.HTTP_200_OK
+    )
+
+    detail_response = client.get(
+        reverse("v1:employerapplication-detail", kwargs=kwargs)
+    )
+    assert detail_response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_employer_cannot_read_or_send_messages_for_disallowed_status(employer_setup):
+    client, application, _ = employer_setup
+    application.status = EmployerApplicationStatus.PAYMENT_REVIEW
+    application.save()
+    kwargs = {"pk": application.pk}
+
+    assert (
+        client.get(
+            reverse("v1:handlernotes-external-messages", kwargs=kwargs)
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert (
+        client.post(
+            _send_url(application), {"content": "Hi"}, format="json"
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert not Note.objects.exists()
+    assert (
+        client.post(reverse("v1:handlernotes-mark-read", kwargs=kwargs)).status_code
+        == status.HTTP_403_FORBIDDEN
     )
