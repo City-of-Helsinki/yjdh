@@ -10,6 +10,7 @@ import DateInput from 'kesaseteli/employer/components/application/form/DateInput
 import SelectionGroup from 'kesaseteli/employer/components/application/form/SelectionGroup';
 import type { TextInputProps } from 'kesaseteli/employer/components/application/form/TextInput';
 import TextInput from 'kesaseteli/employer/components/application/form/TextInput';
+import {$Instructions} from "kesaseteli/employer/components/application/steps/step1/Step1EmployerAndEmployment.sc";
 import useApplicationApi from 'kesaseteli/employer/hooks/application/useApplicationApi';
 import useIsForeignIban from 'kesaseteli/employer/hooks/application/useIsForeignIban';
 import { getDecimalNumberRegex } from 'kesaseteli/employer/utils/regex.utils';
@@ -154,8 +155,11 @@ const EmploymentForm: React.FC<Props> = ({ index }) => {
         columns={2}
         withoutDivider
         header={t('common:application.step1.employment_section.header')}
-        tooltip={t('common:application.step1.employment_section.tooltip')}
       >
+        <$Instructions>
+          <p>{t('common:application.step1.employment_section.instructionText')}</p>
+        </$Instructions>
+        <p/>
         <TextInput
           id={getId('employee_name')}
           validation={{ required: true, maxLength: 256 }}
