@@ -141,7 +141,7 @@ by Azure blob storage:
 
 - `AZURE_ACCOUNT_NAME` ← `AZURE_BLOB_STORAGE_NAME` in DevOps config map
 - `AZURE_CONTAINER` ← `AZURE_BLOB_STORAGE_CONTAINER` in DevOps config map
-- `AZURE_SAS_TOKEN` ← `AZURE_BLOB_STORAGE_SAS_TOKEN` env variable ← `BLOBSTORAGE-SAS-TOKEN` keyvault secret
+- `AZURE_SAS_TOKEN` ← `AZURE_BLOB_STORAGE_SAS_TOKEN` env variable ← `AZURE-BLOB-STORAGE-SAS-TOKEN` keyvault secret
 
 ## Authentication Methods Overview
 
