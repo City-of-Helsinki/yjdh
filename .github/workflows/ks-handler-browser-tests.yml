@@ -1,0 +1,73 @@
+name: (KS Handler) Browser Tests (Playwright)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - '.github/workflows/ks-handler-browser-tests.yml'
+      - 'frontend/kesaseteli/handler/**'
+      - 'frontend/kesaseteli/shared/**'
+      - 'frontend/shared/**'
+      - 'frontend/package.json'
+      - 'frontend/pnpm-lock.yaml'
+      - 'frontend/pnpm-workspace.yaml'
+      - 'frontend/next.config.js'
+      - 'frontend/tsconfig.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: ./frontend
+
+jobs:
+  playwright:
+    name: Playwright (Chromium)
+    runs-on: ubuntu-latest
+    env:
+      CI: 'true'
+      NEXTJS_DISABLE_SENTRY: 'true'
+      NEXT_PUBLIC_ENABLE_HANDLER_NEW_BETA_UI: 'true'
+      NEXT_PUBLIC_ENABLE_HANDLER_EXTERNAL_MESSAGES: 'false'
+      NEXT_PUBLIC_MOCK_FLAG: 'false'
+      NEXT_PUBLIC_MATOMO_ENABLED: 'false'
+      NEXT_PUBLIC_BACKEND_URL: 'http://localhost:8000'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Build Kesäseteli Handler UI
+        run: pnpm run ks-hdlr:build
+
+      - name: Run Playwright browser tests
+        run: pnpm run ks-hdlr:browser-test:ci
+
+      - name: Upload Playwright report and traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ks-handler-playwright-report
+          path: |
+            frontend/kesaseteli/handler/playwright-report/
+            frontend/kesaseteli/handler/test-results/
+          retention-days: 7
