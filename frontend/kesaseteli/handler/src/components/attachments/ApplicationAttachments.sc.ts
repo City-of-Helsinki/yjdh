@@ -89,7 +89,7 @@ export const $DragDropArea = styled.div<{
   }: {
     $disabled?: boolean;
     theme: DefaultTheme;
-  }) => ($disabled ? theme.colors.black50 : 'inherit')};
+  }) => ($disabled ? theme.colors.black70 : 'inherit')};
 `;
 
 export const $AttachmentTypeGroup = styled(SelectionGroup)`
