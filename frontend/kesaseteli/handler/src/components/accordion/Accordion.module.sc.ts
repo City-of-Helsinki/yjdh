@@ -16,7 +16,7 @@ export const $Accordion = styled.div<AccordionStyleProps>`
   ${(props: AccordionStyleProps) =>
     props.card
       ? `
-    background-color: var(--color-black-60);
+    background-color: var(--color-black-5);
     padding-left: var(--spacing-m);
     padding-right: var(--spacing-m);
     `
