@@ -18,6 +18,9 @@
   - [Testing](#testing)
     - [Unit and Integration Tests](#unit-and-integration-tests)
     - [Browser (End-to-End) Tests](#browser-end-to-end-tests)
+      - [Mocked Suite (Default & CI)](#mocked-suite-default--ci)
+      - [Real-Backend Smoke Suite (Opt-In)](#real-backend-smoke-suite-opt-in)
+      - [External Azure DevOps Pipeline Handoff (`yjdh-kesaseteli-pipelines`)](#external-azure-devops-pipeline-handoff-yjdh-kesaseteli-pipelines)
   - [Development Guidelines & Architecture Decisions](#development-guidelines--architecture-decisions)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
@@ -51,7 +54,7 @@ The application handles two main types of staff roles:
 - **Framework:** [Next.js](https://nextjs.org/) (Page Router)
 - **Styling:** [Styled Components](https://styled-components.com/) & [Helsinki Design System (HDS)](https://hds.hel.fi/)
 - **State & Forms:** [React Hook Form](https://react-hook-form.com/) & [React Query](https://tanstack.com/query/latest)
-- **Testing:** [Jest](https://jestjs.io/) & [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) for Unit/Integration, [Testcafe](https://testcafe.io/) for Browser/E2E testing
+- **Testing:** [Jest](https://jestjs.io/) & [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/) for Unit/Integration, [Playwright](https://playwright.dev/) & [@axe-core/playwright](https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright) for Browser/E2E and WCAG 2.2 AA testing
 - **Authentication:** Active Directory Federation Services (ADFS) (via Django Backend Integration)
 
 ## Getting Started
@@ -113,8 +116,12 @@ Run these scripts from the `frontend/kesaseteli/handler` directory or use `pnpm 
 - `pnpm dev`: Starts the Next.js development server at [http://localhost:3200](http://localhost:3200).
 - `pnpm build`: Builds the production bundle.
 - `pnpm start`: Starts the Next.js production server.
-- `pnpm lint`: Runs ESLint checks on `src` and `browser-tests`.
+- `pnpm lint`: Runs ESLint checks on `src`, `browser-tests`, and `playwright.config.ts`.
 - `pnpm typecheck`: Performs TypeScript static type checking.
+- `pnpm browser-test`: Runs Playwright mocked browser tests (Chromium, auto-starts Next.js on `http://localhost:3201`).
+- `pnpm browser-test:ui`: Opens Playwright interactive UI mode for the mocked suite.
+- `pnpm browser-test:ci`: Runs Playwright mocked browser tests with `list` and `html` reporters.
+- `pnpm browser-test:e2e`: Runs opt-in real-backend smoke tests against `HANDLER_URL`.
 
 ## Testing
 
@@ -132,15 +139,55 @@ pnpm test:coverage
 
 ### Browser (End-to-End) Tests
 
-End-to-end tests are written using Testcafe and run against a running development environment.
+Browser tests are written using **Playwright** (`@playwright/test`) with Chromium and include automated **WCAG 2.2 AA** scanning via `@axe-core/playwright`.
+
+First-time setup (installs the Chromium binary from `frontend/`):
 
 ```bash
-# Run browser tests locally (Chrome)
+pnpm --dir frontend exec playwright install chromium
+```
+
+#### Mocked Suite (Default & CI)
+
+The default suite (`browser-tests/specs/*.spec.ts`) intercepts cross-origin backend requests via `page.route()` and auto-starts a dedicated Next.js server on `http://localhost:3201` with deterministic feature flags (`NEXT_PUBLIC_ENABLE_HANDLER_NEW_BETA_UI=true`, `NEXT_PUBLIC_ENABLE_HANDLER_EXTERNAL_MESSAGES=false`, `NEXT_PUBLIC_MOCK_FLAG=false`, `NEXT_PUBLIC_MATOMO_ENABLED=false`).
+
+```bash
+# Run mocked browser tests (Chromium)
 pnpm browser-test
 
-# Run browser tests in headless mode (CI)
+# Run with Playwright interactive UI
+pnpm browser-test:ui
+
+# Run with CI reporters (list + HTML report in playwright-report/)
 pnpm browser-test:ci
 ```
+
+#### Real-Backend Smoke Suite (Opt-In)
+
+The smoke suite (`browser-tests/e2e/handlerRealBackendSmoke.spec.ts`) runs non-destructive checks against a live local stack (`NEXT_PUBLIC_MOCK_FLAG=True`, `NEXT_PUBLIC_ENABLE_HANDLER_NEW_BETA_UI=true`):
+
+```bash
+# Seed sample applications in the backend first
+python manage.py create_sample_applications --preset all --with-attachments
+
+# Run smoke tests against HANDLER_URL (defaults to http://localhost:3200)
+pnpm browser-test:e2e
+```
+
+#### External Azure DevOps Pipeline Handoff (`yjdh-kesaseteli-pipelines`)
+
+The external review pipeline template (`pipelines/yjdh-kesaseteli-review.yml@yjdh-kesaseteli-pipelines`) invokes `browser-test:ci` and must be updated for Playwright in sync with this change:
+
+- **Browser install:** Run `pnpm exec playwright install --with-deps chromium` from `frontend/` before running tests.
+- **Script:** `pnpm run ks-hdlr:browser-test:ci` (from `frontend/`) or `pnpm run browser-test:ci` (from `frontend/kesaseteli/handler/`). The script starts its own production Next.js server on `http://localhost:3201` when `CI=true` (no externally running server required).
+- **Required build & runtime env vars:**
+  - `NEXTJS_DISABLE_SENTRY=true`
+  - `NEXT_PUBLIC_ENABLE_HANDLER_NEW_BETA_UI=true`
+  - `NEXT_PUBLIC_ENABLE_HANDLER_EXTERNAL_MESSAGES=false`
+  - `NEXT_PUBLIC_MOCK_FLAG=false`
+  - `NEXT_PUBLIC_MATOMO_ENABLED=false`
+  - `NEXT_PUBLIC_BACKEND_URL=http://localhost:8000`
+- **Artifacts to publish on failure/completion:** `frontend/kesaseteli/handler/playwright-report/` and `frontend/kesaseteli/handler/test-results/`.
 
 ## Development Guidelines & Architecture Decisions
 

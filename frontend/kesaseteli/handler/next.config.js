@@ -1,9 +1,18 @@
 const nextConfig = require('../../next.config');
 const { withKesaseteliSecurityHeaders } = require('../shared/src/config/csp');
 const { i18n } = require('./next-i18next.config');
-const { parsed: env } = require('dotenv').config({
+const { parsed: parsedEnv = {} } = require('dotenv').config({
   path: '../../../.env.kesaseteli-handler',
 });
+const env = {
+  ...Object.fromEntries(
+    Object.entries(parsedEnv).map(([key, value]) => [
+      key,
+      process.env[key] ?? value,
+    ])
+  ),
+  ...(process.env.TEST_CAFE ? { TEST_CAFE: process.env.TEST_CAFE } : {}),
+};
 
 const trueEnv = ['true', '1', 'yes'];
 const enableNewBetaUI = trueEnv.includes(
