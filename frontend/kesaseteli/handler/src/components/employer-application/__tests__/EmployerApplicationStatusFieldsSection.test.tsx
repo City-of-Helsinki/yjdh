@@ -8,6 +8,13 @@ import React from 'react';
 import { HANDLED_EMPLOYER_APPLICATION_STATUSES } from '../../../types/application';
 import EmployerApplicationStatusSection from '../EmployerApplicationStatusFieldsSection';
 
+jest.mock('kesaseteli/handler/hooks/backend/useUserQuery', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({
+    data: { id: 'user-id-123', name: 'Current Handler' },
+  })),
+}));
+
 describe('EmployerApplicationStatusFieldsSection', () => {
   const fakeObjectFactory = new FakeObjectFactory();
 

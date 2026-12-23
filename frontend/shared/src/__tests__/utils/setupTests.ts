@@ -16,8 +16,13 @@ if (typeof globalThis.crypto === 'undefined') {
 import '@testing-library/jest-dom';
 
 import { toHaveNoViolations } from 'jest-axe';
+import nock from 'nock';
 import JEST_TIMEOUT from 'shared/__tests__/utils/jest-timeout';
 import { isString } from 'shared/utils/type-guards';
+
+// Prevent unit tests from making real network requests (e.g. hitting a running
+// local Django server when a hook or component is missing a mock).
+nock.disableNetConnect();
 
 jest.setTimeout(JEST_TIMEOUT);
 expect.extend(toHaveNoViolations);
@@ -98,6 +103,7 @@ console.error = createFilter(originalError);
 console.info = createFilter(originalInfo);
 
 beforeAll(() => {
+  nock.disableNetConnect();
   console.warn = createFilter(originalWarn);
   console.error = createFilter(originalError);
   console.info = createFilter(originalInfo);
