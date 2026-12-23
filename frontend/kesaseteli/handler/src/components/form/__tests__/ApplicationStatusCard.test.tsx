@@ -6,6 +6,13 @@ import { convertToUIDateAndTimeFormat } from 'shared/utils/date.utils';
 
 import ApplicationStatusCard from '../ApplicationStatusCard';
 
+jest.mock('kesaseteli/handler/hooks/backend/useUserQuery', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({
+    data: { id: 'user-id-123', name: 'Current Handler' },
+  })),
+}));
+
 describe('ApplicationStatusCard', () => {
   const defaultProps = {
     id: 'test-app-id',
@@ -37,7 +44,9 @@ describe('ApplicationStatusCard', () => {
   it('omits assignment controls when isHandled is true', () => {
     renderComponent(<ApplicationStatusCard {...defaultProps} isHandled />);
 
-    expect(screen.getByRole('group', { name: 'Vastaanotettu' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Vastaanotettu' })
+    ).toBeInTheDocument();
     expect(screen.getByTestId('handlerApplication-status')).toBeInTheDocument();
     expect(
       screen.queryByTestId('handlerApplication-assignee-box')
