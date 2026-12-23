@@ -45,6 +45,10 @@ jest.mock(
     ({ children }: { children: React.ReactNode }) =>
       <div data-testid="base-app">{children}</div>
 );
+jest.mock('kesaseteli/handler/auth/AuthProvider', () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => children,
+}));
 jest.mock('kesaseteli/handler/contexts/UserContext', () => ({
   UserProvider: ({ children }: { children: React.ReactNode }) => children,
   useUser: () => ({

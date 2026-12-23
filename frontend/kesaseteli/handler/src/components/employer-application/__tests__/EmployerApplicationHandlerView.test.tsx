@@ -10,6 +10,13 @@ import HandlerEmployerApplication, {
 } from '../../../types/HandlerEmployerApplication';
 import EmployerApplicationHandlerView from '../EmployerApplicationHandlerView';
 
+jest.mock('kesaseteli/handler/hooks/backend/useUserQuery', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({
+    data: { id: 'user-id-123', name: 'Current Handler' },
+  })),
+}));
+
 const fakeObjectFactory = new FakeObjectFactory();
 
 const mockVoucher1: HandlerSummerVoucher = {
