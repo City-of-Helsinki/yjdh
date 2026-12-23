@@ -1,5 +1,5 @@
 import { ApplicationListType } from 'kesaseteli/handler/types/application';
-import { NoteTargetType } from 'kesaseteli/handler/types/note';
+import { NoteTargetType, NoteType } from 'kesaseteli/handler/types/note';
 import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 import { YouthApplicationStatus } from 'kesaseteli-shared/constants/youth-application-status';
 import { TFunction, Trans, useTranslation } from 'next-i18next';
@@ -304,6 +304,16 @@ const ApplicationTimeline: React.FC<ApplicationTimelineProps> = ({
                 <Timeline.Item.Badge $type={noteType}>
                   {t(`common:handlerNotes.noteType.${noteType}`)}
                 </Timeline.Item.Badge>
+                {item.item_type === TimelineItemType.NOTE &&
+                  item.note_type === NoteType.EXTERNAL_MESSAGE && (
+                    <Timeline.Item.Badge $type={noteType}>
+                      {t(
+                        item.from_employer
+                          ? 'common:handlerNotes.fromEmployer'
+                          : 'common:handlerNotes.fromHandler'
+                      )}
+                    </Timeline.Item.Badge>
+                  )}
                 <Timeline.Item.Author>
                   {item.author_name
                     ? t('common:handlerNotes.authorAt', {
