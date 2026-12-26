@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.25.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-backend-v1.24.0...kesaseteli-backend-v1.25.0) (2026-12-26)
+
+
+### Features
+
+* **ks,handler:** Add employer rejection dialog and error reject ([647fc1e](https://github.com/City-of-Helsinki/yjdh/commit/647fc1eea5650ec10fc55d760780a9ac1efb33ea))
+* **ks:** Add create_sample_applications management command ([7923a40](https://github.com/City-of-Helsinki/yjdh/commit/7923a406497211c0d5cc6de4e6d7b92e4ff14ea9))
+* **ks:** Add django-logger-extra for request ID log correlation ([b69539d](https://github.com/City-of-Helsinki/yjdh/commit/b69539d490a9683793cd6d1dad2135603cf3db6a))
+* **ks:** Add employer rejection reasons and ERROR_IN_PAYMENT reject ([b101d9b](https://github.com/City-of-Helsinki/yjdh/commit/b101d9b0175f4d63c78223afd709638cad24c0fc))
+* **ks:** Add status-specific employer and PDF attachment factories ([0eac5b5](https://github.com/City-of-Helsinki/yjdh/commit/0eac5b5ee19e75a319c5fc3074cb6b31aebffcc6))
+
+
+### Bug Fixes
+
+* **readme:** Update the used Azure SAS token keyvault secret name ([b4da039](https://github.com/City-of-Helsinki/yjdh/commit/b4da0393956d616466b0716815b3b78ca3b39259))
+
 ## [1.24.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-backend-v1.23.0...kesaseteli-backend-v1.24.0) (2026-12-14)
 
 
