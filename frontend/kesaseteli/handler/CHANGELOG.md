@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.10.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-handler-v2.9.1...kesaseteli-handler-v2.10.0) (2026-12-26)
+
+
+### Features
+
+* **ks,handler:** Add employer rejection dialog and error reject ([647fc1e](https://github.com/City-of-Helsinki/yjdh/commit/647fc1eea5650ec10fc55d760780a9ac1efb33ea))
+
+
+### Bug Fixes
+
+* **ks:** Corrected terminology ([05a4242](https://github.com/City-of-Helsinki/yjdh/commit/05a424277d0f8a78e1eef557a159256be02c4640))
+
+
+### Dependencies
+
+* Upgrade next 16.4.1 to 16.5.2 ([38cad18](https://github.com/City-of-Helsinki/yjdh/commit/38cad182f5c38cc61bcbea81f1f0f17b93dc385d))
+
 ## [2.9.1](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-handler-v2.9.0...kesaseteli-handler-v2.9.1) (2026-11-26)
 
 
