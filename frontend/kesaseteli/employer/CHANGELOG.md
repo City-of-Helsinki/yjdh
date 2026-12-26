@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.7.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-employer-v2.6.1...kesaseteli-employer-v2.7.0) (2026-12-26)
+
+
+### Features
+
+* **ks, employer:** Added info text to excel import ([b98dc8f](https://github.com/City-of-Helsinki/yjdh/commit/b98dc8f71298857334ddb8c704c670cc5d8f535f))
+* **ks:** Comments and other issues fixed ([c0e0a8e](https://github.com/City-of-Helsinki/yjdh/commit/c0e0a8e4aaf172f957d16ac5a1696a50cb284ebd))
+* **ks:** Excel export button ([ba9066c](https://github.com/City-of-Helsinki/yjdh/commit/ba9066c24ede9c6d9b9d83eef3c6ca597cc17648))
+
+
+### Bug Fixes
+
+* **ks:** Corrected terminology ([05a4242](https://github.com/City-of-Helsinki/yjdh/commit/05a424277d0f8a78e1eef557a159256be02c4640))
+
+
+### Dependencies
+
+* Upgrade next 16.4.1 to 16.5.2 ([38cad18](https://github.com/City-of-Helsinki/yjdh/commit/38cad182f5c38cc61bcbea81f1f0f17b93dc385d))
+
 ## [2.6.1](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-employer-v2.6.0...kesaseteli-employer-v2.6.1) (2026-11-26)
 
 
