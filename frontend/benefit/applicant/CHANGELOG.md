@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.4](https://github.com/City-of-Helsinki/yjdh/compare/benefit-applicant-v4.5.3...benefit-applicant-v4.5.4) (2026-12-26)
+
+
+### Dependencies
+
+* Upgrade next 16.4.1 to 16.5.2 ([38cad18](https://github.com/City-of-Helsinki/yjdh/commit/38cad182f5c38cc61bcbea81f1f0f17b93dc385d))
+
 ## [4.5.3](https://github.com/City-of-Helsinki/yjdh/compare/benefit-applicant-v4.5.2...benefit-applicant-v4.5.3) (2026-12-02)
 
 
