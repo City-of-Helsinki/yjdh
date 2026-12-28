@@ -663,7 +663,9 @@ def test_additional_attachment_is_removed_when_status_transition_fails(
     assert not Attachment.objects.exists()
     assert list(tmp_path.iterdir()) == []
     application.refresh_from_db()
-    assert application.status == EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+    assert (
+        application.status == EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+    )
 
 
 @pytest.mark.django_db(transaction=True)
@@ -710,9 +712,7 @@ def test_concurrent_additional_attachments_respect_per_type_limit(
         "v1:employersummervoucher-post-additional-attachment",
         kwargs={"pk": summer_voucher.pk},
     )
-    upload_path = os.path.join(
-        request.fspath.dirname, "data", "valid_pdf_file.pdf"
-    )
+    upload_path = os.path.join(request.fspath.dirname, "data", "valid_pdf_file.pdf")
     session_data = dict(api_client.session)
 
     def upload():
@@ -755,7 +755,9 @@ def test_concurrent_additional_attachments_respect_per_type_limit(
     assert not second_validated_before_release
     assert sorted(results) == [status.HTTP_201_CREATED, status.HTTP_400_BAD_REQUEST]
     assert (
-        summer_voucher.attachments.filter(attachment_type=AttachmentType.PAYSLIP).count()
+        summer_voucher.attachments.filter(
+            attachment_type=AttachmentType.PAYSLIP
+        ).count()
         == AttachmentSerializer.MAX_ATTACHMENTS_PER_TYPE
     )
 

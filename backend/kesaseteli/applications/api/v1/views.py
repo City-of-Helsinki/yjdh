@@ -1770,7 +1770,9 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         """
         Upload a single file as attachment.
         """
-        return self._create_attachment(request, enforce_status=True)
+        return self._create_attachment(
+            request, obj=self.get_object(), enforce_status=True
+        )
 
     @extend_schema(
         request=EmployerSummerVoucherAttachmentUploadInputSerializer,
@@ -1793,17 +1795,27 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
 
         Unlike `post_attachment`, this is not limited to editable application
         statuses. The upload is recorded on the application's timeline.
+        For a company member, an application in ADDITIONAL_INFORMATION_REQUESTED
+        status is moved to ADDITIONAL_INFORMATION_PROVIDED.
         """
         saved_file: list[tuple[Storage, str]] = []
+        obj = get_object_or_404(
+            self.filter_queryset(self.get_queryset(restrict_status=False)),
+            **{self.lookup_field: self.kwargs[self.lookup_field]},
+        )
         try:
             with transaction.atomic():
-                return self._create_attachment(
+                response = self._create_attachment(
                     request,
+                    obj=obj,
                     enforce_status=False,
                     on_file_saved=lambda storage, name: saved_file.append(
                         (storage, name)
                     ),
                 )
+                if get_user_company(request) == obj.application.company:
+                    mark_additional_info_provided(obj.application_id)
+                return response
         except Exception:
             if saved_file:
                 storage, name = saved_file[0]
@@ -1819,20 +1831,10 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         self,
         request: Request,
         *,
+        obj: EmployerSummerVoucher,
         enforce_status: bool,
         on_file_saved: Callable[[Storage, str], None] | None = None,
     ) -> Response:
-        if enforce_status:
-            obj = self.get_object()
-        else:
-            # Additional attachments are allowed in any application status, so the
-            # status-based lookup filter and object permission are skipped. The
-            # company membership is still enforced below for non-handlers.
-            obj = get_object_or_404(
-                self.filter_queryset(self.get_queryset(restrict_status=False)),
-                **{self.lookup_field: self.kwargs[self.lookup_field]},
-            )
-
         is_handler = HandlerPermission.has_user_permission(request.user)
 
         if not is_handler:
@@ -1858,14 +1860,8 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         upload_serializer.is_valid(raise_exception=True)
         uploaded = upload_serializer.validated_data
 
-        context = self.get_serializer_context()
-        context["is_handler"] = is_handler
-        context["skip_status_check"] = not enforce_status
-
         if not enforce_status:
-            EmployerSummerVoucher.objects.select_for_update(of=("self",)).get(
-                pk=obj.pk
-            )
+            EmployerSummerVoucher.objects.select_for_update(of=("self",)).get(pk=obj.pk)
 
         serializer = AttachmentSerializer(
             data={
@@ -1874,7 +1870,11 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
                 "content_type": uploaded["attachment_file"].content_type,
                 "attachment_type": uploaded["attachment_type"],
             },
-            context=context,
+            context={
+                **self.get_serializer_context(),
+                "is_handler": is_handler,
+                "skip_status_check": not enforce_status,
+            },
         )
         serializer.is_valid(raise_exception=True)
         attachment = serializer.save()
@@ -1882,10 +1882,6 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
             on_file_saved(
                 attachment.attachment_file.storage, attachment.attachment_file.name
             )
-        # Decide by company membership: HandlerPermission accepts every user
-        # when NEXT_PUBLIC_MOCK_FLAG is on.
-        if not enforce_status and get_user_company(request) == obj.application.company:
-            mark_additional_info_provided(obj.application_id)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def _get_attachment(

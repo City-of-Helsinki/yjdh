@@ -184,7 +184,12 @@ class NoteViewSet(viewsets.ModelViewSet):
     )
     @transaction.atomic
     def send_message(self, request, pk=None):
-        """Employer sends a message to the handler."""
+        """
+        Employer sends a message to the handler.
+
+        An application in ADDITIONAL_INFORMATION_REQUESTED status is moved to
+        ADDITIONAL_INFORMATION_PROVIDED.
+        """
         if request.user.is_active and (
             request.user.is_staff or request.user.is_superuser
         ):

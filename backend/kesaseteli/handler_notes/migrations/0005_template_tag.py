@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('handler_notes', '0004_note_from_employer'),
+        ("handler_notes", "0004_note_from_employer"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='template',
-            name='tag',
-            field=models.CharField(default='tag', max_length=255, verbose_name='tag'),
+            model_name="template",
+            name="tag",
+            field=models.CharField(default="tag", max_length=255, verbose_name="tag"),
         ),
     ]

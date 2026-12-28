@@ -5,7 +5,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from applications.enums import APPLICATION_LANGUAGE_CHOICES
-from handler_notes.enums import NoteType, MessageTargetGroup
+from handler_notes.enums import MessageTargetGroup, NoteType
 from handler_notes.managers import NoteQuerySet
 from shared.models.abstract_models import TimeStampedModel, UUIDModel
 
