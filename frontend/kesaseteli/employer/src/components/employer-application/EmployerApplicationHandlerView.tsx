@@ -1,5 +1,6 @@
 import { Notification, Tab, TabList, TabPanel } from 'hds-react';
 import useMediaQuery from 'kesaseteli/employer/hooks/useMediaQuery';
+import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 import { useTranslation } from 'next-i18next';
 import React, { useState } from 'react';
 import { useTheme } from 'styled-components';
@@ -86,19 +87,23 @@ const EmployerApplicationPanel: React.FC<EmployerApplicationPanelProps> = ({
       </$InvoicerSection>
       <$MessagesSection>
         <h2>{t('common:handlerApplication.messages')}</h2>
-        {voucher.id && (
-          <EmployerAttachmentForm
-            voucherId={voucher.id}
-            applicationId={application.id}
-            attachments={voucher.attachments ?? []}
-          />
+        {application.status !== EmployerApplicationStatus.DRAFT && (
+          <>
+            {voucher.id && (
+              <EmployerAttachmentForm
+                voucherId={voucher.id}
+                applicationId={application.id}
+                attachments={voucher.attachments ?? []}
+              />
+            )}
+            <EmployerMessageForm
+              draft={messageDraft}
+              onDraftChange={onMessageDraftChange}
+              isPending={isMessagePending}
+              onSubmit={onSubmitMessage}
+            />
+          </>
         )}
-        <EmployerMessageForm
-          draft={messageDraft}
-          onDraftChange={onMessageDraftChange}
-          isPending={isMessagePending}
-          onSubmit={onSubmitMessage}
-        />
         <EmployerApplicationMessageList messages={messages} />
       </$MessagesSection>
     </$PanelGrid>

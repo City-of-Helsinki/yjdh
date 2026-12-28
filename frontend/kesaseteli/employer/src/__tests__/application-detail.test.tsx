@@ -15,6 +15,7 @@ import {
 } from 'kesaseteli/employer/types/note';
 import renderComponent from 'kesaseteli-shared/__tests__/utils/components/render-component';
 import FakeObjectFactory from 'kesaseteli-shared/__tests__/utils/FakeObjectFactory';
+import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 import React from 'react';
 
 type MockQueryResult<TData, TError = Error> = Partial<
@@ -86,6 +87,7 @@ const fakeObjectFactory = new FakeObjectFactory();
 const application =
   fakeObjectFactory.fakeHandlerEmployerApplication<HandlerEmployerApplication>({
     id: 'app-1',
+    status: EmployerApplicationStatus.SUBMITTED,
     summer_vouchers: [fakeObjectFactory.fakeHandlerSummerVoucher()],
   });
 
@@ -197,6 +199,40 @@ describe('EmployerApplicationDetail', () => {
     expect(refetchMessages).toHaveBeenCalled();
   });
 
+  it('renders live messages when query data updates after access verification', async () => {
+    const initialMessage = createHandlerNote();
+    const sentMessage = createHandlerNote({
+      id: 'message-2',
+      content: 'Newly sent reply',
+      author_name: 'Employer',
+      from_employer: true,
+    });
+    let currentMessages = [initialMessage];
+    refetchMessages.mockResolvedValue({
+      data: currentMessages,
+      isSuccess: true,
+    });
+    mockUseExternalMessagesQuery.mockImplementation(() => ({
+      data: currentMessages,
+      isSuccess: true,
+      isError: false,
+      refetch: refetchMessages,
+    }));
+    mockUseApplicationQuery.mockReturnValue({
+      error: createAxiosError(404),
+      isError: true,
+      isLoading: false,
+      isSuccess: false,
+    });
+
+    renderComponent(<RerenderableEmployerApplicationDetail />);
+    expect(await screen.findByText('Message from handler')).toBeInTheDocument();
+
+    currentMessages = [sentMessage, initialMessage];
+    act(() => setDetailUnavailableForTest(true));
+    expect(screen.getByText('Newly sent reply')).toBeInTheDocument();
+  });
+
   it('does not show communication controls when messaging access is denied', async () => {
     refetchMessages.mockResolvedValue({ isSuccess: false });
     mockUseExternalMessagesQuery.mockReturnValue({
@@ -206,8 +242,8 @@ describe('EmployerApplicationDetail', () => {
           content: 'Cached private message',
         }),
       ],
-      isSuccess: false,
-      isError: true,
+      isSuccess: true,
+      isError: false,
       refetch: refetchMessages,
     });
     mockUseApplicationQuery.mockReturnValue({
