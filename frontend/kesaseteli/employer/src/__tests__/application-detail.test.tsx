@@ -1,31 +1,71 @@
+import { UseQueryResult } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import useApplicationQuery from 'kesaseteli/employer/hooks/backend/useApplicationQuery';
-import useExternalMessagesQuery from 'kesaseteli/employer/hooks/backend/useExternalMessagesQuery';
-import useMarkMessagesReadMutation from 'kesaseteli/employer/hooks/backend/useMarkMessagesReadMutation';
-import useUnreadMessagesCountQuery from 'kesaseteli/employer/hooks/backend/useUnreadMessagesCountQuery';
+import { AxiosError, AxiosHeaders, InternalAxiosRequestConfig } from 'axios';
+import type useApplicationQuery from 'kesaseteli/employer/hooks/backend/useApplicationQuery';
+import type useExternalMessagesQuery from 'kesaseteli/employer/hooks/backend/useExternalMessagesQuery';
+import type useMarkMessagesReadMutation from 'kesaseteli/employer/hooks/backend/useMarkMessagesReadMutation';
+import type useUnreadMessagesCountQuery from 'kesaseteli/employer/hooks/backend/useUnreadMessagesCountQuery';
 import { EmployerApplicationDetail } from 'kesaseteli/employer/pages/applications/[id]';
 import type HandlerEmployerApplication from 'kesaseteli/employer/types/HandlerEmployerApplication';
+import {
+  HandlerNote,
+  NoteTargetType,
+  NoteType,
+} from 'kesaseteli/employer/types/note';
 import renderComponent from 'kesaseteli-shared/__tests__/utils/components/render-component';
 import FakeObjectFactory from 'kesaseteli-shared/__tests__/utils/FakeObjectFactory';
 import React from 'react';
 
+type MockQueryResult<TData, TError = Error> = Partial<
+  Omit<UseQueryResult<TData, TError>, 'refetch'>
+> & {
+  refetch?: () => Promise<MockQueryResult<TData, TError>>;
+};
+
+const mockUseApplicationQuery = jest.fn<
+  Partial<UseQueryResult<HandlerEmployerApplication>>,
+  Parameters<typeof useApplicationQuery>
+>();
+const mockUseExternalMessagesQuery = jest.fn<
+  MockQueryResult<HandlerNote[]>,
+  Parameters<typeof useExternalMessagesQuery>
+>();
+const mockUseMarkMessagesReadMutation = jest.fn<
+  Partial<ReturnType<typeof useMarkMessagesReadMutation>>,
+  Parameters<typeof useMarkMessagesReadMutation>
+>();
+const mockUseUnreadMessagesCountQuery = jest.fn<
+  Partial<ReturnType<typeof useUnreadMessagesCountQuery>>,
+  Parameters<typeof useUnreadMessagesCountQuery>
+>();
+
 jest.mock('kesaseteli/employer/hooks/backend/useApplicationQuery', () => ({
   __esModule: true,
-  default: jest.fn(),
+  default: (...args: Parameters<typeof useApplicationQuery>) =>
+    mockUseApplicationQuery(...args),
 }));
 jest.mock('kesaseteli/employer/hooks/backend/useExternalMessagesQuery', () => ({
   __esModule: true,
-  default: jest.fn(),
+  default: (...args: Parameters<typeof useExternalMessagesQuery>) =>
+    mockUseExternalMessagesQuery(...args),
 }));
-jest.mock('kesaseteli/employer/hooks/backend/useMarkMessagesReadMutation', () => ({
-  __esModule: true,
-  default: jest.fn(),
-}));
-jest.mock('kesaseteli/employer/hooks/backend/useUnreadMessagesCountQuery', () => ({
-  __esModule: true,
-  default: jest.fn(),
-}));
+jest.mock(
+  'kesaseteli/employer/hooks/backend/useMarkMessagesReadMutation',
+  () => ({
+    __esModule: true,
+    default: (...args: Parameters<typeof useMarkMessagesReadMutation>) =>
+      mockUseMarkMessagesReadMutation(...args),
+  })
+);
+jest.mock(
+  'kesaseteli/employer/hooks/backend/useUnreadMessagesCountQuery',
+  () => ({
+    __esModule: true,
+    default: (...args: Parameters<typeof useUnreadMessagesCountQuery>) =>
+      mockUseUnreadMessagesCountQuery(...args),
+  })
+);
 const mockSendMessage = jest.fn();
 jest.mock('kesaseteli/employer/hooks/backend/useSendMessageMutation', () => ({
   __esModule: true,
@@ -40,18 +80,50 @@ jest.mock('kesaseteli/employer/hooks/useMediaQuery', () => ({
   default: () => false,
 }));
 
-const mockUseApplicationQuery = jest.mocked(useApplicationQuery);
-const mockUseExternalMessagesQuery = jest.mocked(useExternalMessagesQuery);
-const mockUseMarkMessagesReadMutation = jest.mocked(
-  useMarkMessagesReadMutation
-);
-const mockUseUnreadMessagesCountQuery = jest.mocked(useUnreadMessagesCountQuery);
-const markMessagesRead = jest.fn();
-const refetchMessages = jest.fn();
+const markMessagesRead = jest.fn<void, [void]>();
+const refetchMessages = jest.fn<Promise<MockQueryResult<HandlerNote[]>>, []>();
 const fakeObjectFactory = new FakeObjectFactory();
-const application = fakeObjectFactory.fakeHandlerEmployerApplication({
-  id: 'app-1',
-  summer_vouchers: [fakeObjectFactory.fakeHandlerSummerVoucher()],
+const application =
+  fakeObjectFactory.fakeHandlerEmployerApplication<HandlerEmployerApplication>({
+    id: 'app-1',
+    summer_vouchers: [fakeObjectFactory.fakeHandlerSummerVoucher()],
+  });
+
+const createAxiosError = (status: number): AxiosError => {
+  const config: InternalAxiosRequestConfig = {
+    headers: new AxiosHeaders(),
+  };
+
+  return new AxiosError(
+    `Request failed with status code ${status}`,
+    undefined,
+    config,
+    undefined,
+    {
+      data: {},
+      status,
+      statusText: String(status),
+      headers: {},
+      config,
+    }
+  );
+};
+
+const createHandlerNote = (
+  overrides: Partial<HandlerNote> = {}
+): HandlerNote => ({
+  id: 'message-1',
+  content: 'Message from handler',
+  author_username: 'handler',
+  author_name: 'Handler',
+  note_type: NoteType.EXTERNAL_MESSAGE,
+  is_important: false,
+  created_at: '2024-06-02T12:00:00Z',
+  modified_at: '2024-06-02T12:00:00Z',
+  target_type: NoteTargetType.EMPLOYER_APPLICATION,
+  target_id: 'app-1',
+  from_employer: false,
+  ...overrides,
 });
 
 let detailIsUnavailable = false;
@@ -75,23 +147,17 @@ describe('EmployerApplicationDetail', () => {
       isSuccess: true,
       isError: false,
       refetch: refetchMessages,
-    } as never);
+    });
     mockUseMarkMessagesReadMutation.mockReturnValue({
       mutate: markMessagesRead,
-    } as never);
+    });
     mockUseUnreadMessagesCountQuery.mockReturnValue({
       data: { count: 1 },
-    } as never);
+    });
   });
 
   it('uses the communication path for 404 detail while hiding stale detail data', async () => {
-    const handlerMessage = {
-      id: 'message-1',
-      content: 'Message from handler',
-      author_name: 'Handler',
-      created_at: '2024-06-02T12:00:00Z',
-      from_employer: false,
-    };
+    const handlerMessage = createHandlerNote();
     refetchMessages.mockResolvedValue({
       data: [handlerMessage],
       isSuccess: true,
@@ -101,26 +167,32 @@ describe('EmployerApplicationDetail', () => {
       isSuccess: true,
       isError: false,
       refetch: refetchMessages,
-    } as never);
+    });
+    const staleApplication =
+      fakeObjectFactory.fakeHandlerEmployerApplication<HandlerEmployerApplication>(
+        {
+          company: {
+            ...fakeObjectFactory.fakeCompany,
+            name: 'Private company details',
+          },
+          summer_vouchers: [],
+        }
+      );
     mockUseApplicationQuery.mockReturnValue({
-      data: {
-        company: { name: 'Private company details' },
-        summer_vouchers: [],
-      } as unknown as HandlerEmployerApplication,
-      error: {
-        isAxiosError: true,
-        response: { status: 404 },
-      } as never,
+      data: staleApplication,
+      error: createAxiosError(404),
       isError: true,
       isLoading: false,
       isSuccess: false,
-    } as never);
+    });
 
     renderComponent(<EmployerApplicationDetail />);
 
     expect(await screen.findByText('Message from handler')).toBeInTheDocument();
     expect(screen.getByRole('textbox')).toBeInTheDocument();
-    expect(screen.queryByText('Private company details')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Private company details')
+    ).not.toBeInTheDocument();
     await waitFor(() => expect(markMessagesRead).toHaveBeenCalled());
     expect(refetchMessages).toHaveBeenCalled();
   });
@@ -128,36 +200,49 @@ describe('EmployerApplicationDetail', () => {
   it('does not show communication controls when messaging access is denied', async () => {
     refetchMessages.mockResolvedValue({ isSuccess: false });
     mockUseExternalMessagesQuery.mockReturnValue({
-      data: [{ id: 'cached', content: 'Cached private message' }],
+      data: [
+        createHandlerNote({
+          id: 'cached',
+          content: 'Cached private message',
+        }),
+      ],
       isSuccess: false,
       isError: true,
       refetch: refetchMessages,
-    } as never);
+    });
     mockUseApplicationQuery.mockReturnValue({
-      error: { isAxiosError: true, response: { status: 404 } } as never,
+      error: createAxiosError(404),
       isError: true,
       isLoading: false,
       isSuccess: false,
-    } as never);
+    });
 
     renderComponent(<EmployerApplicationDetail />);
 
-    expect(await screen.findByText('Hakemusta ei löytynyt')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Hakemusta ei löytynyt')
+    ).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByText('Cached private message')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Cached private message')
+    ).not.toBeInTheDocument();
     expect(markMessagesRead).not.toHaveBeenCalled();
   });
 
   it('keeps the normal detail view for successful detail queries', () => {
+    const emptyVoucherApplication =
+      fakeObjectFactory.fakeHandlerEmployerApplication<HandlerEmployerApplication>(
+        {
+          id: 'app-1',
+          summer_vouchers: [],
+        }
+      );
     mockUseApplicationQuery.mockReturnValue({
-      data: {
-        id: 'app-1',
-        summer_vouchers: [],
-      } as unknown as HandlerEmployerApplication,
+      data: emptyVoucherApplication,
       isError: false,
       isLoading: false,
       isSuccess: true,
-    } as never);
+    });
 
     renderComponent(<EmployerApplicationDetail />);
 
@@ -167,11 +252,11 @@ describe('EmployerApplicationDetail', () => {
 
   it('does not use messaging fallback for non-404 detail errors', () => {
     mockUseApplicationQuery.mockReturnValue({
-      error: { isAxiosError: true, response: { status: 500 } } as never,
+      error: createAxiosError(500),
       isError: true,
       isLoading: false,
       isSuccess: false,
-    } as never);
+    });
 
     renderComponent(<EmployerApplicationDetail />);
 
@@ -186,18 +271,18 @@ describe('EmployerApplicationDetail', () => {
     const callbacks: { onSuccess: () => void; onError: () => void }[] = [];
     mockUseApplicationQuery.mockImplementation(() =>
       detailIsUnavailable
-        ? ({
-            error: { isAxiosError: true, response: { status: 404 } },
+        ? {
+            error: createAxiosError(404),
             isError: true,
             isLoading: false,
             isSuccess: false,
-          } as never)
-        : ({
+          }
+        : {
             data: application,
             isError: false,
             isLoading: false,
             isSuccess: true,
-          } as never)
+          }
     );
     refetchMessages.mockResolvedValue({ data: [], isSuccess: true });
     mockSendMessage.mockImplementation((_payload, options) => {
