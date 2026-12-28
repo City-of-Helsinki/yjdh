@@ -51,6 +51,7 @@ describe('useMessageTemplatesQuery', () => {
     const mockTemplates = [
       {
         id: '1',
+        tag: 'employer_tag_1',
         heading: 'Employer Template 1',
         text: 'Employer text 1',
         target_group: MessageTargetGroup.EMPLOYER,
@@ -77,6 +78,7 @@ describe('useMessageTemplatesQuery', () => {
     const mockTemplates = [
       {
         id: '1',
+        tag: 'employer_tag_fi',
         heading: 'Employer Template FI',
         text: 'Employer text FI',
         target_group: MessageTargetGroup.EMPLOYER,
@@ -109,6 +111,7 @@ describe('useMessageTemplatesQuery', () => {
       const finnishTemplates = [
         {
           id: 'fi-template',
+          tag: 'finnish_tag',
           heading: 'Finnish template',
           text: 'Finnish text',
           target_group: MessageTargetGroup.EMPLOYER,
@@ -143,6 +146,7 @@ describe('useMessageTemplatesQuery', () => {
     const localizedTemplates = [
       {
         id: 'sv-template',
+        tag: 'swedish_tag',
         heading: 'Swedish template',
         text: 'Swedish text',
         target_group: MessageTargetGroup.EMPLOYER,
@@ -208,6 +212,7 @@ describe('useMessageTemplatesQuery', () => {
     const mockTemplates = [
       {
         id: '2',
+        tag: 'youth_tag_1',
         heading: 'Youth Template 1',
         text: 'Youth text 1',
         target_group: MessageTargetGroup.YOUTH,
