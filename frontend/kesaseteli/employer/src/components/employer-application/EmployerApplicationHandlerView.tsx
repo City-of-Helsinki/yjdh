@@ -14,6 +14,7 @@ import {
   $CompanySection,
   $ContactSection,
   $InvoicerSection,
+  $MessagesSection,
   $PanelGrid,
   $PaymentSection,
   $StatusSection,
@@ -32,23 +33,21 @@ import EmployerPaymentFieldsSection from './EmployerPaymentFieldsSection';
 import EmployerVoucherFieldsSection from './EmployerVoucherFieldsSection';
 import YouthInfoFieldsSection from './YouthInfoFieldsSection';
 
-type ApplicationProps = {
+type EmployerApplicationHandlerViewProps = {
   application: HandlerEmployerApplication;
-};
-
-type Props = ApplicationProps & {
   composer: EmployerMessageComposer;
 };
 
-const EmployerApplicationPanel: React.FC<
-  ApplicationProps & {
-    voucher: HandlerSummerVoucher;
-    messageDraft: string;
-    onMessageDraftChange: (value: string) => void;
-    isMessagePending: boolean;
-    onSubmitMessage: (content: string) => void;
-  }
-> = ({
+type EmployerApplicationPanelProps = {
+  application: HandlerEmployerApplication;
+  voucher: HandlerSummerVoucher;
+  messageDraft: string;
+  onMessageDraftChange: (value: string) => void;
+  isMessagePending: boolean;
+  onSubmitMessage: (content: string) => void;
+};
+
+const EmployerApplicationPanel: React.FC<EmployerApplicationPanelProps> = ({
   application,
   voucher,
   messageDraft,
@@ -85,7 +84,7 @@ const EmployerApplicationPanel: React.FC<
       <$InvoicerSection>
         <EmployerInvoicerFieldsSection application={application} />
       </$InvoicerSection>
-      <div style={{ gridArea: 'messages', marginTop: '-4rem' }}>
+      <$MessagesSection>
         <h2>{t('common:handlerApplication.messages')}</h2>
         {voucher.id && (
           <EmployerAttachmentForm
@@ -101,7 +100,7 @@ const EmployerApplicationPanel: React.FC<
           onSubmit={onSubmitMessage}
         />
         <EmployerApplicationMessageList messages={messages} />
-      </div>
+      </$MessagesSection>
     </$PanelGrid>
   );
 };
@@ -112,10 +111,9 @@ const EmployerApplicationPanel: React.FC<
  * Supports both modern 1-to-1 application-voucher layouts and historical/legacy
  * multi-voucher layouts (via a tabbed interface).
  */
-const EmployerApplicationHandlerView: React.FC<Props> = ({
-  application,
-  composer,
-}) => {
+const EmployerApplicationHandlerView: React.FC<
+  EmployerApplicationHandlerViewProps
+> = ({ application, composer }) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const isMobile = useMediaQuery(`(max-width: ${theme.breakpoints.m})`);

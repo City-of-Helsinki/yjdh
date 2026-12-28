@@ -91,6 +91,11 @@ export const $AttachmentsSection = styled.div`
   // background-color: var(--color-silver-light);
 `;
 
+export const $MessagesSection = styled.div`
+  grid-area: messages;
+  margin-top: -4rem;
+`;
+
 export const $StickyTabs = styled(Tabs)`
   div[class*='Tabs-module_tablistBar'] {
     position: sticky;

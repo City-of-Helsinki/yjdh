@@ -25,7 +25,7 @@ import {
 
 const TITLE_KEY = 'common:employerAttachments.title';
 
-type Props = {
+type EmployerAttachmentFormProps = {
   voucherId: string;
   applicationId: string;
   attachments: HandlerAttachment[];
@@ -67,7 +67,7 @@ const EmployerAttachmentList: React.FC<AttachmentListProps> = ({
   );
 };
 
-const EmployerAttachmentForm: React.FC<Props> = ({
+const EmployerAttachmentForm: React.FC<EmployerAttachmentFormProps> = ({
   voucherId,
   applicationId,
   attachments,

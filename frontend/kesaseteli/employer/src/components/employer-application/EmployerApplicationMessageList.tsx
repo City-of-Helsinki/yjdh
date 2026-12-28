@@ -17,15 +17,16 @@ const EmployerApplicationMessageList: React.FC<Props> = ({ messages }) =>
       <p className="message-author">{message.author_name}</p>
       <div className="message-content">
         {message.content.split('\n').map((line, index) => (
-          <React.Fragment
+          <p
             key={[
               ...line.replace(/\s+/g, '-'),
               ['-'],
               ...index.toString(),
             ].join('')}
+            className="message-line"
           >
-            <p className="message-line">{line}</p>
-          </React.Fragment>
+            {line}
+          </p>
         ))}
       </div>
     </$Message>
