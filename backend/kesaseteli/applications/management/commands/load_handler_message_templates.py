@@ -15,7 +15,7 @@ class Command(BaseCommand):
             data = json.load(file)
 
         for template in data:
-            obj, created = Template.objects.update_or_create(
+            Template.objects.update_or_create(
                 heading=template["heading"],
                 language=template["language"],
                 target_group=template["target_group"],
