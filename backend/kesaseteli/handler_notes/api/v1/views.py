@@ -5,7 +5,13 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from drf_spectacular.utils import extend_schema, OpenApiResponse
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import (
+    extend_schema,
+    extend_schema_view,
+    OpenApiParameter,
+    OpenApiResponse,
+)
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -24,7 +30,7 @@ from handler_notes.api.v1.serializers import (
     NoteSerializer,
     TemplateSerializer,
 )
-from handler_notes.enums import NoteType
+from handler_notes.enums import MessageTargetGroup, NoteType
 from handler_notes.models import Note, Template
 from handler_notes.services import (
     _get_employer_application_content_type,
@@ -256,7 +262,36 @@ class NoteViewSet(viewsets.ModelViewSet):
         return Response(self.get_serializer(note).data, status=status.HTTP_201_CREATED)
 
 
-class TemplateViewSet(viewsets.ModelViewSet):
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="target_group",
+                type=OpenApiTypes.STR,
+                enum=[choice.value for choice in MessageTargetGroup],
+                description=(
+                    "Filter templates by target group (case-insensitive: "
+                    "'employer' or 'youth')."
+                ),
+            ),
+            OpenApiParameter(
+                name="lang",
+                type=OpenApiTypes.STR,
+                description=(
+                    "Filter templates by ISO 639-1 language code "
+                    "(case-insensitive, e.g. 'fi', 'sv', 'en')."
+                ),
+            ),
+        ]
+    ),
+)
+class TemplateViewSet(viewsets.ReadOnlyModelViewSet):
+    """Read-only REST endpoint for handler message templates.
+
+    Templates are managed exclusively in Django Admin (and seeded via
+    `load_handler_message_templates`); handlers only read them from this API.
+    """
+
     queryset = Template.objects.all()
     serializer_class = TemplateSerializer
     permission_classes = [
@@ -273,6 +308,6 @@ class TemplateViewSet(viewsets.ModelViewSet):
             if template_type:
                 qs = qs.filter(target_group=template_type.lower())
             if template_lang:
-                qs = qs.filter(language=template_lang)
+                qs = qs.filter(language=template_lang.lower())
 
         return qs
