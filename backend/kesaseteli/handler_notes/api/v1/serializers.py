@@ -162,7 +162,7 @@ class NoteSerializer(serializers.ModelSerializer):
         return representation
 
 
-class EmployerMessageSerializer(serializers.Serializer):
+class EmployerMessageInputSerializer(serializers.Serializer):
     """Validates a message sent by an employer to a handler."""
 
     content = serializers.CharField(max_length=4096)
@@ -176,4 +176,13 @@ class EmployerMessageSerializer(serializers.Serializer):
 class TemplateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Template
-        fields = "__all__"
+        fields = [
+            "id",
+            "language",
+            "target_group",
+            "heading",
+            "text",
+            "created_at",
+            "modified_at",
+        ]
+        read_only_fields = ["id", "created_at", "modified_at"]

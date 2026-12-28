@@ -3,7 +3,7 @@ from django.contrib.contenttypes.models import ContentType
 from factory.django import DjangoModelFactory
 
 from common.tests.factories import YouthApplicationFactory
-from handler_notes.enums import NoteType, TargetGroup
+from handler_notes.enums import NoteType, MessageTargetGroup
 from handler_notes.models import Note, Template
 from shared.common.tests.factories import UserFactory
 
@@ -35,6 +35,6 @@ class TemplateFactory(DjangoModelFactory):
         model = Template
 
     language = "fi"
-    target_group = TargetGroup.EMPLOYER
+    target_group = MessageTargetGroup.EMPLOYER
     heading = factory.Faker("sentence")
     text = factory.Faker("text")

@@ -18,7 +18,7 @@ from applications.models import EmployerApplication
 from applications.services import mark_additional_info_provided
 from common.permissions import HandlerPermission
 from handler_notes.api.v1.serializers import (
-    EmployerMessageSerializer,
+    EmployerMessageInputSerializer,
     NoteSerializer,
     TemplateSerializer,
 )
@@ -38,7 +38,7 @@ LOGGER = logging.getLogger(__name__)
 class NoteModificationPermission(permissions.BasePermission):
     """
     Permission class to only allow the author of a note to edit or delete it.
-    Messages written by an employer can never be edited or deleted by handlers.
+    Messages written by an employer can not be edited or deleted.
     """
 
     def has_object_permission(self, request, view, obj):
@@ -191,7 +191,7 @@ class NoteViewSet(viewsets.ModelViewSet):
             # Handlers write messages through the regular note endpoints.
             raise PermissionDenied(_("Handlers cannot send messages as an employer."))
 
-        serializer = EmployerMessageSerializer(data=request.data)
+        serializer = EmployerMessageInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         note = Note.objects.create(

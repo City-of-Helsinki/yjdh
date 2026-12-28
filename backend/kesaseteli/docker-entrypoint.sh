@@ -58,6 +58,12 @@ if [[ "$ENSURE_EMAIL_TEMPLATES" = "1" ]]; then
     ./manage.py ensure_email_templates || true
 fi
 
+# Load handler message templates
+if [[ "$LOAD_HANDLER_MESSAGE_TEMPLATES" = "1" ]]; then
+  echo "Loading handler message templates..."
+  ./manage.py load_handler_message_templates || true
+fi
+
 # Start server
 if [[ "$#" -gt 0 ]]; then
     "$@"

@@ -3,15 +3,15 @@ from django.test import override_settings
 from django.urls import reverse
 from rest_framework import status
 
-from handler_notes.enums import TargetGroup
+from handler_notes.enums import MessageTargetGroup
 from handler_notes.tests.factories import TemplateFactory
 
 
 @pytest.mark.django_db
 def test_get_templates_all(staff_client):
     """Test getting templates without type filter returns all templates."""
-    TemplateFactory(target_group=TargetGroup.EMPLOYER, heading="Employer 1")
-    TemplateFactory(target_group=TargetGroup.YOUTH, heading="Youth 1")
+    TemplateFactory(target_group=MessageTargetGroup.EMPLOYER, heading="Employer 1")
+    TemplateFactory(target_group=MessageTargetGroup.YOUTH, heading="Youth 1")
 
     url = reverse("v1:templates-list")
     response = staff_client.get(url)
@@ -23,9 +23,9 @@ def test_get_templates_all(staff_client):
 @pytest.mark.django_db
 def test_get_templates_filtered_by_type_youth(staff_client):
     """Test getting templates with type=youth returns only youth templates."""
-    TemplateFactory(target_group=TargetGroup.EMPLOYER, heading="Employer Template")
+    TemplateFactory(target_group=MessageTargetGroup.EMPLOYER, heading="Employer Template")
     youth_template = TemplateFactory(
-        target_group=TargetGroup.YOUTH, heading="Youth Template"
+        target_group=MessageTargetGroup.YOUTH, heading="Youth Template"
     )
 
     url = reverse("v1:templates-list")
@@ -35,16 +35,16 @@ def test_get_templates_filtered_by_type_youth(staff_client):
     assert len(response.data) == 1
     assert response.data[0]["id"] == str(youth_template.id)
     assert response.data[0]["heading"] == "Youth Template"
-    assert response.data[0]["target_group"] == TargetGroup.YOUTH.value
+    assert response.data[0]["target_group"] == MessageTargetGroup.YOUTH.value
 
 
 @pytest.mark.django_db
 def test_get_templates_filtered_by_type_employer(staff_client):
     """Test getting templates with type=employer returns only employer templates."""
     emp_template = TemplateFactory(
-        target_group=TargetGroup.EMPLOYER, heading="Employer Template"
+        target_group=MessageTargetGroup.EMPLOYER, heading="Employer Template"
     )
-    TemplateFactory(target_group=TargetGroup.YOUTH, heading="Youth Template")
+    TemplateFactory(target_group=MessageTargetGroup.YOUTH, heading="Youth Template")
 
     url = reverse("v1:templates-list")
     response = staff_client.get(f"{url}?target_group=employer")
@@ -53,14 +53,14 @@ def test_get_templates_filtered_by_type_employer(staff_client):
     assert len(response.data) == 1
     assert response.data[0]["id"] == str(emp_template.id)
     assert response.data[0]["heading"] == "Employer Template"
-    assert response.data[0]["target_group"] == TargetGroup.EMPLOYER.value
+    assert response.data[0]["target_group"] == MessageTargetGroup.EMPLOYER.value
 
 
 @pytest.mark.django_db
 def test_get_templates_case_insensitive(staff_client):
     """Test type filter works regardless of case (e.g., Youth, EMPLOYER)."""
-    TemplateFactory(target_group=TargetGroup.EMPLOYER, heading="Employer 1")
-    youth_template = TemplateFactory(target_group=TargetGroup.YOUTH, heading="Youth 1")
+    TemplateFactory(target_group=MessageTargetGroup.EMPLOYER, heading="Employer 1")
+    youth_template = TemplateFactory(target_group=MessageTargetGroup.YOUTH, heading="Youth 1")
 
     url = reverse("v1:templates-list")
     response = staff_client.get(f"{url}?target_group=Youth")
@@ -73,8 +73,8 @@ def test_get_templates_case_insensitive(staff_client):
 @pytest.mark.django_db
 def test_get_templates_unknown_type(staff_client):
     """Test filtering with unknown type returns an empty list."""
-    TemplateFactory(target_group=TargetGroup.EMPLOYER)
-    TemplateFactory(target_group=TargetGroup.YOUTH)
+    TemplateFactory(target_group=MessageTargetGroup.EMPLOYER)
+    TemplateFactory(target_group=MessageTargetGroup.YOUTH)
 
     url = reverse("v1:templates-list")
     response = staff_client.get(f"{url}?target_group=nonexistent")
