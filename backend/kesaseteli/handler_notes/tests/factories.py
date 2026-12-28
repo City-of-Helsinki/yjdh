@@ -3,7 +3,7 @@ from django.contrib.contenttypes.models import ContentType
 from factory.django import DjangoModelFactory
 
 from common.tests.factories import YouthApplicationFactory
-from handler_notes.enums import NoteType, MessageTargetGroup
+from handler_notes.enums import MessageTargetGroup, NoteType
 from handler_notes.models import Note, Template
 from shared.common.tests.factories import UserFactory
 
