@@ -5,12 +5,14 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from drf_spectacular.utils import extend_schema, OpenApiResponse
 from rest_framework import permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from applications.api.v1.permissions import (
+    ALLOWED_APPLICATION_EMPLOYER_WRITE_STATUSES,
     ALLOWED_APPLICATION_MESSAGING_STATUSES,
     has_employer_application_permission,
 )
@@ -68,6 +70,15 @@ class NoteModificationPermission(permissions.BasePermission):
 
 
 class IsEmployer(permissions.BasePermission):
+    """Allow employer read access to messaging endpoints.
+
+    Permits access in `ALLOWED_APPLICATION_MESSAGING_STATUSES` (including
+    DRAFT) because the employer dashboard and summary view query unread counts
+    and external messages for draft rows too.
+    """
+
+    allowed_statuses = ALLOWED_APPLICATION_MESSAGING_STATUSES
+
     def has_permission(self, request, view):
         application_id = view.kwargs.get("pk")
         if not application_id:
@@ -78,10 +89,21 @@ class IsEmployer(permissions.BasePermission):
             return has_employer_application_permission(
                 request,
                 application,
-                allowed_statuses=ALLOWED_APPLICATION_MESSAGING_STATUSES,
+                allowed_statuses=self.allowed_statuses,
             )
         except (EmployerApplication.DoesNotExist, ValidationError):
             return False
+
+
+class IsEmployerWriteAllowed(IsEmployer):
+    """Allow employer write access (sending messages) in active statuses.
+
+    Uses `ALLOWED_APPLICATION_EMPLOYER_WRITE_STATUSES`, excluding DRAFT (edited
+    in the application form before submission) as well as payment and terminal
+    statuses where handling is complete.
+    """
+
+    allowed_statuses = ALLOWED_APPLICATION_EMPLOYER_WRITE_STATUSES
 
 
 class NoteViewSet(viewsets.ModelViewSet):
@@ -175,20 +197,40 @@ class NoteViewSet(viewsets.ModelViewSet):
 
         return Response(status=status.HTTP_200_OK)
 
+    @extend_schema(
+        request=EmployerMessageInputSerializer,
+        responses={
+            201: NoteSerializer,
+            400: OpenApiResponse(description="Invalid or blank message content"),
+            403: OpenApiResponse(
+                description=(
+                    "Forbidden: caller is a handler, does not represent the "
+                    "application's company, or the application status does not "
+                    "allow sending employer messages"
+                )
+            ),
+        },
+    )
     @action(
         methods=["post"],
         detail=True,
         url_path="send-message",
         url_name="send-message",
-        permission_classes=[permissions.IsAuthenticated, IsEmployer],
+        permission_classes=[permissions.IsAuthenticated, IsEmployerWriteAllowed],
     )
     @transaction.atomic
     def send_message(self, request, pk=None):
         """
-        Employer sends a message to the handler.
+        Employer sends an external message to the handler.
 
-        An application in ADDITIONAL_INFORMATION_REQUESTED status is moved to
-        ADDITIONAL_INFORMATION_PROVIDED.
+        Allowed application statuses for employers: `submitted`,
+        `additional_information_requested`, `additional_information_provided`,
+        and `application_handling` (`draft`, payment, and terminal statuses
+        return 403). Staff/superuser handlers are rejected with 403 because
+        they write messages through the regular note endpoints.
+
+        An application in `additional_information_requested` status is moved to
+        `additional_information_provided`.
         """
         if request.user.is_active and (
             request.user.is_staff or request.user.is_superuser

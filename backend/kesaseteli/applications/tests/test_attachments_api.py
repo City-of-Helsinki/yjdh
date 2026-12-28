@@ -628,6 +628,121 @@ def test_additional_attachment_moves_requested_application_to_provided(
 
 @pytest.mark.django_db
 @override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+@pytest.mark.parametrize(
+    "app_status",
+    [
+        EmployerApplicationStatus.DRAFT,
+        EmployerApplicationStatus.PAYMENT_REVIEW,
+        EmployerApplicationStatus.ACCEPTED_FOR_PAYMENT,
+        EmployerApplicationStatus.RECEIVED_BY_PAYMENT_SYSTEM,
+        EmployerApplicationStatus.ERROR_IN_PAYMENT,
+        EmployerApplicationStatus.REJECTED,
+        EmployerApplicationStatus.CANCELLED,
+    ],
+)
+def test_additional_attachment_forbidden_for_disallowed_statuses(
+    request, api_client, submitted_summer_voucher, app_status
+):
+    application = submitted_summer_voucher.application
+    application.status = app_status
+    application.save()
+
+    with open(
+        os.path.join(request.fspath.dirname, "data", "valid_pdf_file.pdf"), "rb"
+    ) as valid_file:
+        response = api_client.post(
+            reverse(
+                "v1:employersummervoucher-post-additional-attachment",
+                kwargs={"pk": submitted_summer_voucher.pk},
+            ),
+            {
+                "attachment_file": valid_file,
+                "attachment_type": str(AttachmentType.PAYSLIP),
+            },
+            format="multipart",
+        )
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert submitted_summer_voucher.attachments.count() == 0
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+@pytest.mark.parametrize(
+    "app_status",
+    [
+        EmployerApplicationStatus.SUBMITTED,
+        EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED,
+        EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED,
+        EmployerApplicationStatus.APPLICATION_HANDLING,
+    ],
+)
+def test_additional_attachment_allowed_for_active_write_statuses(
+    request, api_client, submitted_summer_voucher, app_status
+):
+    application = submitted_summer_voucher.application
+    application.status = app_status
+    application.save()
+
+    with open(
+        os.path.join(request.fspath.dirname, "data", "valid_pdf_file.pdf"), "rb"
+    ) as valid_file:
+        response = api_client.post(
+            reverse(
+                "v1:employersummervoucher-post-additional-attachment",
+                kwargs={"pk": submitted_summer_voucher.pk},
+            ),
+            {
+                "attachment_file": valid_file,
+                "attachment_type": str(AttachmentType.PAYSLIP),
+            },
+            format="multipart",
+        )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert submitted_summer_voucher.attachments.count() == 1
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+@pytest.mark.parametrize(
+    "app_status",
+    [
+        EmployerApplicationStatus.PAYMENT_REVIEW,
+        EmployerApplicationStatus.ACCEPTED_FOR_PAYMENT,
+        EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED,
+    ],
+)
+def test_handler_can_upload_additional_attachment_regardless_of_status(
+    request, staff_client, submitted_summer_voucher, app_status
+):
+    application = submitted_summer_voucher.application
+    application.status = app_status
+    application.save()
+
+    with open(
+        os.path.join(request.fspath.dirname, "data", "valid_pdf_file.pdf"), "rb"
+    ) as valid_file:
+        response = staff_client.post(
+            reverse(
+                "v1:employersummervoucher-post-additional-attachment",
+                kwargs={"pk": submitted_summer_voucher.pk},
+            ),
+            {
+                "attachment_file": valid_file,
+                "attachment_type": str(AttachmentType.PAYSLIP),
+            },
+            format="multipart",
+        )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert submitted_summer_voucher.attachments.count() == 1
+    application.refresh_from_db()
+    assert application.status == app_status
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
 def test_additional_attachment_is_removed_when_status_transition_fails(
     request, api_client, submitted_summer_voucher, settings, tmp_path, monkeypatch
 ):

@@ -15,10 +15,24 @@ ALLOWED_APPLICATION_VIEW_STATUSES = [
     EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED,
 ]
 
-# Messaging stays available after the employer has provided the requested
-# information, but this does not widen what the employer may view.
+# Statuses in which an employer may read external messages, query unread counts,
+# and mark handler messages as read. Includes DRAFT because the employer
+# dashboard and summary view query these read endpoints for draft rows too,
+# and includes ADDITIONAL_INFORMATION_PROVIDED / APPLICATION_HANDLING so
+# communication remains readable after full application details are hidden.
 ALLOWED_APPLICATION_MESSAGING_STATUSES = [
     *ALLOWED_APPLICATION_VIEW_STATUSES,
+    EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED,
+    EmployerApplicationStatus.APPLICATION_HANDLING,
+]
+
+# Statuses in which an employer may actively send messages (`send-message`) or
+# upload post-submission attachments (`additional-attachments`). Excludes DRAFT
+# (drafts are edited in the application form before submission) and payment or
+# terminal statuses (where handling is complete and records are frozen).
+ALLOWED_APPLICATION_EMPLOYER_WRITE_STATUSES = [
+    EmployerApplicationStatus.SUBMITTED,
+    EmployerApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED,
     EmployerApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED,
     EmployerApplicationStatus.APPLICATION_HANDLING,
 ]
