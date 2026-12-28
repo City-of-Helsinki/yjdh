@@ -5,20 +5,26 @@ import FakeObjectFactory from 'kesaseteli-shared/__tests__/utils/FakeObjectFacto
 import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 import React from 'react';
 
-import useExternalMessagesQuery from '../../../hooks/backend/useExternalMessagesQuery';
+import type useExternalMessagesQuery from '../../../hooks/backend/useExternalMessagesQuery';
 import useEmployerMessageComposer from '../../../hooks/useEmployerMessageComposer';
 import HandlerEmployerApplication, {
   HandlerSummerVoucher,
 } from '../../../types/HandlerEmployerApplication';
+import { NoteTargetType, NoteType } from '../../../types/note';
 import EmployerApplicationHandlerViewWithComposer from '../EmployerApplicationHandlerView';
+
+const mockUseExternalMessagesQuery = jest.fn<
+  Partial<ReturnType<typeof useExternalMessagesQuery>>,
+  Parameters<typeof useExternalMessagesQuery>
+>();
 
 jest.mock('../../../hooks/backend/useExternalMessagesQuery', () => ({
   __esModule: true,
-  default: jest.fn(),
+  default: (...args: Parameters<typeof useExternalMessagesQuery>) =>
+    mockUseExternalMessagesQuery(...args),
 }));
 
 const fakeObjectFactory = new FakeObjectFactory();
-const mockUseExternalMessagesQuery = jest.mocked(useExternalMessagesQuery);
 const mockSendMessage = jest.fn();
 
 const EmployerApplicationHandlerView: React.FC<{
@@ -150,7 +156,7 @@ describe('EmployerApplicationHandlerView', () => {
     mockSendMessage.mockReset();
     mockUseExternalMessagesQuery.mockReturnValue({
       data: [],
-    } as unknown as ReturnType<typeof useExternalMessagesQuery>);
+    });
   });
 
   it('renders both sections without tab chrome when there is one voucher', () => {
@@ -172,11 +178,11 @@ describe('EmployerApplicationHandlerView', () => {
           content: 'Employer message',
           author_username: 'employer',
           author_name: 'Employer Author',
-          note_type: 'external_message',
+          note_type: NoteType.EXTERNAL_MESSAGE,
           is_important: false,
           created_at: '2024-06-01T12:00:00Z',
           modified_at: '2024-06-01T12:00:00Z',
-          target_type: 'employerapplication',
+          target_type: NoteTargetType.EMPLOYER_APPLICATION,
           target_id: 'app-1',
           from_employer: true,
         },
@@ -185,16 +191,16 @@ describe('EmployerApplicationHandlerView', () => {
           content: 'Handler message',
           author_username: 'handler',
           author_name: 'Handler Author',
-          note_type: 'external_message',
+          note_type: NoteType.EXTERNAL_MESSAGE,
           is_important: false,
           created_at: '2024-06-02T12:00:00Z',
           modified_at: '2024-06-02T12:00:00Z',
-          target_type: 'employerapplication',
+          target_type: NoteTargetType.EMPLOYER_APPLICATION,
           target_id: 'app-1',
           from_employer: false,
         },
       ],
-    } as ReturnType<typeof useExternalMessagesQuery>);
+    });
 
     renderComponent(
       <EmployerApplicationHandlerView
