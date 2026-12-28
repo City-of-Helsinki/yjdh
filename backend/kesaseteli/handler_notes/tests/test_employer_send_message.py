@@ -206,3 +206,32 @@ def test_employer_cannot_read_or_send_messages_for_disallowed_status(employer_se
         client.post(reverse("v1:handlernotes-mark-read", kwargs=kwargs)).status_code
         == status.HTTP_403_FORBIDDEN
     )
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_employer_cannot_send_message_on_draft_but_can_read_messages(employer_setup):
+    client, application, _ = employer_setup
+    application.status = EmployerApplicationStatus.DRAFT
+    application.save()
+    kwargs = {"pk": application.pk}
+
+    assert (
+        client.post(
+            _send_url(application), {"content": "Hi"}, format="json"
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+    assert not Note.objects.exists()
+    assert (
+        client.get(
+            reverse("v1:handlernotes-unread-messages-count", kwargs=kwargs)
+        ).status_code
+        == status.HTTP_200_OK
+    )
+    assert (
+        client.get(
+            reverse("v1:handlernotes-external-messages", kwargs=kwargs)
+        ).status_code
+        == status.HTTP_200_OK
+    )

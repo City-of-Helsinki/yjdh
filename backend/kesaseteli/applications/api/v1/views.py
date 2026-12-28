@@ -42,6 +42,7 @@ from applications.api.integration_views import IntegrationExportPagination
 from applications.api.v1.mixins import AttachmentDownloadMixin
 from applications.api.v1.permissions import (
     ALLOWED_APPLICATION_DELETE_STATUSES,
+    ALLOWED_APPLICATION_EMPLOYER_WRITE_STATUSES,
     ALLOWED_APPLICATION_MODIFY_STATUSES,
     ALLOWED_APPLICATION_VIEW_STATUSES,
     EmployerApplicationPermission,
@@ -106,6 +107,7 @@ from applications.target_groups import (
 from common.decorators import enforce_handler_view_adfs_login
 from common.fuzzy_matching import is_last_name_fuzzy_match_in_full_name
 from common.permissions import ApproverPermission, HandlerPermission
+from companies.models import Company
 from handler_notes.api.v1.serializers import NoteSerializer
 from shared.vtj.vtj_client import VTJClient
 
@@ -1779,7 +1781,12 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         responses={
             201: AttachmentSerializer,
             400: OpenApiResponse(description="Invalid input"),
-            403: OpenApiResponse(description="Forbidden"),
+            403: OpenApiResponse(
+                description=(
+                    "Forbidden: caller does not represent the application's company "
+                    "or the application status does not allow employer uploads"
+                )
+            ),
             404: OpenApiResponse(description="Voucher not found"),
         },
     )
@@ -1791,29 +1798,62 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
     )
     def post_additional_attachment(self, request: Request, *args, **kwargs) -> Response:
         """
-        Upload a single file as attachment to an already submitted application.
+        Upload a single file as attachment to a submitted application.
 
-        Unlike `post_attachment`, this is not limited to editable application
-        statuses. The upload is recorded on the application's timeline.
-        For a company member, an application in ADDITIONAL_INFORMATION_REQUESTED
-        status is moved to ADDITIONAL_INFORMATION_PROVIDED.
+        Handlers may upload regardless of application status. Employers may
+        upload only while the application is in one of:
+        `submitted`, `additional_information_requested`,
+        `additional_information_provided`, or `application_handling`
+        (`draft`, payment, and terminal statuses return 403).
+
+        The upload is recorded on the application's timeline. When an employer
+        member uploads to an application in `additional_information_requested`
+        status, the application is moved to `additional_information_provided`.
         """
         saved_file: list[tuple[Storage, str]] = []
+        # Bypass the default view-status filter in get_queryset() so employers
+        # can still upload in ADDITIONAL_INFORMATION_PROVIDED and
+        # APPLICATION_HANDLING (where full application details are hidden).
+        # Because self.get_object() would invoke EmployerSummerVoucherPermission
+        # (which enforces view statuses), company ownership and write statuses
+        # are checked explicitly below for non-handlers.
         obj = get_object_or_404(
             self.filter_queryset(self.get_queryset(restrict_status=False)),
             **{self.lookup_field: self.kwargs[self.lookup_field]},
         )
+        is_handler = HandlerPermission.has_user_permission(request.user)
+        user_company = None if is_handler else get_user_company(request)
+
+        if not is_handler:
+            if not user_company or obj.application.company != user_company:
+                raise PermissionDenied("Only company members can post attachment to it")
+            if (
+                obj.application.status
+                not in ALLOWED_APPLICATION_EMPLOYER_WRITE_STATUSES
+            ):
+                raise PermissionDenied(
+                    "Operation not allowed for this application status."
+                )
+
         try:
             with transaction.atomic():
                 response = self._create_attachment(
                     request,
                     obj=obj,
                     enforce_status=False,
+                    user_company=user_company,
                     on_file_saved=lambda storage, name: saved_file.append(
                         (storage, name)
                     ),
                 )
-                if get_user_company(request) == obj.application.company:
+                # Only an employer member's upload fulfills a pending request
+                # for additional information; a handler attaching a file must
+                # not prematurely transition the application status.
+                if (
+                    not is_handler
+                    and user_company
+                    and user_company == obj.application.company
+                ):
                     mark_additional_info_provided(obj.application_id)
                 return response
         except Exception:
@@ -1833,6 +1873,7 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
         *,
         obj: EmployerSummerVoucher,
         enforce_status: bool,
+        user_company: Company | None = None,
         on_file_saved: Callable[[Storage, str], None] | None = None,
     ) -> Response:
         is_handler = HandlerPermission.has_user_permission(request.user)
@@ -1850,7 +1891,8 @@ class EmployerSummerVoucherViewSet(AttachmentDownloadMixin, ModelViewSet):
             # Ensure that visibility and modification are strictly tied to the
             # organization the user currently represents. Even the original creator
             # must have an active organization association to post an attachment.
-            user_company = get_user_company(request)
+            if user_company is None:
+                user_company = get_user_company(request)
             if not user_company or obj.application.company != user_company:
                 raise PermissionDenied("Only company members can post attachment to it")
 
