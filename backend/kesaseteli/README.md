@@ -216,7 +216,7 @@ When `NEXT_PUBLIC_MOCK_FLAG=true` (typically in local development):
 | `YOUTH_EXPORT_API_KEY` | API key for the youth application export endpoint (`/v1/reporting/youth-applications/`). Must be at least 32 characters. Required when youth application export integration is active. |
 | `ANONYMOUS_REPORTING_EXPORT_API_KEY` | API key for the anonymous employer summer voucher reporting export endpoint (`/v1/reporting/employer-summer-vouchers/anonymous/`). Must be at least 32 characters. Required when anonymous reporting integration is active. |
 | `ANONYMOUS_YOUTH_EXPORT_API_KEY` | API key for the anonymous youth application export endpoint (`/v1/reporting/youth-applications/anonymous/`). Must be at least 32 characters. Required when anonymous youth application export integration is active. |
-| `LOAD_HANDLER_MESSAGE_TEMPLATES` | A boolean value. If set to True, handler message templates are loaded during startup.|
+| `LOAD_HANDLER_MESSAGE_TEMPLATES` | If set to `1`, missing handler message templates are created during startup (existing templates are not overwritten). |
 
 ## Audit Logging
 

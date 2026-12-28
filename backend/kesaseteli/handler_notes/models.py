@@ -63,9 +63,19 @@ class Note(TimeStampedModel, UUIDModel):
 
 
 class Template(TimeStampedModel, UUIDModel):
+    """Reusable message template displayed in the Handler UI.
+
+    `id` is the unique primary key. `tag` is intentionally non-unique so it can
+    couple the same logical template across languages (fi, sv, en), link seeded
+    templates back to `handler_notes/templates/templates.json`, and allow
+    multiple templates in the same language to share a behavioural tag (for
+    example `thank_you`).
+    """
+
     language = models.CharField(
         max_length=2, blank=False, choices=APPLICATION_LANGUAGE_CHOICES, default="fi"
     )
+    # Intentionally non-unique; see class docstring.
     tag = models.CharField(
         max_length=255, blank=False, verbose_name=_("tag"), default="tag"
     )
