@@ -8,7 +8,7 @@ type Props = { field: keyof Company };
 const CompanyInfoCell: React.FC<Props> = ({ field }: Props) => {
   const { getValue } = useApplicationFormField<string>(`company.${field}`);
   return (
-    <$CompanyInfoCell aria-labelledby={field} role="gridcell">
+    <$CompanyInfoCell aria-describedby={field} role="gridcell">
       {getValue() ?? '-'}
     </$CompanyInfoCell>
   );

@@ -8,7 +8,7 @@ type Props = { field: keyof Company };
 const CompanyInfoHeader: React.FC<Props> = ({ field }: Props) => {
   const { t } = useTranslation();
   return (
-    <$CompanyInfoHeader role="gridcell" id={field}>
+    <$CompanyInfoHeader role="columnheader" id={field}>
       {t(`common:application.step1.companyInfoGrid.header.${field}`)}
     </$CompanyInfoHeader>
   );

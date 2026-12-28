@@ -9,6 +9,10 @@ export const $CompanyInfoGrid = styled.div`
   padding-bottom: ${(props: { theme: DefaultTheme }) => props.theme.spacing.s};
 `;
 
+export const $CompanyInfoRow = styled.div`
+  display: contents;
+`;
+
 export const $CompanyInfoHeader = styled.div`
   font-weight: 500;
 `;
