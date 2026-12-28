@@ -12,6 +12,6 @@ class NoteType(models.TextChoices):
     )
 
 
-class TargetGroup(models.TextChoices):
+class MessageTargetGroup(models.TextChoices):
     EMPLOYER = ("employer", _("Employer"))
     YOUTH = ("youth", _("Youth"))

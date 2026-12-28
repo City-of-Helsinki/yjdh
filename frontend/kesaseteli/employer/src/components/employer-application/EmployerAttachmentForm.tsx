@@ -31,6 +31,42 @@ type Props = {
   attachments: HandlerAttachment[];
 };
 
+type AttachmentListProps = {
+  attachments: HandlerAttachment[];
+  onOpenAttachment: (attachment: HandlerAttachment) => Promise<void>;
+};
+
+const EmployerAttachmentList: React.FC<AttachmentListProps> = ({
+  attachments,
+  onOpenAttachment,
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <$AttachmentList
+      aria-label={t('common:handlerApplication.attachmentsTitle')}
+    >
+      {attachments.map((attachment) => (
+        <li key={attachment.id}>
+          <button
+            type="button"
+            className="attachment-link"
+            onClick={() => onOpenAttachment(attachment)}
+          >
+            {attachment.attachment_file_name}
+          </button>
+          <span>
+            {t(`common:employerAttachments.${attachment.attachment_type}`)}
+            {attachment.created_at
+              ? `, ${convertToUIDateAndTimeFormat(attachment.created_at)}`
+              : ''}
+          </span>
+        </li>
+      ))}
+    </$AttachmentList>
+  );
+};
+
 const EmployerAttachmentForm: React.FC<Props> = ({
   voucherId,
   applicationId,
@@ -122,27 +158,10 @@ const EmployerAttachmentForm: React.FC<Props> = ({
         </Button>
       </div>
       {attachments.length > 0 && (
-        <$AttachmentList
-          aria-label={t('common:handlerApplication.attachmentsTitle')}
-        >
-          {attachments.map((attachment) => (
-            <li key={attachment.id}>
-              <button
-                type="button"
-                className="attachment-link"
-                onClick={() => openAttachment(attachment)}
-              >
-                {attachment.attachment_file_name}
-              </button>
-              <span>
-                {t(`common:employerAttachments.${attachment.attachment_type}`)}
-                {attachment.created_at
-                  ? `, ${convertToUIDateAndTimeFormat(attachment.created_at)}`
-                  : ''}
-              </span>
-            </li>
-          ))}
-        </$AttachmentList>
+        <EmployerAttachmentList
+          attachments={attachments}
+          onOpenAttachment={openAttachment}
+        />
       )}
     </$FormContainer>
   );
