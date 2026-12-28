@@ -21,30 +21,33 @@ const EmployerApplicationCommunicationView: React.FC<Props> = ({
   composer,
 }) => {
   const { t } = useTranslation();
-  const messagesQuery = useExternalMessagesQuery(applicationId);
-  const { data: unreadCountData } =
-    useUnreadMessagesCountQuery(applicationId);
+  const {
+    data: queryMessages,
+    isError: isMessagesError,
+    refetch,
+  } = useExternalMessagesQuery(applicationId);
+  const { data: unreadCountData } = useUnreadMessagesCountQuery(applicationId);
   const { mutate: markMessagesRead } =
     useMarkMessagesReadMutation(applicationId);
   const { draft, onDraftChange, isPending, submitMessage } = composer;
-  const { refetch } = messagesQuery;
-  const [hasVerifiedAccess, setHasVerifiedAccess] = useState(false);
-  const [verifiedMessages, setVerifiedMessages] = useState<
-    HandlerNote[] | null
-  >(null);
+  const [accessState, setAccessState] = useState<
+    'verifying' | 'allowed' | 'denied'
+  >('verifying');
+  const [initialMessages, setInitialMessages] = useState<HandlerNote[]>([]);
 
   useEffect(() => {
     let isMounted = true;
-    setHasVerifiedAccess(false);
-    setVerifiedMessages(null);
+    setAccessState('verifying');
+    setInitialMessages([]);
 
     void (async () => {
       const result = await refetch();
-      if (isMounted) {
-        setHasVerifiedAccess(true);
-        if (result.isSuccess) {
-          setVerifiedMessages(result.data);
-        }
+      if (!isMounted) return;
+      if (result.isSuccess && result.data) {
+        setInitialMessages(result.data);
+        setAccessState('allowed');
+      } else {
+        setAccessState('denied');
       }
     })();
 
@@ -53,22 +56,20 @@ const EmployerApplicationCommunicationView: React.FC<Props> = ({
     };
   }, [applicationId, refetch]);
 
+  const isAccessAllowed = accessState === 'allowed' && !isMessagesError;
+  const messages = queryMessages ?? initialMessages;
+
   useEffect(() => {
-    if (hasVerifiedAccess && verifiedMessages && unreadCountData?.count) {
+    if (isAccessAllowed && unreadCountData?.count) {
       markMessagesRead();
     }
-  }, [
-    hasVerifiedAccess,
-    markMessagesRead,
-    unreadCountData?.count,
-    verifiedMessages,
-  ]);
+  }, [isAccessAllowed, markMessagesRead, unreadCountData?.count]);
 
-  if (!hasVerifiedAccess) {
+  if (accessState === 'verifying') {
     return null;
   }
 
-  if (!verifiedMessages) {
+  if (!isAccessAllowed) {
     return (
       <$Notification
         label={t('common:handlerApplication.notFound')}
@@ -91,7 +92,7 @@ const EmployerApplicationCommunicationView: React.FC<Props> = ({
         isPending={isPending}
         onSubmit={submitMessage}
       />
-      <EmployerApplicationMessageList messages={verifiedMessages} />
+      <EmployerApplicationMessageList messages={messages} />
     </section>
   );
 };

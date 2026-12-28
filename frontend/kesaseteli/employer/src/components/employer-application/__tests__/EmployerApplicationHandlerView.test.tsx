@@ -532,4 +532,19 @@ describe('EmployerApplicationHandlerView', () => {
     );
     expect(screen.queryByText(/laskutusosoite/i)).not.toBeInTheDocument();
   });
+
+  it('hides message and additional attachment forms for DRAFT applications', () => {
+    renderComponent(
+      <EmployerApplicationHandlerView
+        application={{
+          ...mockApplicationSingleVoucher,
+          status: EmployerApplicationStatus.DRAFT,
+        }}
+      />
+    );
+    expect(screen.queryByLabelText(/^viesti/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('employer-attachment-file-input')
+    ).not.toBeInTheDocument();
+  });
 });
