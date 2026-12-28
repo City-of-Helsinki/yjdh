@@ -7,6 +7,7 @@ import {
 import useBackendAPI from 'shared/hooks/useBackendAPI';
 import useErrorHandler from 'shared/hooks/useErrorHandler';
 import useQuerySideEffect from 'shared/hooks/useQuerySideEffect';
+import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from 'shared/i18n/i18n';
 
 const useMessageTemplatesQuery = (
   targetGroup: string,
@@ -26,10 +27,15 @@ const useMessageTemplatesQuery = (
           },
         })
       );
-      if (templates.length === 0 && (lang === 'sv' || lang === 'en')) {
+      if (
+        templates.length === 0 &&
+        lang &&
+        lang !== DEFAULT_LANGUAGE &&
+        (SUPPORTED_LANGUAGES as readonly string[]).includes(lang)
+      ) {
         return handleResponse<MessageTemplate[]>(
           axios.get<MessageTemplate[]>(BackendEndpoint.TEMPLATES, {
-            params: { lang: 'fi', target_group: targetGroup },
+            params: { lang: DEFAULT_LANGUAGE, target_group: targetGroup },
           })
         );
       }
