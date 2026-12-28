@@ -1,5 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
+import { MessageTargetGroup } from 'kesaseteli/handler/types/template';
 import { BackendEndpoint } from 'kesaseteli-shared/backend-api/backend-api';
 import nock from 'nock';
 import React from 'react';
@@ -7,6 +8,7 @@ import createAxiosTestContext from 'shared/__tests__/utils/create-axios-test-con
 import createReactQueryTestClient from 'shared/__tests__/utils/react-query/create-react-query-test-client';
 import BackendAPIProvider from 'shared/backend-api/BackendAPIProvider';
 import useErrorHandler from 'shared/hooks/useErrorHandler';
+import { DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES } from 'shared/i18n/i18n';
 
 import useMessageTemplatesQuery from '../useMessageTemplatesQuery';
 
@@ -16,6 +18,10 @@ jest.mock('shared/hooks/useErrorHandler', () => ({
 }));
 
 const API_BASE_TEST_URL = 'https://kesaseteli-api-unit-test.invalid';
+const LOCALIZED_LANGUAGES = SUPPORTED_LANGUAGES.filter(
+  (lang) => lang !== DEFAULT_LANGUAGE
+);
+const [SWEDISH, ENGLISH] = LOCALIZED_LANGUAGES;
 
 describe('useMessageTemplatesQuery', () => {
   const axios = createAxiosTestContext(API_BASE_TEST_URL);
@@ -47,18 +53,18 @@ describe('useMessageTemplatesQuery', () => {
         id: '1',
         heading: 'Employer Template 1',
         text: 'Employer text 1',
-        target_group: 'employer',
-        language: 'fi',
+        target_group: MessageTargetGroup.EMPLOYER,
+        language: DEFAULT_LANGUAGE,
       },
     ];
 
     nock(API_BASE_TEST_URL)
       .get(BackendEndpoint.TEMPLATES)
-      .query({ target_group: 'employer' })
+      .query({ target_group: MessageTargetGroup.EMPLOYER })
       .reply(200, mockTemplates);
 
     const { result } = renderHook(
-      () => useMessageTemplatesQuery('employer'),
+      () => useMessageTemplatesQuery(MessageTargetGroup.EMPLOYER),
       { wrapper }
     );
 
@@ -73,18 +79,22 @@ describe('useMessageTemplatesQuery', () => {
         id: '1',
         heading: 'Employer Template FI',
         text: 'Employer text FI',
-        target_group: 'employer',
-        language: 'fi',
+        target_group: MessageTargetGroup.EMPLOYER,
+        language: DEFAULT_LANGUAGE,
       },
     ];
 
     nock(API_BASE_TEST_URL)
       .get(BackendEndpoint.TEMPLATES)
-      .query({ lang: 'fi', target_group: 'employer' })
+      .query({
+        lang: DEFAULT_LANGUAGE,
+        target_group: MessageTargetGroup.EMPLOYER,
+      })
       .reply(200, mockTemplates);
 
     const { result } = renderHook(
-      () => useMessageTemplatesQuery('employer', 'fi'),
+      () =>
+        useMessageTemplatesQuery(MessageTargetGroup.EMPLOYER, DEFAULT_LANGUAGE),
       { wrapper }
     );
 
@@ -93,7 +103,7 @@ describe('useMessageTemplatesQuery', () => {
     expect(nock.isDone()).toBe(true);
   });
 
-  it.each(['sv', 'en'])(
+  it.each(LOCALIZED_LANGUAGES)(
     'fetches Finnish templates when the %s catalog is empty',
     async (lang) => {
       const finnishTemplates = [
@@ -101,22 +111,25 @@ describe('useMessageTemplatesQuery', () => {
           id: 'fi-template',
           heading: 'Finnish template',
           text: 'Finnish text',
-          target_group: 'employer',
-          language: 'fi',
+          target_group: MessageTargetGroup.EMPLOYER,
+          language: DEFAULT_LANGUAGE,
         },
       ];
 
       nock(API_BASE_TEST_URL)
         .get(BackendEndpoint.TEMPLATES)
-        .query({ lang, target_group: 'employer' })
+        .query({ lang, target_group: MessageTargetGroup.EMPLOYER })
         .reply(200, []);
       nock(API_BASE_TEST_URL)
         .get(BackendEndpoint.TEMPLATES)
-        .query({ lang: 'fi', target_group: 'employer' })
+        .query({
+          lang: DEFAULT_LANGUAGE,
+          target_group: MessageTargetGroup.EMPLOYER,
+        })
         .reply(200, finnishTemplates);
 
       const { result } = renderHook(
-        () => useMessageTemplatesQuery('employer', lang),
+        () => useMessageTemplatesQuery(MessageTargetGroup.EMPLOYER, lang),
         { wrapper }
       );
 
@@ -132,18 +145,18 @@ describe('useMessageTemplatesQuery', () => {
         id: 'sv-template',
         heading: 'Swedish template',
         text: 'Swedish text',
-        target_group: 'employer',
-        language: 'sv',
+        target_group: MessageTargetGroup.EMPLOYER,
+        language: SWEDISH,
       },
     ];
 
     nock(API_BASE_TEST_URL)
       .get(BackendEndpoint.TEMPLATES)
-      .query({ lang: 'sv', target_group: 'employer' })
+      .query({ lang: SWEDISH, target_group: MessageTargetGroup.EMPLOYER })
       .reply(200, localizedTemplates);
 
     const { result } = renderHook(
-      () => useMessageTemplatesQuery('employer', 'sv'),
+      () => useMessageTemplatesQuery(MessageTargetGroup.EMPLOYER, SWEDISH),
       { wrapper }
     );
 
@@ -155,15 +168,18 @@ describe('useMessageTemplatesQuery', () => {
   it('keeps an empty Finnish catalog empty after an empty localized response', async () => {
     nock(API_BASE_TEST_URL)
       .get(BackendEndpoint.TEMPLATES)
-      .query({ lang: 'en', target_group: 'employer' })
+      .query({ lang: ENGLISH, target_group: MessageTargetGroup.EMPLOYER })
       .reply(200, []);
     nock(API_BASE_TEST_URL)
       .get(BackendEndpoint.TEMPLATES)
-      .query({ lang: 'fi', target_group: 'employer' })
+      .query({
+        lang: DEFAULT_LANGUAGE,
+        target_group: MessageTargetGroup.EMPLOYER,
+      })
       .reply(200, []);
 
     const { result } = renderHook(
-      () => useMessageTemplatesQuery('employer', 'en'),
+      () => useMessageTemplatesQuery(MessageTargetGroup.EMPLOYER, ENGLISH),
       { wrapper }
     );
 
@@ -175,11 +191,11 @@ describe('useMessageTemplatesQuery', () => {
   it('does not request Finnish templates when the localized request fails', async () => {
     nock(API_BASE_TEST_URL)
       .get(BackendEndpoint.TEMPLATES)
-      .query({ lang: 'sv', target_group: 'employer' })
+      .query({ lang: SWEDISH, target_group: MessageTargetGroup.EMPLOYER })
       .reply(500, 'server error');
 
     const { result } = renderHook(
-      () => useMessageTemplatesQuery('employer', 'sv'),
+      () => useMessageTemplatesQuery(MessageTargetGroup.EMPLOYER, SWEDISH),
       { wrapper }
     );
 
@@ -194,18 +210,18 @@ describe('useMessageTemplatesQuery', () => {
         id: '2',
         heading: 'Youth Template 1',
         text: 'Youth text 1',
-        target_group: 'youth',
-        language: 'fi',
+        target_group: MessageTargetGroup.YOUTH,
+        language: DEFAULT_LANGUAGE,
       },
     ];
 
     nock(API_BASE_TEST_URL)
       .get(BackendEndpoint.TEMPLATES)
-      .query({ target_group: 'youth' })
+      .query({ target_group: MessageTargetGroup.YOUTH })
       .reply(200, mockTemplates);
 
     const { result } = renderHook(
-      () => useMessageTemplatesQuery('youth'),
+      () => useMessageTemplatesQuery(MessageTargetGroup.YOUTH),
       { wrapper }
     );
 
@@ -217,11 +233,11 @@ describe('useMessageTemplatesQuery', () => {
   it('calls useErrorHandler on query failure', async () => {
     nock(API_BASE_TEST_URL)
       .get(BackendEndpoint.TEMPLATES)
-      .query({ target_group: 'employer' })
+      .query({ target_group: MessageTargetGroup.EMPLOYER })
       .reply(500, 'server error');
 
     const { result } = renderHook(
-      () => useMessageTemplatesQuery('employer'),
+      () => useMessageTemplatesQuery(MessageTargetGroup.EMPLOYER),
       { wrapper }
     );
 
