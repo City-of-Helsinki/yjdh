@@ -481,6 +481,8 @@ SPECTACULAR_SETTINGS = {
         # Model and OpenAPI serializers share this language enum.
         # Stops drf-spectacular from emitting hash-suffixed names like LanguageC70Enum.
         "ApplicationLanguageEnum": "applications.enums.APPLICATION_LANGUAGE_CHOICES",
+        # Avoids drf-spectacular collision with application reporting TargetGroup.
+        "MessageTargetGroupEnum": "handler_notes.enums.MessageTargetGroup",
     },
     "PREPROCESSING_HOOKS": [
         "common.openapi.preprocessing_filter_public_api_paths",

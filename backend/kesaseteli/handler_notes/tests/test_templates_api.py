@@ -104,3 +104,54 @@ def test_templates_permissions_non_handler(api_client, user):
     api_client.force_authenticate(user=user)
     response = api_client.get(url)
     assert response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+def test_get_templates_includes_tag_and_filters_lang_case_insensitively(staff_client):
+    """Response exposes tag and lang filter matches case-insensitively."""
+    template = TemplateFactory(
+        target_group=MessageTargetGroup.EMPLOYER,
+        language="fi",
+        tag="thank_you",
+    )
+    TemplateFactory(
+        target_group=MessageTargetGroup.EMPLOYER,
+        language="sv",
+        tag="thank_you",
+    )
+
+    url = reverse("v1:templates-list")
+    response = staff_client.get(f"{url}?lang=FI")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert len(response.data) == 1
+    assert response.data[0]["id"] == str(template.id)
+    assert response.data[0]["tag"] == "thank_you"
+
+
+@pytest.mark.django_db
+def test_templates_api_is_read_only_for_handlers(staff_client):
+    """Handlers cannot create, modify, or delete templates via REST API."""
+    template = TemplateFactory(target_group=MessageTargetGroup.EMPLOYER)
+    list_url = reverse("v1:templates-list")
+    detail_url = reverse("v1:templates-detail", kwargs={"pk": template.pk})
+    payload = {
+        "heading": "Updated",
+        "text": "Updated text",
+        "language": "fi",
+        "target_group": MessageTargetGroup.EMPLOYER.value,
+        "tag": "custom",
+    }
+
+    assert staff_client.post(list_url, payload).status_code == (
+        status.HTTP_405_METHOD_NOT_ALLOWED
+    )
+    assert staff_client.put(detail_url, payload).status_code == (
+        status.HTTP_405_METHOD_NOT_ALLOWED
+    )
+    assert staff_client.patch(detail_url, {"heading": "X"}).status_code == (
+        status.HTTP_405_METHOD_NOT_ALLOWED
+    )
+    assert staff_client.delete(detail_url).status_code == (
+        status.HTTP_405_METHOD_NOT_ALLOWED
+    )

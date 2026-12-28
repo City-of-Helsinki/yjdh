@@ -174,10 +174,13 @@ class EmployerMessageInputSerializer(serializers.Serializer):
 
 
 class TemplateSerializer(serializers.ModelSerializer):
+    """Read-only serializer for handler message templates."""
+
     class Meta:
         model = Template
         fields = [
             "id",
+            "tag",
             "language",
             "target_group",
             "heading",
@@ -185,4 +188,24 @@ class TemplateSerializer(serializers.ModelSerializer):
             "created_at",
             "modified_at",
         ]
-        read_only_fields = ["id", "created_at", "modified_at"]
+        read_only_fields = [
+            "id",
+            "tag",
+            "language",
+            "target_group",
+            "heading",
+            "text",
+            "created_at",
+            "modified_at",
+        ]
+        extra_kwargs = {
+            "tag": {
+                "help_text": _(
+                    "Non-unique identifier that groups equivalent templates "
+                    "across languages (fi, sv, en), links seeded templates "
+                    "back to templates.json for seeding/reinitialization, and "
+                    "signals UI behavior (for example 'thank_you' does not "
+                    "auto-check 'additional information requested')."
+                )
+            }
+        }
