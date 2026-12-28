@@ -1,6 +1,6 @@
 import { ButtonPresetTheme, IconSignin, NotificationSize } from 'hds-react';
 import useLogin from 'kesaseteli/handler/hooks/backend/useLogin';
-import { GetStaticProps, NextPage } from 'next';
+import { GetServerSideProps, NextPage } from 'next';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
@@ -67,7 +67,7 @@ const Login: NextPage = () => {
   );
 };
 
-export const getStaticProps: GetStaticProps =
+export const getServerSideProps: GetServerSideProps =
   getServerSideTranslations('common');
 
 export default Login;
