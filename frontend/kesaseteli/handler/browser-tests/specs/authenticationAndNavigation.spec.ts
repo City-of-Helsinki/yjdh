@@ -73,15 +73,9 @@ handlerTest.describe('Standard handler navigation and authorization', () => {
     }
   );
 
-  handlerTest.fixme(
+  handlerTest(
     'renders retryable error page instead of /403 when role lookup fails with 500',
     async ({ page }) => {
-      // REAL APP BUG caught by Playwright: when `GET /v1/users/me/` returns 500,
-      // `UserProvider` (`UserContext.tsx`) and `PaymentApprovalIndex` repeatedly
-      // mount/unmount around `useIsApprover` (`currentUserQuery.isLoading`),
-      // triggering an infinite refetch loop against `/v1/users/me/` and leaving
-      // the page stuck on `PageLoadingSpinner` instead of rendering `ErrorPage`.
-      // Re-enable once `useIsApprover` / `useCurrentUserQuery` stops looping on 500.
       await mockCurrentUserRoleLookupFailure(page);
       await page.goto('/payment-approval');
 

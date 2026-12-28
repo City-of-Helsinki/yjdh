@@ -13,6 +13,7 @@
     "assignApplication": "Ota käsittelyyn",
     "unassignApplication": "Vapauta käsittelystäni",
     "assignConflict": "Toinen käsittelijä on jo ottanut tämän hakemuksen käsittelyyn.",
+    "assignConflictText": "Päivitä sivu nähdäksesi hakemuksen ajantasaiset tiedot.",
     "assignee": "Käsittelijä",
     "assigneeTooltip": "Valitsemalla 'Omassa käsittelyssäni' listaukseen suodatetaan automaattisesti myös Käsittelyssä-tilaiset hakemukset."
   },

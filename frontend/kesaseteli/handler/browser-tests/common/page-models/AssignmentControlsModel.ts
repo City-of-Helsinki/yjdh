@@ -43,5 +43,10 @@ export class AssignmentControlsModel extends BasePageModel {
     await expect(
       this.page.getByText(getHandlerFinnishText('application.assignConflict'))
     ).toBeVisible();
+    await expect(
+      this.page.getByText(
+        getHandlerFinnishText('application.assignConflictText')
+      )
+    ).toBeVisible();
   }
 }

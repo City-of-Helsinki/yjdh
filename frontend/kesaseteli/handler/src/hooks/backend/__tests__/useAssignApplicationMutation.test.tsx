@@ -3,13 +3,21 @@ import { renderHook } from '@testing-library/react';
 import { BackendEndpoint } from 'kesaseteli-shared/backend-api/backend-api';
 import nock from 'nock';
 import React from 'react';
-import { toast } from 'react-toastify';
 import createAxiosTestContext from 'shared/__tests__/utils/create-axios-test-context';
 import createReactQueryTestClient from 'shared/__tests__/utils/react-query/create-react-query-test-client';
 import BackendAPIProvider from 'shared/backend-api/BackendAPIProvider';
+import hdsToast from 'shared/components/toast/Toast';
 
+import finnishTranslations from '../../../../public/locales/fi/common.json';
 import { APPLICATION_LIST_TYPES } from '../../../types/application';
 import useAssignApplicationMutation from '../useAssignApplicationMutation';
+
+jest.mock('shared/components/toast/Toast', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}));
+
+const mockHdsToast = hdsToast as jest.MockedFunction<typeof hdsToast>;
 
 const API_BASE_TEST_URL = 'https://kesaseteli-api-unit-test.invalid';
 
@@ -95,7 +103,6 @@ describe('useAssignApplicationMutation', () => {
   );
 
   it('invalidates queries and displays conflict toast on 409 conflict', async () => {
-    const toastErrorSpy = jest.spyOn(toast, 'error');
     const applicationId = 'youth-app-conflict';
     const endpoint = BackendEndpoint.YOUTH_APPLICATIONS;
 
@@ -123,13 +130,16 @@ describe('useAssignApplicationMutation', () => {
     expect(invalidateQueriesSpy).toHaveBeenCalledWith({
       queryKey: [`${endpoint}${applicationId}/timeline/`],
     });
-    expect(toastErrorSpy).toHaveBeenCalledWith(
-      'Toinen käsittelijä on jo ottanut tämän hakemuksen käsittelyyn.'
-    );
+    expect(mockHdsToast).toHaveBeenCalledTimes(1);
+    expect(mockHdsToast).toHaveBeenCalledWith({
+      autoDismissTime: 5000,
+      type: 'error',
+      labelText: finnishTranslations.application.assignConflict,
+      text: finnishTranslations.application.assignConflictText,
+    });
   });
 
   it('invalidates queries and displays generic error toast on generic failure', async () => {
-    const toastErrorSpy = jest.spyOn(toast, 'error');
     const applicationId = 'employer-app-fail';
     const endpoint = BackendEndpoint.EMPLOYER_APPLICATIONS;
 
@@ -157,9 +167,12 @@ describe('useAssignApplicationMutation', () => {
     expect(invalidateQueriesSpy).toHaveBeenCalledWith({
       queryKey: [`${endpoint}${applicationId}/timeline/`],
     });
-    expect(toastErrorSpy).toHaveBeenCalledTimes(1);
-    expect(toastErrorSpy).not.toHaveBeenCalledWith(
-      'Toinen käsittelijä on jo ottanut tämän hakemuksen käsittelyyn.'
-    );
+    expect(mockHdsToast).toHaveBeenCalledTimes(1);
+    expect(mockHdsToast).toHaveBeenCalledWith({
+      autoDismissTime: 5000,
+      type: 'error',
+      labelText: finnishTranslations.error.generic.label,
+      text: finnishTranslations.error.generic.text,
+    });
   });
 });

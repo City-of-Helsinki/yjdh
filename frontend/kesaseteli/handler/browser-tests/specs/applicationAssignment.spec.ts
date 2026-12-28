@@ -53,35 +53,39 @@ handlerTest.describe('Application assignment controls', () => {
     }
   );
 
-  handlerTest.fixme(
-    'shows conflict toast when assign returns HTTP 409',
-    async ({ page, employerApplicationDetailPage, assignmentControls }) => {
-      // REAL APP BUG caught by Playwright: `HDSToastContainer` sets
-      // `enableMultiContainer` with `containerId="HDSToastContainer"`
-      // (`frontend/shared/src/components/toast/ToastContainer.tsx:14-15`),
-      // so bare `toast.error(...)` in `useAssignApplicationMutation.ts:51`
-      // is silently dropped and never displayed in the browser.
-      // Re-enable once `useAssignApplicationMutation` uses `showErrorToast`
-      // (or passes `{ containerId: HDSToastContainerId }`).
-      const application = createEmployerApplication({
-        id: 'employer-assign-conflict',
-        status: 'submitted' as ReturnType<
-          typeof createEmployerApplication
-        >['status'],
-        assignee: null,
-      });
+  handlerTest.describe('assignment conflicts', () => {
+    handlerTest.use({ allowUnexpectedErrorToasts: true });
 
-      const detailController = await mockEmployerApplicationDetailBundle(page, {
-        application,
-      });
-      await mockEmployerApplicationAssignmentEndpoints(page, detailController, {
-        assignStatus: 409,
-      });
+    handlerTest(
+      'shows conflict toast when assign returns HTTP 409',
+      async ({ page, employerApplicationDetailPage, assignmentControls }) => {
+        const application = createEmployerApplication({
+          id: 'employer-assign-conflict',
+          status: 'submitted' as ReturnType<
+            typeof createEmployerApplication
+          >['status'],
+          assignee: null,
+        });
 
-      await employerApplicationDetailPage.goto(application.id);
-      await employerApplicationDetailPage.expectLoaded();
-      await assignmentControls.clickAssignToSelf();
-      await assignmentControls.expectConflictToastVisible();
-    }
-  );
+        const detailController = await mockEmployerApplicationDetailBundle(
+          page,
+          {
+            application,
+          }
+        );
+        await mockEmployerApplicationAssignmentEndpoints(
+          page,
+          detailController,
+          {
+            assignStatus: 409,
+          }
+        );
+
+        await employerApplicationDetailPage.goto(application.id);
+        await employerApplicationDetailPage.expectLoaded();
+        await assignmentControls.clickAssignToSelf();
+        await assignmentControls.expectConflictToastVisible();
+      }
+    );
+  });
 });

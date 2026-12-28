@@ -127,6 +127,13 @@ approverTest.describe('Payment approval view (approver role)', () => {
       await applicationListPage.bulkApproveButton.click();
       await applicationListPage.confirmBulkActionDialog();
       await expect.poll(() => acceptedIds).toEqual(['pay-pending-1']);
+      await expect(
+        page.getByText(
+          getHandlerFinnishText('applicationList.bulkApproveSuccess', {
+            count: 1,
+          })
+        )
+      ).toBeVisible();
       await expect(applicationListPage.bulkApproveButton).toBeDisabled();
 
       // Bulk reject with structured reason.
@@ -149,12 +156,26 @@ approverTest.describe('Payment approval view (approver role)', () => {
           application_ids: ['pay-pending-1'],
           rejection_reason: 'tax_debt',
         });
+      await expect(
+        page.getByText(
+          getHandlerFinnishText('applicationList.bulkRejectSuccess', {
+            count: 1,
+          })
+        )
+      ).toBeVisible();
 
       // Bulk return to handler.
       await applicationListPage.selectRowCheckbox('Maksatus Oy');
       await applicationListPage.bulkReturnToHandlerButton.click();
       await applicationListPage.confirmBulkActionDialog();
       await expect.poll(() => returnedToHandlerIds).toEqual(['pay-pending-1']);
+      await expect(
+        page.getByText(
+          getHandlerFinnishText('applicationList.bulkReturnToHandlerSuccess', {
+            count: 1,
+          })
+        )
+      ).toBeVisible();
 
       // Processed tab: return to review only enabled when all selected rows are accepted_for_payment.
       await applicationListPage.selectTab(processedTabLabel);
@@ -169,6 +190,14 @@ approverTest.describe('Payment approval view (approver role)', () => {
       await applicationListPage.bulkReturnToReviewButton.click();
       await applicationListPage.confirmBulkActionDialog();
       await expect.poll(() => returnedToReviewIds).toEqual(['pay-accepted-1']);
+      await expect(
+        page.getByText(
+          getHandlerFinnishText(
+            'applicationList.bulkReturnToPaymentReviewSuccess',
+            { count: 1 }
+          )
+        )
+      ).toBeVisible();
 
       // Payment Errors tab: shows info notification and no selection checkboxes.
       await applicationListPage.selectTab(paymentErrorsTabLabel);

@@ -4,7 +4,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useTranslation } from 'next-i18next';
-import { toast } from 'react-toastify';
+import showErrorToast from 'shared/components/toast/show-error-toast';
 import useBackendAPI from 'shared/hooks/useBackendAPI';
 
 import { ApplicationListType, BaseApplication } from '../../types/application';
@@ -48,9 +48,15 @@ const useAssignApplicationMutation = (
         );
       }
       if (error?.response?.status === 409) {
-        toast.error(t('common:application.assignConflict'));
+        showErrorToast(
+          t('common:application.assignConflict'),
+          t('common:application.assignConflictText')
+        );
       } else {
-        toast.error(t('common:error.generic'));
+        showErrorToast(
+          t('common:error.generic.label'),
+          t('common:error.generic.text')
+        );
       }
     },
   });

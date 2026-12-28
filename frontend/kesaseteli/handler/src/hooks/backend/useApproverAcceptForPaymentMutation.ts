@@ -6,7 +6,9 @@ import {
 import { isAxiosError } from 'axios';
 import { BackendEndpoint } from 'kesaseteli-shared/backend-api/backend-api';
 import { useTranslation } from 'next-i18next';
-import { toast } from 'react-toastify';
+import showErrorToast from 'shared/components/toast/show-error-toast';
+import showSuccessToast from 'shared/components/toast/show-success-toast';
+import hdsToast from 'shared/components/toast/Toast';
 import useBackendAPI from 'shared/hooks/useBackendAPI';
 
 import { ApproverBulkActionResult } from '../../types/application';
@@ -32,18 +34,22 @@ const useApproverAcceptForPaymentMutation = (
       ),
     onSuccess: (data) => {
       if (data.successful_ids.length > 0) {
-        toast.success(
+        showSuccessToast(
           t('common:applicationList.bulkApproveSuccess', {
             count: data.successful_ids.length,
-          })
+          }),
+          ''
         );
       }
       if (data.failed_ids.length > 0) {
-        toast.warning(
-          t('common:applicationList.bulkApproveFailed', {
+        hdsToast({
+          autoDismissTime: 5000,
+          type: 'alert',
+          labelText: t('common:applicationList.bulkApproveFailed', {
             count: data.failed_ids.length,
-          })
-        );
+          }),
+          text: null,
+        });
       }
       params?.onSuccess?.();
     },
@@ -54,11 +60,17 @@ const useApproverAcceptForPaymentMutation = (
           | undefined;
         const message = data?.application_ids;
         if (message) {
-          toast.error(Array.isArray(message) ? message.join(' ') : message);
+          showErrorToast(
+            Array.isArray(message) ? message.join(' ') : message,
+            null
+          );
           return;
         }
       }
-      toast.error(t('common:error.generic.label'));
+      showErrorToast(
+        t('common:error.generic.label'),
+        t('common:error.generic.text')
+      );
     },
     onSettled: async () => {
       await queryClient.invalidateQueries({
