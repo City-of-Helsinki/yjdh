@@ -20,6 +20,7 @@ jest.mock('kesaseteli/handler/hooks/backend/useMessageTemplatesQuery', () => ({
 let currentPermissions = {
   canAddAttachmentComments: true,
   canAddExternalMessage: true,
+  canRequestAdditionalInfo: true,
 };
 
 jest.mock('kesaseteli/handler/contexts/HandlerPermissionsContext', () => ({
@@ -42,6 +43,7 @@ describe('NoteForm', () => {
     currentPermissions = {
       canAddAttachmentComments: true,
       canAddExternalMessage: true,
+      canRequestAdditionalInfo: true,
     };
     mockUseMessageTemplatesQuery.mockImplementation((targetGroup: string) => ({
       data:
@@ -49,7 +51,16 @@ describe('NoteForm', () => {
           ? [
               {
                 id: '1',
+                tag: 'missing_signatures',
                 heading: 'Employer Template Heading',
+                text: 'Employer Template Text',
+                target_group: 'employer',
+                language: 'fi',
+              },
+              {
+                id: '1b',
+                tag: 'thank_you',
+                heading: 'Thank You Template Heading',
                 text: 'Employer Template Text',
                 target_group: 'employer',
                 language: 'fi',
@@ -58,6 +69,7 @@ describe('NoteForm', () => {
           : [
               {
                 id: '2',
+                tag: 'not_from_helsinki',
                 heading: 'Youth Template Heading',
                 text: 'Youth Template Text',
                 target_group: 'youth',
@@ -166,6 +178,7 @@ describe('NoteForm', () => {
       currentPermissions = {
         canAddAttachmentComments: false,
         canAddExternalMessage: true,
+        canRequestAdditionalInfo: true,
       };
 
       renderComponent(
@@ -190,6 +203,7 @@ describe('NoteForm', () => {
       currentPermissions = {
         canAddAttachmentComments: true,
         canAddExternalMessage: false,
+        canRequestAdditionalInfo: false,
       };
 
       renderComponent(
@@ -329,6 +343,44 @@ describe('NoteForm', () => {
       const textArea = screen.getByLabelText(/kirjoita huomio/i);
       expect(textArea).toHaveValue('Youth Template Text');
     });
+
+    it('toggles additional info requested checkbox by template tag and selects by id', async () => {
+      renderComponent(
+        <NoteForm
+          targetType={NoteTargetType.EMPLOYER_APPLICATION}
+          targetId="emp-1"
+          onSubmit={mockSubmit}
+          isLoading={false}
+        />
+      );
+
+      await userEvent.click(screen.getByLabelText(/ulkoinen viesti/i));
+      const checkbox = screen.getByLabelText(
+        /siirrä hakemus "lisätietoja pyydetty" -tilaan/i
+      );
+      expect(checkbox).not.toBeChecked();
+
+      const combobox = screen.getByRole('combobox', {
+        name: /valitse viestipohja/i,
+      });
+      await userEvent.click(combobox);
+      await userEvent.click(
+        await screen.findByRole('option', {
+          name: /employer template heading/i,
+        })
+      );
+      expect(checkbox).toBeChecked();
+
+      await userEvent.click(
+        await screen.findByRole('option', {
+          name: /thank you template heading/i,
+        })
+      );
+      expect(checkbox).not.toBeChecked();
+      expect(screen.getByLabelText(/kirjoita huomio/i)).toHaveValue(
+        'Employer Template Text'
+      );
+    });
   });
 
   describe('Edit Mode', () => {
@@ -402,6 +454,7 @@ describe('NoteForm', () => {
       currentPermissions = {
         canAddAttachmentComments: true,
         canAddExternalMessage: false,
+        canRequestAdditionalInfo: false,
       };
 
       const note = {

@@ -24,6 +24,10 @@ import {
   UpdateNotePayload,
 } from '../../types/note';
 import {
+  MessageTargetGroup,
+  THANK_YOU_TEMPLATE_TAG,
+} from '../../types/template';
+import {
   $CharCounter,
   $CheckboxContainer,
   $FormActions,
@@ -65,9 +69,12 @@ const NoteForm: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { canAddExternalMessage, canRequestAdditionalInfo, hasNotePermission } = useHandlerPermissions();
+  const { canAddExternalMessage, canRequestAdditionalInfo, hasNotePermission } =
+    useHandlerPermissions();
   const targetGroup =
-    targetType === NoteTargetType.EMPLOYER_APPLICATION ? 'employer' : 'youth';
+    targetType === NoteTargetType.EMPLOYER_APPLICATION
+      ? MessageTargetGroup.EMPLOYER
+      : MessageTargetGroup.YOUTH;
   const { data: templates = [] } = useMessageTemplatesQuery(
     targetGroup,
     applicationLanguage
@@ -80,13 +87,17 @@ const NoteForm: React.FC<Props> = ({
   const [isImportant, setIsImportant] = useState(
     initialNote?.is_important || false
   );
-  const [markAsAdditionalInfoRequested, setMarkAsAdditionalInfoRequested] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<string | undefined>('');
+  const [markAsAdditionalInfoRequested, setMarkAsAdditionalInfoRequested] =
+    useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<string | undefined>(
+    ''
+  );
 
   const isEditing = Boolean(initialNote);
 
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
-  const [isSuspiciousStringDialogOpen, setIsSuspiciousStringDialogOpen] = useState(false);
+  const [isSuspiciousStringDialogOpen, setIsSuspiciousStringDialogOpen] =
+    useState(false);
 
   const shouldSubmitAdditionalInfoRequested =
     targetType === NoteTargetType.EMPLOYER_APPLICATION &&
@@ -151,7 +162,10 @@ const NoteForm: React.FC<Props> = ({
     e.preventDefault();
     if (!content.trim()) return;
 
-    if (noteType === NoteType.EXTERNAL_MESSAGE && hasSuspiciousString(content)) {
+    if (
+      noteType === NoteType.EXTERNAL_MESSAGE &&
+      hasSuspiciousString(content)
+    ) {
       setIsSuspiciousStringDialogOpen(true);
       return;
     }
@@ -179,7 +193,7 @@ const NoteForm: React.FC<Props> = ({
   const getMessageTemplates = (): { label: string; value: string }[] =>
     templates.map((template) => ({
       label: template.heading,
-      value: template.text,
+      value: template.id,
     }));
 
   const handleConfirmSend = (): void => {
@@ -228,9 +242,17 @@ const NoteForm: React.FC<Props> = ({
               selectedOptions: Array<{ label: string; value: string }>
             ) => {
               const selected = selectedOptions[0];
-              if (selected) {
-                setSelectedTemplate(selected.value);
-                setContent(selected.value);
+              const template = templates.find(
+                (item) => item.id === selected?.value
+              );
+              if (template) {
+                setSelectedTemplate(template.id);
+                setContent(template.text);
+                if (targetType === NoteTargetType.EMPLOYER_APPLICATION) {
+                  setMarkAsAdditionalInfoRequested(
+                    template.tag !== THANK_YOU_TEMPLATE_TAG
+                  );
+                }
               }
             }}
           />
