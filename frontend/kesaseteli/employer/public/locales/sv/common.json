@@ -336,6 +336,7 @@
     "employerApplicationsDescription": "Följande arbetsgivaransökningar har länkats till denna ungas ansökan.",
     "employerApplicationLinkText": "Öppna arbetsgivarens {{companyName}} ansökan ({{date}})",
     "multipleVouchersNotification": "Till denna ansökan har i undantagsfall länkats flera sommarsedlar. Detta avviker från nuvarande praxis och beror på tidigare datamodell- och användargränssnittslösningar.",
+    "noVouchersNotification": "Inga sommarsedlar har länkats till denna ansökan.",
     "company": "Företag",
     "business_id": "FO-nummer",
     "industry": "Bransch",
@@ -450,5 +451,8 @@
     "success": "Bilagan har lagts till",
     "employment_contract": "Arbetskontrakt",
     "payslip": "Lönebesked"
+  },
+  "common": {
+    "close": "Stäng"
   }
 }

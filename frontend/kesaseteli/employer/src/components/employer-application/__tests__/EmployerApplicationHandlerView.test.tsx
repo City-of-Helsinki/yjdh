@@ -407,7 +407,7 @@ describe('EmployerApplicationHandlerView', () => {
     expect(screen.getByText(/15\.5\.2024/)).toBeInTheDocument();
   });
 
-  it('renders a fallback placeholder when there are no vouchers', () => {
+  it('renders application details and an info notification when there are no vouchers', () => {
     renderComponent(
       <EmployerApplicationHandlerView
         application={{
@@ -416,7 +416,16 @@ describe('EmployerApplicationHandlerView', () => {
         }}
       />
     );
-    expect(screen.getByTestId('no-vouchers')).toBeInTheDocument();
+    expect(screen.getByTestId('no-vouchers')).toHaveTextContent(
+      /tähän hakemukseen ei ole liitetty kesäseteleitä/i
+    );
+    expect(screen.getByText('Testiyritys Oy')).toBeInTheDocument();
+    expect(screen.getByText('Testi Henkilö')).toBeInTheDocument();
+    expect(screen.getByText('FI12 3456 7890 1234 56')).toBeInTheDocument();
+    expect(screen.queryByText(/nuoren tiedot/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/kesäsetelin sarjanumero/i)
+    ).not.toBeInTheDocument();
   });
 
   it('renders youth/student details', () => {
