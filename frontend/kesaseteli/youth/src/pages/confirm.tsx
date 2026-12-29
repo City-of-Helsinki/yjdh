@@ -1,6 +1,7 @@
+import { ButtonPresetTheme } from 'hds-react';
 import useRequestAdditionalInfoVerificationQuery from 'kesaseteli/youth/hooks/backend/useRequestAdditionalInfoVerificationQuery';
 import useVerifyAdditionalInfoQuery from 'kesaseteli/youth/hooks/backend/useVerifyAdditionalInfoQuery';
-import { ButtonPresetTheme } from 'hds-react';
+import TextInput from 'kesaseteli-shared/components/forms/inputs/TextInput';
 import { GetStaticProps, NextPage } from 'next';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
@@ -8,7 +9,6 @@ import React from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import Button from 'shared/components/button/Button';
 import Container from 'shared/components/container/Container';
-import TextInput from 'kesaseteli-shared/components/forms/inputs/TextInput';
 import SaveFormButton from 'shared/components/forms/buttons/SaveFormButton';
 import Heading from 'shared/components/forms/heading/Heading';
 import FormSection from 'shared/components/forms/section/FormSection';
