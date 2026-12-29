@@ -1557,6 +1557,92 @@ def test_youth_application_additional_info_request_email_sending(api_client, lan
 
 
 @pytest.mark.django_db
+def test_youth_application_request_verification_sends_email(api_client):
+    youth_application = AdditionalInfoRequestedYouthApplicationFactory()
+    request_url = reverse_youth_application_action(
+        "request-verification", youth_application.pk
+    )
+
+    with mock.patch.object(
+        YouthApplication,
+        "send_additional_info_verification_email",
+        return_value=True,
+    ) as send_email:
+        response = api_client.post(request_url)
+
+    assert response.status_code == status.HTTP_200_OK
+    send_email.assert_called_once()
+
+
+@pytest.mark.django_db
+def test_youth_application_request_verification_rejects_invalid_status(api_client):
+    youth_application = AcceptedYouthApplicationFactory()
+    request_url = reverse_youth_application_action(
+        "request-verification", youth_application.pk
+    )
+
+    response = api_client.post(request_url)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "cannot be requested" in response.data["detail"]
+
+
+@pytest.mark.django_db
+def test_youth_application_request_verification_returns_500_when_email_fails(
+    api_client,
+):
+    youth_application = AdditionalInfoRequestedYouthApplicationFactory()
+    request_url = reverse_youth_application_action(
+        "request-verification", youth_application.pk
+    )
+
+    with mock.patch.object(
+        YouthApplication,
+        "send_additional_info_verification_email",
+        return_value=False,
+    ):
+        response = api_client.post(request_url)
+
+    assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+    assert response.data == {"detail": "Failed to send verification email."}
+
+
+@pytest.mark.django_db
+def test_youth_application_verify_sets_verified_session(api_client):
+    youth_application = AdditionalInfoRequestedYouthApplicationFactory()
+    token = mock.Mock()
+    active_tokens = mock.Mock(first=mock.Mock(return_value=token))
+    verify_url = reverse_youth_application_action("verify", youth_application.pk)
+
+    with mock.patch(
+        "applications.api.v1.views.VerificationToken.objects.active_for",
+        return_value=active_tokens,
+    ) as active_for:
+        response = api_client.post(verify_url, {"code": "123456"})
+
+    assert response.status_code == status.HTTP_200_OK
+    active_for.assert_called_once()
+    token.consume.assert_called_once_with()
+    assert api_client.session[f"verified_youth_application_{youth_application.pk}"]
+
+
+@pytest.mark.django_db
+def test_youth_application_verify_rejects_invalid_token(api_client):
+    youth_application = AdditionalInfoRequestedYouthApplicationFactory()
+    active_tokens = mock.Mock(first=mock.Mock(return_value=None))
+    verify_url = reverse_youth_application_action("verify", youth_application.pk)
+
+    with mock.patch(
+        "applications.api.v1.views.VerificationToken.objects.active_for",
+        return_value=active_tokens,
+    ):
+        response = api_client.post(verify_url, {"code": "123456"})
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "invalid or expired" in response.data["detail"]
+
+
+@pytest.mark.django_db
 @override_settings(
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
     NEXT_PUBLIC_MOCK_FLAG=True,
