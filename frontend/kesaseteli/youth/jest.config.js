@@ -25,4 +25,8 @@ module.exports = {
     '!./src/types/**/*',
     '!./src/utils/test-utils/**/*',
   ],
+  testPathIgnorePatterns: [
+    ...sharedConfig.testPathIgnorePatterns,
+    '<rootDir>/browser-tests/',
+  ],
 };
