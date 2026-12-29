@@ -1,6 +1,7 @@
 const sharedConfig = require('../../jest.config.js');
 module.exports = {
   ...sharedConfig,
+  coverageProvider: 'v8',
   moduleNameMapper: {
     ...sharedConfig.moduleNameMapper,
     [`^shared\/(.*)$`]: '<rootDir>/../../shared/src/$1',
@@ -20,7 +21,6 @@ module.exports = {
   ],
   collectCoverageFrom: [
     './src/**/*.{ts,tsx,js,jsx}',
-    '!./src/pages/**/*',
     '!./src/**/*.sc.ts',
     '!./src/types/**/*',
     '!./src/utils/test-utils/**/*',
