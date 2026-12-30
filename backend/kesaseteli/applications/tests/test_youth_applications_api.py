@@ -394,7 +394,7 @@ def test_youth_applications_not_allowed_methods(
         (False, superuser_client, 302, RedirectTo.handler_process),
         # With mock flag
         (True, unauth_api_client, 302, RedirectTo.adfs_login),
-        (True, api_client, 302, RedirectTo.handler_process),
+        (True, api_client, 302, RedirectTo.handler_403),
         (True, staff_client, 302, RedirectTo.handler_process),
         (True, superuser_client, 302, RedirectTo.handler_process),
     ],
@@ -433,7 +433,7 @@ def test_youth_applications_process_valid_pk(
         (False, superuser_client, 200, None),
         # With mock flag
         (True, unauth_api_client, 302, RedirectTo.adfs_login),
-        (True, api_client, 200, None),
+        (True, api_client, 302, RedirectTo.handler_403),
         (True, staff_client, 200, None),
         (True, superuser_client, 200, None),
     ],
@@ -471,7 +471,7 @@ def test_youth_applications_detail_valid_pk(
         (False, superuser_client, 404, None),
         # With mock flag
         (True, unauth_api_client, 302, RedirectTo.adfs_login),
-        (True, api_client, 404, None),
+        (True, api_client, 302, RedirectTo.handler_403),
         (True, staff_client, 404, None),
         (True, superuser_client, 404, None),
     ],
@@ -566,19 +566,21 @@ def test_youth_applications_status_valid_pk(
 @pytest.mark.django_db
 @override_settings(NEXT_PUBLIC_MOCK_FLAG=True)
 @pytest.mark.parametrize("field", get_handler_fields())
-def test_youth_applications_detail_response_field(api_client, youth_application, field):
-    response = api_client.get(get_detail_url(pk=youth_application.pk))
+def test_youth_applications_detail_response_field(
+    staff_client, youth_application, field
+):
+    response = staff_client.get(get_detail_url(pk=youth_application.pk))
     assert field in response.data
 
 
 @pytest.mark.django_db
 @override_settings(NEXT_PUBLIC_MOCK_FLAG=True)
 def test_youth_applications_detail_response_includes_summer_voucher_serial_number(
-    api_client,
+    staff_client,
 ):
     youth_application = AcceptedYouthApplicationFactory.create()
 
-    response = api_client.get(get_detail_url(pk=youth_application.pk))
+    response = staff_client.get(get_detail_url(pk=youth_application.pk))
 
     assert response.data["summer_voucher_serial_number"] == (
         youth_application.youth_summer_voucher.user_showable_serial_number
@@ -599,7 +601,7 @@ def test_youth_applications_detail_response_includes_summer_voucher_serial_numbe
     ],
 )
 def test_youth_applications_detail_update_encrypted_handler_vtj_json(
-    api_client, youth_application_factory, expect_encrypted_handler_vtj_json_update
+    staff_client, youth_application_factory, expect_encrypted_handler_vtj_json_update
 ):
     youth_application = youth_application_factory.create()
     old_encrypted_handler_vtj_json = youth_application.encrypted_handler_vtj_json
@@ -608,7 +610,7 @@ def test_youth_applications_detail_update_encrypted_handler_vtj_json(
         "applications.services.VTJService.fetch_vtj_json",
         return_value='{"test": "override"}',
     ) as mock_fetch_vtj_json:
-        response = api_client.get(get_detail_url(pk=youth_application.pk))
+        response = staff_client.get(get_detail_url(pk=youth_application.pk))
         if expect_encrypted_handler_vtj_json_update:
             mock_fetch_vtj_json.assert_called_once()
         else:
@@ -654,7 +656,7 @@ def test_youth_applications_detail_update_encrypted_handler_vtj_json(
 def test_youth_applications_detail_fetch_vtj_json_end_user(
     api_client, username, user_pk, expected_end_user
 ):
-    user = UserFactory(pk=user_pk, username=username)
+    user = UserFactory(pk=user_pk, username=username, is_staff=True)
     user.refresh_from_db()
     assert str(user.pk) == user_pk
     api_client.force_authenticate(user=user)
@@ -691,7 +693,6 @@ def test_youth_application_post_fetch_vtj_json_empty_end_user(api_client):
 
 
 @pytest.mark.django_db
-@override_settings(NEXT_PUBLIC_MOCK_FLAG=True)
 @pytest.mark.parametrize(
     "vtj_json_field_name", YouthApplicationSerializer.Meta.vtj_data_fields
 )
@@ -704,16 +705,17 @@ def test_youth_application_post_fetch_vtj_json_empty_end_user(api_client):
     ],
 )
 def test_youth_applications_detail_vtj_data_fields(
-    api_client,
+    staff_client,
     vtj_json_field_name,
     input_vtj_json_field_value,
     expected_output_vtj_json_field_value,
 ):
     YouthApplication._meta.get_field(vtj_json_field_name)  # Check that field exists
     app = YouthApplicationFactory.create(
-        **{vtj_json_field_name: input_vtj_json_field_value}
+        status=YouthApplicationStatus.ACCEPTED,
+        **{vtj_json_field_name: input_vtj_json_field_value},
     )
-    response = api_client.get(get_detail_url(pk=app.pk))
+    response = staff_client.get(get_detail_url(pk=app.pk))
     output_vtj_json_field_value = response.data[vtj_json_field_name]
     assert output_vtj_json_field_value == expected_output_vtj_json_field_value
 
@@ -1672,9 +1674,9 @@ def test_youth_application_processing_email_language_after_additional_info(
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
 )
 @pytest.mark.parametrize("language", get_supported_languages())
-def test_youth_summer_voucher_email_language(api_client, language):
+def test_youth_summer_voucher_email_language(staff_client, language):
     acceptable_youth_application = AcceptableYouthApplicationFactory(language=language)
-    api_client.patch(
+    staff_client.patch(
         get_accept_url(acceptable_youth_application.pk),
         data=json.dumps(get_test_handling_data()),
         content_type="application/json",
@@ -1711,10 +1713,10 @@ def test_youth_summer_voucher_email_language(api_client, language):
     HANDLER_EMAIL="Test handler <testhandler@hel.fi>",
 )
 @pytest.mark.parametrize("language", get_supported_languages())
-def test_youth_summer_voucher_email_sending(api_client, language):
+def test_youth_summer_voucher_email_sending(staff_client, language):
     acceptable_youth_application = AcceptableYouthApplicationFactory(language=language)
     start_mail_count = len(mail.outbox)
-    api_client.patch(
+    staff_client.patch(
         get_accept_url(acceptable_youth_application.pk),
         data=json.dumps(get_test_handling_data()),
         content_type="application/json",
@@ -1739,9 +1741,9 @@ def test_youth_summer_voucher_email_sending(api_client, language):
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
 )
 @pytest.mark.parametrize("language", get_supported_languages())
-def test_youth_summer_voucher_email_type(api_client, language):
+def test_youth_summer_voucher_email_type(staff_client, language):
     acceptable_youth_application = AcceptableYouthApplicationFactory(language=language)
-    api_client.patch(
+    staff_client.patch(
         get_accept_url(acceptable_youth_application.pk),
         data=json.dumps(get_test_handling_data()),
         content_type="application/json",
@@ -1761,9 +1763,9 @@ def test_youth_summer_voucher_email_type(api_client, language):
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
 )
 @pytest.mark.parametrize("language", get_supported_languages())
-def test_youth_summer_voucher_email_plaintext_html_similarity(api_client, language):
+def test_youth_summer_voucher_email_plaintext_html_similarity(staff_client, language):
     acceptable_youth_application = AcceptableYouthApplicationFactory(language=language)
-    api_client.patch(
+    staff_client.patch(
         get_accept_url(acceptable_youth_application.pk),
         data=json.dumps(get_test_handling_data()),
         content_type="application/json",
@@ -1790,9 +1792,9 @@ def test_youth_summer_voucher_email_plaintext_html_similarity(api_client, langua
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
 )
 @pytest.mark.parametrize("language", get_supported_languages())
-def test_youth_summer_voucher_email_html_content(api_client, language):
+def test_youth_summer_voucher_email_html_content(staff_client, language):
     acceptable_youth_application = AcceptableYouthApplicationFactory(language=language)
-    api_client.patch(
+    staff_client.patch(
         get_accept_url(acceptable_youth_application.pk),
         data=json.dumps(get_test_handling_data()),
         content_type="application/json",
@@ -1817,9 +1819,9 @@ def test_youth_summer_voucher_email_html_content(api_client, language):
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
 )
 @pytest.mark.parametrize("language", get_supported_languages())
-def test_youth_summer_voucher_email_plaintext_content(api_client, language):
+def test_youth_summer_voucher_email_plaintext_content(staff_client, language):
     acceptable_youth_application = AcceptableYouthApplicationFactory(language=language)
-    api_client.patch(
+    staff_client.patch(
         get_accept_url(acceptable_youth_application.pk),
         data=json.dumps(get_test_handling_data()),
         content_type="application/json",
@@ -1846,7 +1848,7 @@ def test_youth_summer_voucher_email_plaintext_content(api_client, language):
 )
 @pytest.mark.parametrize("language", get_supported_languages())
 def test_youth_applications_accept_acceptable_with_invalid_smtp_server(
-    api_client, user, language
+    staff_client, staff_user, language
 ):
     # Use an email address which uses a reserved domain name (See RFC 2606)
     # so even if it'd be sent to an SMTP server it wouldn't go anywhere
@@ -1855,12 +1857,12 @@ def test_youth_applications_accept_acceptable_with_invalid_smtp_server(
     )
     assert not acceptable_youth_application.is_accepted
     assert acceptable_youth_application.can_accept_manually(
-        handler=user,
+        handler=staff_user,
         encrypted_handler_vtj_json=json.dumps(
             get_test_handling_data()["encrypted_handler_vtj_json"]
         ),
     )
-    response = api_client.patch(
+    response = staff_client.patch(
         get_accept_url(acceptable_youth_application.pk),
         data=json.dumps(get_test_handling_data()),
         content_type="application/json",
@@ -2216,7 +2218,7 @@ def test_youth_application_post_success(
         (False, superuser_client, 200, None),
         # With mock flag
         (True, unauth_api_client, 302, RedirectTo.adfs_login),
-        (True, api_client, 200, None),
+        (True, api_client, 302, RedirectTo.handler_403),
         (True, staff_client, 200, None),
         (True, superuser_client, 200, None),
     ],
@@ -2431,7 +2433,7 @@ def test_youth_applications_resend_voucher_requires_accepted_application(
         (False, superuser_client, 400, None),
         # With mock flag
         (True, unauth_api_client, 302, RedirectTo.adfs_login),
-        (True, api_client, 400, None),
+        (True, api_client, 302, RedirectTo.handler_403),
         (True, staff_client, 400, None),
         (True, superuser_client, 400, None),
     ],
@@ -2485,7 +2487,7 @@ def test_youth_applications_handle_handled(
         (False, superuser_client, 200, None),
         # With mock flag
         (True, unauth_api_client, 302, RedirectTo.adfs_login),
-        (True, api_client, 200, None),
+        (True, api_client, 302, RedirectTo.handler_403),
         (True, staff_client, 200, None),
         (True, superuser_client, 200, None),
     ],
@@ -3231,39 +3233,175 @@ def test_employer_applications_field_accessible_to_handler(
 
 
 @pytest.mark.django_db
-def test_employer_applications_field_accessible_to_regular_user_with_mock_flag(
+def test_employer_applications_field_denied_to_regular_user_with_mock_flag(
     api_client,
     settings,
 ):
+    """Confirm a non-staff authenticated user cannot access the youth application
+    detail endpoint (redirected to 403 for HTML, 403 for JSON) even when
+    NEXT_PUBLIC_MOCK_FLAG is enabled."""
     settings.NEXT_PUBLIC_MOCK_FLAG = True
 
-    # Create a youth application and an associated youth summer voucher
     youth_application = AcceptedYouthApplicationFactory.create()
-    youth_application.refresh_from_db()
-    youth_voucher = youth_application.youth_summer_voucher
-
-    # Create a linked employer application and an associated employer summer voucher
-    employer_app = EmployerApplicationFactory.create(
-        company__name="Test Company", company__business_id="1234567-8"
-    )
-    EmployerSummerVoucherFactory.create(
-        application=employer_app,
-        youth_summer_voucher_id=youth_voucher.summer_voucher_serial_number,
-    )
-
     detail_url = get_detail_url(youth_application.pk)
 
-    response = api_client.get(detail_url)
-    assert response.status_code == status.HTTP_200_OK
-
-    employer_apps = response.data.get("employer_applications")
-    assert len(employer_apps) == 1
-
-    linked_app = employer_apps[0]
-    assert str(linked_app["id"]) == str(employer_app.id)
-    assert linked_app["company_name"] == "Test Company"
-    assert linked_app["company_business_id"] == "1234567-8"
-    assert (
-        linked_app["summer_voucher_serial_number"]
-        == youth_voucher.user_showable_serial_number
+    browser_response = api_client.get(detail_url)
+    assert browser_response.status_code == status.HTTP_302_FOUND
+    assert browser_response.url == RedirectTo.get_redirect_url(
+        RedirectTo.handler_403, "detail", youth_application.pk
     )
+
+    api_response = api_client.get(detail_url, HTTP_ACCEPT="application/json")
+    assert api_response.status_code == status.HTTP_403_FORBIDDEN
+
+
+@pytest.mark.django_db
+@override_settings(
+    NEXT_PUBLIC_MOCK_FLAG=True,
+    NEXT_PUBLIC_DISABLE_VTJ=False,
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+)
+def test_youth_application_full_lifecycle_additional_info_to_handler_accept(
+    unauth_api_client,
+    staff_client,
+    staff_user,
+    make_youth_application_activation_link_unexpired,
+):
+    """
+    Full real-DB lifecycle: anonymous youth submits outside-Helsinki application ->
+    activates -> submits additional info -> staff handler accepts -> voucher issued.
+    """
+    ssn = get_random_social_security_number_for_year(year=date.today().year - 16)
+    payload = {
+        "first_name": "VTJ-testi",
+        "last_name": "Kotikunta Utsjoki",
+        "social_security_number": ssn,
+        "school": "Testikoulu",
+        "is_unlisted_school": True,
+        "email": "lifecycle-accept@example.com",
+        "phone_number": "0401234567",
+        "postcode": "00100",
+        "language": "fi",
+        "target_group": YouthApplicationFactory.build().target_group,
+    }
+    create_response = unauth_api_client.post(get_list_url(), payload, format="json")
+    assert create_response.status_code == status.HTTP_201_CREATED
+    app_id = create_response.data["id"]
+
+    activate_response = unauth_api_client.get(get_activation_url(app_id))
+    assert activate_response.status_code == status.HTTP_302_FOUND
+    assert f"/additional_info?id={app_id}" in activate_response.url
+
+    additional_info_response = unauth_api_client.post(
+        get_additional_info_url(app_id),
+        data=json.dumps(get_test_additional_info()),
+        content_type="application/json",
+    )
+    assert additional_info_response.status_code == status.HTTP_201_CREATED
+
+    accept_response = staff_client.patch(
+        get_accept_url(app_id),
+        data=json.dumps(get_test_handling_data()),
+        content_type="application/json",
+    )
+    assert accept_response.status_code == status.HTTP_200_OK
+
+    app = YouthApplication.objects.get(pk=app_id)
+    assert app.status == YouthApplicationStatus.ACCEPTED
+    assert app.handler == staff_user
+    assert app.handled_at is not None
+    assert app.has_youth_summer_voucher
+    assert app.youth_summer_voucher.user_showable_serial_number
+
+
+@pytest.mark.django_db
+@override_settings(
+    NEXT_PUBLIC_MOCK_FLAG=True,
+    NEXT_PUBLIC_DISABLE_VTJ=False,
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+)
+@pytest.mark.parametrize("reuse_field", ["social_security_number", "email"])
+def test_youth_application_full_lifecycle_handler_reject_then_resubmit(
+    unauth_api_client,
+    staff_client,
+    make_youth_application_activation_link_unexpired,
+    reuse_field,
+):
+    """
+    Full real-DB lifecycle: after a staff handler rejects an application,
+    an anonymous youth can re-submit with the same SSN or same email and activate.
+    """
+    birth_year = date.today().year - 16
+    first_ssn = get_random_social_security_number_for_year(year=birth_year)
+    first_email = f"lifecycle-reject-{reuse_field}@example.com"
+    target_group = YouthApplicationFactory.build().target_group
+
+    first_payload = {
+        "first_name": "VTJ-testi",
+        "last_name": "Kotikunta Utsjoki",
+        "social_security_number": first_ssn,
+        "school": "Testikoulu",
+        "is_unlisted_school": True,
+        "email": first_email,
+        "phone_number": "0401234567",
+        "postcode": "00100",
+        "language": "fi",
+        "target_group": target_group,
+    }
+    first_create = unauth_api_client.post(get_list_url(), first_payload, format="json")
+    assert first_create.status_code == status.HTTP_201_CREATED
+    first_id = first_create.data["id"]
+
+    assert (
+        unauth_api_client.get(get_activation_url(first_id)).status_code
+        == status.HTTP_302_FOUND
+    )
+    assert (
+        unauth_api_client.post(
+            get_additional_info_url(first_id),
+            data=json.dumps(get_test_additional_info()),
+            content_type="application/json",
+        ).status_code
+        == status.HTTP_201_CREATED
+    )
+
+    reject_response = staff_client.patch(
+        reverse_youth_application_action("reject", first_id),
+        data=json.dumps(get_test_handling_data()),
+        content_type="application/json",
+    )
+    assert reject_response.status_code == status.HTTP_200_OK
+    assert (
+        YouthApplication.objects.get(pk=first_id).status
+        == YouthApplicationStatus.REJECTED
+    )
+
+    second_ssn = (
+        first_ssn
+        if reuse_field == "social_security_number"
+        else get_random_social_security_number_for_year(year=birth_year)
+    )
+    second_email = (
+        first_email
+        if reuse_field == "email"
+        else f"lifecycle-reapply-{reuse_field}@example.com"
+    )
+    second_payload = {
+        **first_payload,
+        "last_name": "Kotikunta Helsinki",
+        "social_security_number": second_ssn,
+        "email": second_email,
+    }
+    second_create = unauth_api_client.post(
+        get_list_url(), second_payload, format="json"
+    )
+    assert second_create.status_code == status.HTTP_201_CREATED
+    second_id = second_create.data["id"]
+
+    second_activate = unauth_api_client.get(get_activation_url(second_id))
+    assert second_activate.status_code == status.HTTP_302_FOUND
+    assert second_activate.url.endswith("/accepted")
+
+    second_app = YouthApplication.objects.get(pk=second_id)
+    assert second_app.status == YouthApplicationStatus.ACCEPTED
+    assert second_app.has_youth_summer_voucher

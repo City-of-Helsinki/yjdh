@@ -27,24 +27,13 @@ class HandlerPermission(BasePermission):
     """
 
     @staticmethod
-    def allow_empty_handler() -> bool:
-        """
-        Is an empty handler user allowed?
-        """
-        return settings.NEXT_PUBLIC_MOCK_FLAG
-
-    @staticmethod
     def get_handler_users_queryset():
         """
         Queryset of the users who have permission to act as handlers for youth
         applications / youth summer vouchers.
 
-        :return: All users if NEXT_PUBLIC_MOCK_FLAG setting is set, otherwise
-            active users who are staff or superuser users.
+        :return: Active users who are staff or superuser users.
         """
-        if settings.NEXT_PUBLIC_MOCK_FLAG:
-            return get_user_model().objects.all()
-
         return get_user_model().objects.filter(
             Q(is_active=True) & (Q(is_staff=True) | Q(is_superuser=True))
         )
@@ -55,23 +44,12 @@ class HandlerPermission(BasePermission):
         Does the user have permission to act as a handler for youth
         applications / youth summer vouchers?
 
-        :return: True if NEXT_PUBLIC_MOCK_FLAG setting is set and user is
-            authenticated, or user is an active staff or superuser user,
-            otherwise False.
+        :return: True if user is an authenticated, active staff or superuser
+            user, otherwise False.
         """
         if not (user and user.is_authenticated):
             LOGGER.debug("User is not authenticated")
             return False
-
-        if settings.NEXT_PUBLIC_MOCK_FLAG:
-            # Under mock flag (local dev / testing), any authenticated user is allowed
-            # to act as a handler. This simplifies local development and satisfies
-            # test cases parametrized with non-staff authenticated clients (api_client).
-            LOGGER.info(
-                "Returning True from HandlerPermission.has_user_permission ("
-                "NEXT_PUBLIC_MOCK_FLAG is True)"
-            )
-            return True
 
         has_permission = bool(user.is_active and (user.is_staff or user.is_superuser))
         LOGGER.debug(
@@ -84,8 +62,7 @@ class HandlerPermission(BasePermission):
         """
         Does the request's user have permission to the given view?
 
-        :return: True if NEXT_PUBLIC_MOCK_FLAG setting is set and request has
-            an authenticated user, or request has an active staff or superuser
+        :return: True if request has an authenticated, active staff or superuser
             user, otherwise False.
         """
         return HandlerPermission.has_user_permission(request.user)
@@ -112,17 +89,12 @@ class ApproverPermission(BasePermission):
         accept employer applications for payment?
 
         :return: True if user is active, authenticated and either
-            NEXT_PUBLIC_MOCK_FLAG setting is set, user is superuser,
-            or they belong to any AD group listed in
+            a superuser or belongs to any AD group listed in
             ADFS_APPROVER_GROUP_UUIDS setting, otherwise False.
         """
         if not (user and user.is_active and user.is_authenticated):
             LOGGER.debug("User is not authenticated")
             return False
-
-        if settings.NEXT_PUBLIC_MOCK_FLAG:  # For local dev / testing
-            LOGGER.info("NEXT_PUBLIC_MOCK_FLAG granted approver permission")
-            return True
 
         if user.is_superuser:
             LOGGER.info("Superuser status granted approver permission")
@@ -139,8 +111,7 @@ class ApproverPermission(BasePermission):
         Does the request's user have approver permission to the given view?
 
         :return: True if request's user is active, authenticated and either
-            NEXT_PUBLIC_MOCK_FLAG setting is set, they are superuser,
-            or they belong to any AD group listed in
+            a superuser or belongs to any AD group listed in
             ADFS_APPROVER_GROUP_UUIDS setting, otherwise False.
         """
         return ApproverPermission.has_user_permission(request.user)

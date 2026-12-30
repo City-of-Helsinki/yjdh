@@ -1,9 +1,9 @@
 import { type Page, expect, test as base } from '@playwright/test';
 
 import {
-  type BackendHandlerApi,
-  createBackendHandlerApi,
-} from '../e2e/backendHandlerApi';
+  type PublicYouthApi,
+  createPublicYouthApi,
+} from '../e2e/publicYouthApi';
 import { escapeRegExp, MOCKED_BACKEND_ORIGIN } from '../mocks/corsRouteHelper';
 import {
   mockSchoolsList,
@@ -187,16 +187,16 @@ export const youthTest = baseWithPageModels.extend<{
 
 export const realBackendE2eTest = baseWithPageModels.extend<{
   acceptCookieBannerIfVisible: () => Promise<void>;
-  backendHandlerApi: BackendHandlerApi;
+  publicYouthApi: PublicYouthApi;
 }>({
   acceptCookieBannerIfVisible: async ({ page }, use) => {
     await use(() => acceptAllCookiesIfBannerVisible(page));
   },
   // eslint-disable-next-line no-empty-pattern
-  backendHandlerApi: async ({}, use) => {
+  publicYouthApi: async ({}, use) => {
     const backendUrl =
       process.env.NEXT_PUBLIC_BACKEND_URL ?? 'https://localhost:8000';
-    const api = await createBackendHandlerApi(backendUrl);
+    const api = await createPublicYouthApi(backendUrl);
     try {
       await use(api);
     } finally {
