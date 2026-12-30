@@ -9,11 +9,11 @@ import React from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import Button from 'shared/components/button/Button';
 import Container from 'shared/components/container/Container';
-import SaveFormButton from 'shared/components/forms/buttons/SaveFormButton';
 import Heading from 'shared/components/forms/heading/Heading';
 import FormSection from 'shared/components/forms/section/FormSection';
 import { $Notification } from 'shared/components/notification/Notification.sc';
 import PageLoadingSpinner from 'shared/components/pages/PageLoadingSpinner';
+import useErrorHandler from 'shared/hooks/useErrorHandler';
 import useRouterQueryParam from 'shared/hooks/useRouterQueryParam';
 import getServerSideTranslations from 'shared/i18n/get-server-side-translations';
 
@@ -25,6 +25,7 @@ const ConfirmPage: NextPage = () => {
   const { value: applicationId, isRouterLoading } = useRouterQueryParam('id');
   const requestCode = useRequestAdditionalInfoVerificationQuery(applicationId ?? '');
   const verifyCode = useVerifyAdditionalInfoQuery(applicationId ?? '');
+  const handleVerificationError = useErrorHandler();
   const methods = useForm<FormData>({ mode: 'onBlur' });
   const codeSent = requestCode.isSuccess;
 
@@ -48,8 +49,10 @@ const ConfirmPage: NextPage = () => {
       <Heading size="l" header={t('common:verification.title')} as="h1" />
       {!codeSent ? (
         <Button
+          type="button"
           theme={ButtonPresetTheme.Black}
           onClick={() => requestCode.mutate()}
+          disabled={requestCode.isPending}
           isLoading={requestCode.isPending}
         >
           {t('common:verification.sendCode')}
@@ -58,30 +61,52 @@ const ConfirmPage: NextPage = () => {
         <>
           <p>{t('common:verification.emailSent')}</p>
           <FormProvider {...methods}>
-            <form>
+            <form
+              noValidate
+              onSubmit={methods.handleSubmit((formData) => {
+                verifyCode.mutate(formData, {
+                  onSuccess: () =>
+                    void router.push(
+                      `/${router.locale ?? 'fi'}/additional_info?id=${applicationId}`
+                    ),
+                  onError: handleVerificationError,
+                });
+              })}
+            >
               <FormSection columns={1}>
                 <TextInput<FormData>
                   id="code"
                   label={t('common:verification.code')}
+                  errorText={
+                    methods.formState.errors.code
+                      ? t('common:verification.codeError')
+                      : undefined
+                  }
                   registerOptions={{
                     required: true,
                     pattern: /^\d{6}$/,
                   }}
                   autoComplete="one-time-code"
                 />
-                <SaveFormButton
-                  saveQuery={verifyCode}
+                <Button
+                  type="submit"
                   theme={ButtonPresetTheme.Black}
-                  onSuccess={() =>
-                    void router.push(
-                      `/${router.locale ?? 'fi'}/additional_info?id=${applicationId}`
-                    )
-                  }
+                  disabled={verifyCode.isPending}
+                  isLoading={verifyCode.isPending}
                 >
                   {t('common:verification.verify')}
-                </SaveFormButton>
+                </Button>
               </FormSection>
             </form>
+            <Button
+              type="button"
+              theme={ButtonPresetTheme.Black}
+              onClick={() => requestCode.mutate()}
+              disabled={requestCode.isPending}
+              isLoading={requestCode.isPending}
+            >
+              {t('common:verification.resendCode')}
+            </Button>
           </FormProvider>
         </>
       )}

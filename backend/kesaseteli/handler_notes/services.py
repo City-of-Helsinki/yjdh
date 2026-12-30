@@ -79,10 +79,12 @@ def _handle_additional_info_request(note, serializer, user):
         return
 
     target = note.content_object
-    if not isinstance(target, EmployerApplication):
+    if isinstance(target, EmployerApplication):
+        target = EmployerApplication.objects.select_for_update().get(pk=target.pk)
+    elif isinstance(target, YouthApplication):
+        target = YouthApplication.objects.select_for_update().get(pk=target.pk)
+    else:
         return
-
-    target = EmployerApplication.objects.select_for_update().get(pk=target.pk)
 
     if target.assignee_id != user.pk:
         return

@@ -748,7 +748,7 @@ def test_youth_applications_activate_unexpired_inactive_with_rejection(
     response = api_client.get(get_activation_url(app.pk))
 
     assert response.status_code == status.HTTP_302_FOUND
-    assert response.url == app.additional_info_page_url(app.pk)
+    assert response.url == app.additional_info_verification_page_url()
 
     app.refresh_from_db()
 
@@ -821,7 +821,7 @@ def test_youth_applications_activate_unexpired_inactive__vtj_enabled(
         assert response.url == app.accepted_page_url()
         assert app.status == YouthApplicationStatus.ACCEPTED
     else:
-        assert response.url == app.additional_info_page_url(app.pk)
+        assert response.url == app.additional_info_verification_page_url()
         assert app.status == YouthApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
 
 
@@ -870,7 +870,7 @@ def test_youth_applications_activate_unexpired_inactive__vtj_disabled(
     assert response.status_code == status.HTTP_302_FOUND
     app.refresh_from_db()
 
-    assert response.url == app.additional_info_page_url(app.pk)
+    assert response.url == app.additional_info_verification_page_url()
     assert app.status == YouthApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
 
     assert app.encrypted_original_vtj_json is None
@@ -926,8 +926,9 @@ def test_youth_applications_activate_unexpired_active(
         active_youth_application.status
         == YouthApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
     ):
-        assert response.url == active_youth_application.additional_info_page_url(
-            pk=active_youth_application.pk
+        assert (
+            response.url
+            == active_youth_application.additional_info_verification_page_url()
         )
     else:
         assert response.url == active_youth_application.already_activated_page_url()
@@ -1039,8 +1040,9 @@ def test_youth_applications_activate_expired_active(
         active_youth_application.status
         == YouthApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
     ):
-        assert response.url == active_youth_application.additional_info_page_url(
-            pk=active_youth_application.pk
+        assert (
+            response.url
+            == active_youth_application.additional_info_verification_page_url()
         )
     else:
         assert response.url == active_youth_application.already_activated_page_url()
@@ -1138,7 +1140,7 @@ def test_youth_applications_reactivate_unexpired_inactive(
         elif app.status == YouthApplicationStatus.ACCEPTED:
             assert response.url == app.already_activated_page_url()
         else:
-            assert response.url == app.additional_info_page_url(pk=app.pk)
+            assert response.url == app.additional_info_verification_page_url()
 
 
 @override_settings(
@@ -1640,6 +1642,23 @@ def test_youth_application_verify_rejects_invalid_token(api_client):
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "invalid or expired" in response.data["detail"]
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_youth_application_additional_info_requires_verification_for_non_handler(
+    api_client,
+):
+    youth_application = AdditionalInfoRequestedYouthApplicationFactory()
+
+    response = api_client.post(
+        get_additional_info_url(youth_application.pk),
+        data=json.dumps(get_test_additional_info()),
+        content_type="application/json",
+    )
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert "not been verified" in response.data["detail"]
 
 
 @pytest.mark.django_db

@@ -1142,7 +1142,7 @@ def test_youth_application_activate_need_additional_info(
     activate_url = reverse("v1:youthapplication-activate", kwargs={"pk": app.id})
     response = user_client.get(activate_url)
     assert response.status_code == status.HTTP_302_FOUND
-    assert response.url == app.additional_info_page_url(pk=app.id)
+    assert response.url == app.additional_info_verification_page_url()
 
 
 @override_settings(
@@ -1224,6 +1224,9 @@ def test_youth_application_additional_info_empty_post(user_client):
     results in a bad request.
     """
     app = AdditionalInfoRequestedYouthApplicationFactory()
+    session = user_client.session
+    session[f"verified_youth_application_{app.pk}"] = True
+    session.save()
     url = reverse("v1:youthapplication-additional-info", kwargs={"pk": app.id})
     assert user_client.post(url).status_code == status.HTTP_400_BAD_REQUEST
 
@@ -1237,6 +1240,9 @@ def test_youth_application_additional_info_valid_post(user_client):
     additional_info_description fields but nothing else.
     """
     app = AdditionalInfoRequestedYouthApplicationFactory()
+    session = user_client.session
+    session[f"verified_youth_application_{app.pk}"] = True
+    session.save()
     additional_info_url = reverse(
         "v1:youthapplication-additional-info", kwargs={"pk": app.id}
     )

@@ -698,9 +698,11 @@ class YouthApplicationViewSet(
     def additional_info(self, request, *args, **kwargs) -> HttpResponse:
         youth_application: YouthApplication = self.get_object().lock_for_update()
 
-        if not request.user.is_authenticated and not request.session.get(
+        is_handler = HandlerPermission.has_user_permission(request.user)
+        is_application_verified = request.session.get(
             f"verified_youth_application_{youth_application.pk}", False
-        ):
+        )
+        if not is_handler and not is_application_verified:
             return Response(
                 {"detail": _("The youth application has not been verified.")},
                 status=status.HTTP_403_FORBIDDEN,
@@ -1006,7 +1008,7 @@ class YouthApplicationViewSet(
                 and youth_application.can_set_additional_info
             ):
                 return HttpResponseRedirect(
-                    youth_application.additional_info_page_url(pk=youth_application.pk)
+                    youth_application.additional_info_verification_page_url()
                 )
             else:  # not the active non-rejected one or does not need additional info
                 return HttpResponseRedirect(
@@ -1057,7 +1059,7 @@ class YouthApplicationViewSet(
         )
         youth_application.save()
         return HttpResponseRedirect(
-            youth_application.additional_info_page_url(pk=youth_application.pk)
+            youth_application.additional_info_verification_page_url()
         )
 
     @classmethod

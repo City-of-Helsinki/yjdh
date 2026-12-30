@@ -11,7 +11,9 @@ Nytt meddelande från Kesäseteli-teamet
 <body>
     <p>Du har ett nytt meddelande angående din Sommarsedel-ansökan:</p>
     <pre>{{ message_content }}</pre>
-    <p><a href="{{ additional_info_link }}">Bekräfta att det är du och ge mer information</a></p>
+    {% if additional_info_link %}
+        <p><a href="{{ additional_info_link }}">Bekräfta att det är du och ge mer information</a></p>
+    {% endif %}
 </body>
 
 </html>

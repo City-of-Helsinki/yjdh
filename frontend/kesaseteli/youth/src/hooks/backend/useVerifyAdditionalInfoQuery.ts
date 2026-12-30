@@ -1,7 +1,6 @@
 import { useMutation, UseMutationResult } from '@tanstack/react-query';
 import { getAdditionalInfoVerificationKey } from 'kesaseteli-shared/backend-api/backend-api';
 import useBackendAPI from 'shared/hooks/useBackendAPI';
-import useErrorHandler from 'shared/hooks/useErrorHandler';
 
 const useVerifyAdditionalInfoQuery = (
   applicationId: string
@@ -12,7 +11,6 @@ const useVerifyAdditionalInfoQuery = (
       handleResponse<void>(
         axios.post(getAdditionalInfoVerificationKey(applicationId), { code })
       ),
-    onError: useErrorHandler(),
   });
 };
 

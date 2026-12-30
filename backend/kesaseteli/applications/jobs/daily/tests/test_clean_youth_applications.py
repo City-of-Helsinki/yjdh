@@ -17,6 +17,7 @@ from common.tests.factories import (
     UnhandledYouthApplicationFactory,
     YouthApplicationFactory,
 )
+from verification_tokens.models import VerificationToken
 
 
 def set_creation_date(applications, created_at):
@@ -111,6 +112,22 @@ def test_clean_rejected_youth_applications_older_than_year():
 
 
 @pytest.mark.django_db
+def test_clean_rejected_youth_applications_removes_verification_tokens():
+    application = set_creation_date(
+        [RejectedYouthApplicationFactory()], timezone.now() - relativedelta(years=1)
+    )[0]
+    VerificationToken.objects.create_token(
+        application,
+        VerificationToken.ADDITIONAL_INFO,
+        email=application.email,
+    )
+
+    clean_rejected_youth_applications.Job().execute()
+
+    assert not VerificationToken.objects.filter(object_id=str(application.pk)).exists()
+
+
+@pytest.mark.django_db
 def test_clean_all_youth_applications_older_than_five_years():
     date_five_years_ago = timezone.now() - relativedelta(years=5)
     date_under_five_years_ago = timezone.now() - relativedelta(years=5, days=-1)
@@ -168,3 +185,19 @@ def test_clean_all_youth_applications_older_than_five_years():
         assert YouthSummerVoucher.objects.filter(pk=summer_voucher.id).exists(), (
             "Newer summer vouchers should still exist"
         )
+
+
+@pytest.mark.django_db
+def test_clean_old_youth_applications_removes_verification_tokens():
+    application = set_creation_date(
+        [YouthApplicationFactory()], timezone.now() - relativedelta(years=5)
+    )[0]
+    VerificationToken.objects.create_token(
+        application,
+        VerificationToken.ADDITIONAL_INFO,
+        email=application.email,
+    )
+
+    clean_old_youth_applications.Job().execute()
+
+    assert not VerificationToken.objects.filter(object_id=str(application.pk)).exists()
