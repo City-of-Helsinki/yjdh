@@ -7,6 +7,7 @@ import renderComponent from 'kesaseteli-shared/__tests__/utils/components/render
 import React from 'react';
 
 const mockPush = jest.fn();
+const mockVerificationError = jest.fn();
 let mockLocale: string | undefined = 'sv';
 const mockRequestCode = {
   isPending: false,
@@ -41,9 +42,12 @@ jest.mock('next-i18next', () => ({
     t: (key: string) =>
       ({
         'common:verification.code': 'Verification code',
+        'common:verification.codeError':
+          'The verification code must contain six digits',
         'common:verification.emailSent': 'Verification code sent',
         'common:verification.missingApplicationId':
           'Application ID is missing',
+        'common:verification.resendCode': 'Send a new verification code',
         'common:verification.sendCode': 'Send code',
         'common:verification.title': 'Confirm identity',
         'common:verification.verify': 'Verify',
@@ -64,6 +68,11 @@ jest.mock('shared/hooks/useRouterQueryParam', () => ({
     mockUseRouterQueryParam(queryParam);
     return mockRouterQueryParam;
   },
+}));
+
+jest.mock('shared/hooks/useErrorHandler', () => ({
+  __esModule: true,
+  default: () => mockVerificationError,
 }));
 
 jest.mock(
@@ -91,6 +100,7 @@ jest.mock(
 describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
   beforeEach(() => {
     mockPush.mockReset();
+    mockVerificationError.mockReset();
     mockLocale = 'sv';
     mockRequestCode.isPending = false;
     mockRequestCode.isSuccess = false;
@@ -182,6 +192,32 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
       screen.getByRole('textbox', { name: /Verification code/ })
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Verify' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Send a new verification code' })
+    ).toBeInTheDocument();
+  });
+
+  it('resends a verification code from the code-entry form', async () => {
+    mockRequestCode.isSuccess = true;
+
+    renderComponent(<ConfirmPage />);
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Send a new verification code' })
+    );
+
+    expect(mockRequestCode.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables resend while a verification code request is pending', () => {
+    mockRequestCode.isSuccess = true;
+    mockRequestCode.isPending = true;
+
+    renderComponent(<ConfirmPage />);
+
+    expect(
+      screen.getByRole('button', { name: 'loading' })
+    ).toBeDisabled();
   });
 
   it('does not verify an empty or malformed code', async () => {
@@ -193,11 +229,17 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
 
     await userEvent.click(verifyButton);
     expect(mockVerifyCode.mutate).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText('The verification code must contain six digits')
+    ).toBeInTheDocument();
 
     await userEvent.type(input, '12345');
     await userEvent.click(verifyButton);
 
     expect(mockVerifyCode.mutate).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText('The verification code must contain six digits')
+    ).toBeInTheDocument();
   });
 
   it('verifies a valid code and redirects using the current locale', async () => {
@@ -217,9 +259,50 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
       { code: '123456' },
       expect.objectContaining({ onSuccess: expect.any(Function) })
     );
+    expect(mockVerifyCode.mutate).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith(
       '/sv/additional_info?id=application-123'
     );
+  });
+
+  it('submits the verification form when Enter is pressed in the code field', async () => {
+    mockRequestCode.isSuccess = true;
+    mockVerifyCode.mutate.mockImplementation((_data, options) => {
+      options?.onSuccess?.();
+    });
+
+    renderComponent(<ConfirmPage />);
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /Verification code/ }),
+      '123456{Enter}'
+    );
+
+    expect(mockVerifyCode.mutate).toHaveBeenCalledWith(
+      { code: '123456' },
+      expect.objectContaining({ onSuccess: expect.any(Function) })
+    );
+    expect(mockVerifyCode.mutate).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith(
+      '/sv/additional_info?id=application-123'
+    );
+  });
+
+  it('handles a verification failure once from the form mutation callback', async () => {
+    mockRequestCode.isSuccess = true;
+    const error = new Error('verification failed');
+    mockVerifyCode.mutate.mockImplementation((_data, options) => {
+      options?.onError?.(error);
+    });
+
+    renderComponent(<ConfirmPage />);
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /Verification code/ }),
+      '123456'
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
+
+    expect(mockVerificationError).toHaveBeenCalledTimes(1);
+    expect(mockVerificationError).toHaveBeenCalledWith(error);
   });
 
   it('uses Finnish as the fallback locale when the router has no locale', async () => {

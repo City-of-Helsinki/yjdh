@@ -1,4 +1,5 @@
 import uuid
+from types import SimpleNamespace
 
 import factory as factory_boy
 import pytest
@@ -19,6 +20,7 @@ from common.tests.factories import (
     YouthApplicationFactory,
 )
 from handler_notes.models import Note
+from handler_notes.services import _handle_additional_info_request
 from handler_notes.tests.factories import NoteFactory
 from shared.common.tests.factories import UserFactory
 
@@ -44,6 +46,22 @@ def test_create_note_api(staff_client, user):
     assert note.author == user
     assert response.data["target_type"] == "youthapplication"
     assert response.data["target_id"] == str(app.id)
+
+
+@pytest.mark.django_db
+def test_additional_info_request_updates_assigned_youth_application(user):
+    app = YouthApplicationFactory(
+        status="application_handling",
+        assignee=user,
+    )
+    note = NoteFactory(content_object=app, note_type="external_message")
+    serializer = SimpleNamespace(mark_as_additional_info_requested=True)
+
+    _handle_additional_info_request(note, serializer, user)
+
+    app.refresh_from_db()
+    assert app.status == "additional_information_requested"
+    assert app.assignee is None
 
 
 @pytest.mark.django_db

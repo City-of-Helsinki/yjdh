@@ -118,8 +118,10 @@
   "verification": {
     "title": "Confirm it is you",
     "sendCode": "Send a verification code",
+    "resendCode": "Send a new verification code",
     "emailSent": "Email sent. Check your mailbox and enter the code in the field below",
     "code": "Verification code",
+    "codeError": "The verification code must contain six digits",
     "verify": "Confirm",
     "missingApplicationId": "Your application could not be found"
   },

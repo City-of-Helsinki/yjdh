@@ -118,8 +118,10 @@
   "verification": {
     "title": "Bekräfta att det är du",
     "sendCode": "Skicka verifieringskod",
+    "resendCode": "Skicka en ny verifieringskod",
     "emailSent": "E-post skickat. Kontrollera din e-post och ange koden i fältet nedan",
     "code": "Verifieringskod",
+    "codeError": "Verifieringskoden måste innehålla sex siffror",
     "verify": "Bekräfta",
     "missingApplicationId": "Din ansökan kunde inte hittas"
   },

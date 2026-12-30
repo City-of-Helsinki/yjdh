@@ -11,7 +11,9 @@ New message from the Kesäseteli team
 <body>
     <p>You have a new message regarding your Summer Voucher application:</p>
     <pre>{{ message_content }}</pre>
-    <p><a href="{{ additional_info_link }}">Confirm it is you and provide additional information</a></p>
+    {% if additional_info_link %}
+        <p><a href="{{ additional_info_link }}">Confirm it is you and provide additional information</a></p>
+    {% endif %}
 </body>
 
 </html>

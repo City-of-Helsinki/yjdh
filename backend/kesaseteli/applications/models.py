@@ -297,6 +297,7 @@ class TalpaIntegrationMixin(models.Model):
 
 class YouthApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
     notes = GenericRelation("handler_notes.Note")
+    verification_tokens = GenericRelation("verification_tokens.VerificationToken")
 
     first_name = models.CharField(
         max_length=128,

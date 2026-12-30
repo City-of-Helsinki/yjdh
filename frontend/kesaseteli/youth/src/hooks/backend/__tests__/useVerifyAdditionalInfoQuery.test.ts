@@ -8,7 +8,6 @@ import useVerifyAdditionalInfoQuery from '../useVerifyAdditionalInfoQuery';
 
 type MutationConfig = {
   mutationFn: (variables: { code: string }) => Promise<void>;
-  onError: (error: unknown) => void;
 };
 
 jest.mock('@tanstack/react-query', () => ({
@@ -27,8 +26,6 @@ const getMutationConfig = (
 describe('useVerifyAdditionalInfoQuery', () => {
   const mockPost = jest.fn();
   const mockHandleResponse = jest.fn();
-  const mockErrorHandler = jest.fn();
-
   beforeEach(() => {
     jest.clearAllMocks();
     mockPost.mockResolvedValue({ data: undefined });
@@ -37,7 +34,6 @@ describe('useVerifyAdditionalInfoQuery', () => {
       axios: { post: mockPost },
       handleResponse: mockHandleResponse,
     });
-    (useErrorHandler as jest.Mock).mockReturnValue(mockErrorHandler);
     (useMutation as jest.Mock).mockImplementation(
       (config: MutationConfig) => config
     );
@@ -57,12 +53,10 @@ describe('useVerifyAdditionalInfoQuery', () => {
     expect(mockHandleResponse).toHaveBeenCalledWith(mockPost.mock.results[0].value);
   });
 
-  it('uses the error handler for mutation errors', () => {
+  it('does not configure a second mutation-level error handler', () => {
     const mutationConfig = getMutationConfig();
-    const error = new Error('verification failed');
 
-    mutationConfig.onError(error);
-
-    expect(mockErrorHandler).toHaveBeenCalledWith(error);
+    expect(mutationConfig).not.toHaveProperty('onError');
+    expect(useErrorHandler).not.toHaveBeenCalled();
   });
 });

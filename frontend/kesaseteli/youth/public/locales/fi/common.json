@@ -118,8 +118,10 @@
   "verification": {
     "title": "Vahvista, että se olet sinä",
     "sendCode": "Lähetä kertakäyttökoodi sähköpostitse",
+    "resendCode": "Lähetä uusi kertakäyttökoodi",
     "emailSent": "Sähköposti lähetetty. Tarkista sähköpostisi ja syötä koodi alla olevaan kenttään",
     "code": "Vahvistuskoodi",
+    "codeError": "Vahvistuskoodin tulee sisältää kuusi numeroa",
     "verify": "Vahvista",
     "missingApplicationId": "Hakemusta ei löytynyt"
   },

@@ -11,7 +11,9 @@ Uusi viesti Kesäseteli-tiimiltä
 <body>
     <p>Sinulle on uusi viesti Kesäseteli-hakemukseesi liittyen:</p>
     <pre>{{ message_content }}</pre>
-    <p><a href="{{ additional_info_link }}">Vahvista henkilöllisyytesi ja anna lisätietoja</a></p>
+    {% if additional_info_link %}
+        <p><a href="{{ additional_info_link }}">Vahvista henkilöllisyytesi ja anna lisätietoja</a></p>
+    {% endif %}
 </body>
 
 </html>
