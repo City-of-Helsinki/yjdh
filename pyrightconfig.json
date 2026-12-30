@@ -1,0 +1,21 @@
+{
+  "typeCheckingMode": "off",
+  "ignore": [
+    "backend/kesaseteli",
+    "backend/benefit",
+    "backend/shared"
+  ],
+  "executionEnvironments": [
+    {
+      "root": "backend/kesaseteli",
+      "extraPaths": ["backend/shared"]
+    },
+    {
+      "root": "backend/benefit",
+      "extraPaths": ["backend/shared"]
+    },
+    {
+      "root": "backend/shared"
+    }
+  ]
+}

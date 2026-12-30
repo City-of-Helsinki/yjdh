@@ -95,3 +95,10 @@ known-third-party = [
   "simple_history",
 ]
 order-by-type = false
+
+[tool.pyright]
+typeCheckingMode = "off"
+ignore = ["."]
+venvPath = "."
+venv = ".venv"
+extraPaths = ["../shared"]
