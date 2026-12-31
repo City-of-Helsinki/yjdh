@@ -99,7 +99,7 @@ def test_no_email_sent_when_transaction_rolls_back(staff_client, monkeypatch):
         raise RuntimeError("Database error after note save")
 
     monkeypatch.setattr(
-        "handler_notes.api.v1.views._handle_additional_info_request",
+        "handler_notes.api.v1.views.handle_additional_info_request",
         fail_handle,
     )
 
