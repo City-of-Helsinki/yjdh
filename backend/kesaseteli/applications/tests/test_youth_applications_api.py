@@ -1611,12 +1611,12 @@ def test_youth_application_request_verification_returns_500_when_email_fails(
 
 
 @pytest.mark.django_db
-def test_active_for_does_not_lock_queryset():
+def test_filter_active_tokens_does_not_lock_queryset():
     youth_application = AdditionalInfoRequestedYouthApplicationFactory()
 
-    queryset = VerificationToken.objects.active_for(
+    queryset = VerificationToken.objects.filter_active_tokens(
         youth_application,
-        VerificationToken.ADDITIONAL_INFO,
+        verification_type=VerificationToken.ADDITIONAL_INFO,
     )
 
     assert not queryset.query.select_for_update
@@ -1634,13 +1634,13 @@ def test_youth_application_verify_sets_verified_session(api_client):
     verify_url = reverse_youth_application_action("verify", youth_application.pk)
 
     with mock.patch(
-        "applications.api.v1.views.VerificationToken.objects.active_for",
+        "applications.api.v1.views.VerificationToken.objects.filter_active_tokens",
         return_value=active_tokens,
-    ) as active_for:
+    ) as filter_active_tokens:
         response = api_client.post(verify_url, {"code": "123456"})
 
     assert response.status_code == status.HTTP_200_OK
-    active_for.assert_called_once()
+    filter_active_tokens.assert_called_once()
     active_tokens.select_for_update.assert_called_once_with()
     token.consume.assert_called_once_with()
     assert api_client.session[f"verified_youth_application_{youth_application.pk}"]
@@ -1657,13 +1657,42 @@ def test_youth_application_verify_rejects_invalid_token(api_client):
     verify_url = reverse_youth_application_action("verify", youth_application.pk)
 
     with mock.patch(
-        "applications.api.v1.views.VerificationToken.objects.active_for",
+        "applications.api.v1.views.VerificationToken.objects.filter_active_tokens",
         return_value=active_tokens,
     ):
         response = api_client.post(verify_url, {"code": "123456"})
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "invalid or expired" in response.data["detail"]
+
+
+@pytest.mark.django_db
+def test_youth_application_verify_scopes_token_to_application(api_client):
+    app_a = AdditionalInfoRequestedYouthApplicationFactory()
+    app_b = AdditionalInfoRequestedYouthApplicationFactory()
+    token_a = VerificationToken.objects.deactivate_and_create_token(
+        app_a,
+        VerificationToken.ADDITIONAL_INFO,
+        email=app_a.email,
+    )
+    token_b = VerificationToken.objects.deactivate_and_create_token(
+        app_b,
+        VerificationToken.ADDITIONAL_INFO,
+        email=app_b.email,
+    )
+    verify_url_a = reverse_youth_application_action("verify", app_a.pk)
+
+    wrong_response = api_client.post(verify_url_a, {"code": token_b.key})
+    assert wrong_response.status_code == status.HTTP_400_BAD_REQUEST
+    assert f"verified_youth_application_{app_a.pk}" not in api_client.session
+    token_b.refresh_from_db()
+    assert token_b.is_active is True
+
+    valid_response = api_client.post(verify_url_a, {"code": token_a.key})
+    assert valid_response.status_code == status.HTTP_200_OK
+    token_a.refresh_from_db()
+    assert token_a.is_active is False
+    assert api_client.session[f"verified_youth_application_{app_a.pk}"] is True
 
 
 @pytest.mark.django_db

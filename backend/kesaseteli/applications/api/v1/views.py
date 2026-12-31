@@ -602,7 +602,7 @@ class YouthApplicationViewSet(
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        token = VerificationToken.objects.create_token(
+        token = VerificationToken.objects.deactivate_and_create_token(
             youth_application,
             VerificationToken.ADDITIONAL_INFO,
             email=youth_application.email,
@@ -628,10 +628,10 @@ class YouthApplicationViewSet(
         serializer = YouthApplicationVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         token = (
-            VerificationToken.objects.active_for(
+            VerificationToken.objects.filter_active_tokens(
                 youth_application,
-                VerificationToken.ADDITIONAL_INFO,
-                serializer.validated_data["code"],
+                key=serializer.validated_data["code"],
+                verification_type=VerificationToken.ADDITIONAL_INFO,
             )
             .select_for_update()
             .first()
