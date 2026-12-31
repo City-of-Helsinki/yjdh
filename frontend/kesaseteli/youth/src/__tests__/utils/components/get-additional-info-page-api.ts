@@ -128,11 +128,11 @@ const getAdditionalInfoPageApi = (
         (application as AdditionalInfoApplication).additional_info_description =
           description;
       },
-      async clickSendButton(returnCode?: 200 | 400 | 500) {
+      async clickSendButton(returnCode?: 200 | 400 | 403 | 500) {
         if (!id) {
           throw new Error('you forgot to give application id');
         }
-        if (returnCode === 400 || returnCode === 500) {
+        if (returnCode === 400 || returnCode === 403 || returnCode === 500) {
           expectToReplyErrorWhenCreatingAdditionalInfo(
             id,
             application as AdditionalInfoApplication,

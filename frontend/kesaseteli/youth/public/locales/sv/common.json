@@ -122,6 +122,7 @@
     "emailSent": "E-post skickat. Kontrollera din e-post och ange koden i fältet nedan",
     "code": "Verifieringskod",
     "codeError": "Verifieringskoden måste innehålla sex siffror",
+    "invalidOrExpiredCode": "Verifieringskoden är ogiltig eller har gått ut",
     "verify": "Bekräfta",
     "missingApplicationId": "Din ansökan kunde inte hittas"
   },

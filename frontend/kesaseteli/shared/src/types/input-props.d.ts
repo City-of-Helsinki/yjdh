@@ -13,6 +13,7 @@ type InputProps<T, V = string> = {
   placeholder?: string;
   disabled?: boolean;
   autoComplete?: AutoComplete;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   readOnly?: boolean;
   helperText?: string;
   filter?: (option: HdsOption, inputValue: string) => boolean;

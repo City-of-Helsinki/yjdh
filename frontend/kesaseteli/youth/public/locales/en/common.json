@@ -122,6 +122,7 @@
     "emailSent": "Email sent. Check your mailbox and enter the code in the field below",
     "code": "Verification code",
     "codeError": "The verification code must contain six digits",
+    "invalidOrExpiredCode": "The verification code is invalid or expired",
     "verify": "Confirm",
     "missingApplicationId": "Your application could not be found"
   },

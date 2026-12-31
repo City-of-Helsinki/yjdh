@@ -49,6 +49,7 @@ const TextInput = <T extends FieldValues>({
   onBlur,
   inputRef,
   autoComplete,
+  inputMode,
   disabled,
   readOnly,
   helperText,
@@ -134,6 +135,7 @@ const TextInput = <T extends FieldValues>({
         invalid={Boolean(errorText)}
         aria-invalid={Boolean(errorText)}
         autoComplete={autoComplete}
+        inputMode={inputMode}
         disabled={disabled}
         readOnly={readOnly}
       />

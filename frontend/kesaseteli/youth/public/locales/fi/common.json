@@ -122,6 +122,7 @@
     "emailSent": "Sähköposti lähetetty. Tarkista sähköpostisi ja syötä koodi alla olevaan kenttään",
     "code": "Vahvistuskoodi",
     "codeError": "Vahvistuskoodin tulee sisältää kuusi numeroa",
+    "invalidOrExpiredCode": "Vahvistuskoodi on virheellinen tai vanhentunut",
     "verify": "Vahvista",
     "missingApplicationId": "Hakemusta ei löytynyt"
   },

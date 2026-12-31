@@ -15,6 +15,8 @@ import Heading from 'shared/components/forms/heading/Heading';
 import FormSection from 'shared/components/forms/section/FormSection';
 import { $GridCell, $Hr } from 'shared/components/forms/section/FormSection.sc';
 import { $Notification } from 'shared/components/notification/Notification.sc';
+import useErrorHandler from 'shared/hooks/useErrorHandler';
+import useGoToPage from 'shared/hooks/useGoToPage';
 import { useTheme } from 'styled-components';
 
 type Props = {
@@ -36,6 +38,11 @@ const AdditionalInfoForm: React.FC<Props> = ({ applicationId }) => {
 
   const { currentConfiguration } = useCurrentYearSummerVoucherConfig();
   const theme = useTheme();
+  const goToPage = useGoToPage();
+  const handleError = useErrorHandler({
+    onAuthError: () =>
+      goToPage(`/confirm?id=${encodeURIComponent(applicationId)}`),
+  });
   return (
     <>
       <$Notification
@@ -76,6 +83,7 @@ const AdditionalInfoForm: React.FC<Props> = ({ applicationId }) => {
           <$GridCell>
             <SaveFormButton
               saveQuery={useCreateAdditionalInfoQuery(applicationId)}
+              onError={handleError}
               theme={ButtonPresetTheme.Black}
             >
               {t(`common:additionalInfo.form.sendButton`)}
