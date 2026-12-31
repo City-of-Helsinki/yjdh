@@ -71,7 +71,7 @@ def send_external_message_email(note):
     return success
 
 
-def _handle_additional_info_request(note, serializer, user):
+def handle_additional_info_request(note, serializer, user):
     mark_as_additional_info_requested = getattr(
         serializer, "mark_as_additional_info_requested", False
     )

@@ -36,7 +36,7 @@ from handler_notes.services import (
     _get_employer_application_content_type,
     _get_employer_application_external_messages_queryset,
     _get_unread_handler_messages_queryset,
-    _handle_additional_info_request,
+    handle_additional_info_request,
     send_external_message_email,
 )
 
@@ -142,7 +142,7 @@ class NoteViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def perform_create(self, serializer):
         note = serializer.save()
-        _handle_additional_info_request(note, serializer, self.request.user)
+        handle_additional_info_request(note, serializer, self.request.user)
 
         if (
             note.note_type == NoteType.EXTERNAL_MESSAGE
