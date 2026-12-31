@@ -587,7 +587,12 @@ class YouthApplicationViewSet(
         request=None,
         responses={200: OpenApiResponse(description="Verification code sent")},
     )
-    @action(methods=["post"], detail=True, url_path="request-verification")
+    @action(
+        methods=["post"],
+        detail=True,
+        url_path="request-verification",
+        authentication_classes=[],
+    )
     @transaction.atomic
     def request_verification(self, request, *args, **kwargs) -> Response:
         youth_application: YouthApplication = self.get_object().lock_for_update()
@@ -621,7 +626,12 @@ class YouthApplicationViewSet(
         request=YouthApplicationVerificationSerializer,
         responses={200: OpenApiResponse(description="Application verified")},
     )
-    @action(methods=["post"], detail=True, url_path="verify")
+    @action(
+        methods=["post"],
+        detail=True,
+        url_path="verify",
+        authentication_classes=[],
+    )
     @transaction.atomic
     def verify(self, request, *args, **kwargs) -> Response:
         youth_application: YouthApplication = self.get_object()
@@ -743,6 +753,11 @@ class YouthApplicationViewSet(
                         _("Failed to send manual processing email to handler"),
                         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
                     )
+
+            request.session.pop(
+                f"verified_youth_application_{youth_application.pk}", None
+            )
+            request.session.modified = True
 
             # Return success setting the additional info
             headers = self.get_success_headers(serializer.data)

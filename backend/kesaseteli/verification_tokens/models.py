@@ -129,8 +129,7 @@ class VerificationTokenManager(models.Manager):
         if isinstance(obj_or_class, models.Model):
             qs = qs.filter(object_id=str(obj_or_class.pk))
 
-        # If the given parameter is a class and not an instance of it,
-        # use the key parameter in a query
+        # Filter by key when provided (for both model instances and classes)
         if key is not None:
             qs = qs.filter(key=key)
 

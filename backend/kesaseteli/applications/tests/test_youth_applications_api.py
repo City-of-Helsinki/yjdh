@@ -22,6 +22,7 @@ from django.utils.timezone import localdate
 from freezegun import freeze_time
 from rest_framework import serializers, status
 from rest_framework.reverse import reverse
+from rest_framework.test import APIClient
 
 from applications.api.v1.serializers import YouthApplicationSerializer
 from applications.enums import (
@@ -1710,6 +1711,69 @@ def test_youth_application_additional_info_requires_verification_for_non_handler
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert "not been verified" in response.data["detail"]
+
+
+@pytest.mark.django_db
+def test_youth_application_verification_endpoints_allow_csrf_free_post_with_session():
+    youth_application = AdditionalInfoRequestedYouthApplicationFactory()
+    csrf_client = APIClient(enforce_csrf_checks=True)
+    user = UserFactory(is_staff=False, is_superuser=False)
+    csrf_client.force_login(user)
+
+    request_url = reverse_youth_application_action(
+        "request-verification", youth_application.pk
+    )
+    verify_url = reverse_youth_application_action("verify", youth_application.pk)
+
+    with mock.patch.object(
+        YouthApplication,
+        "send_additional_info_verification_email",
+        return_value=True,
+    ):
+        request_response = csrf_client.post(request_url)
+
+    assert request_response.status_code == status.HTTP_200_OK
+    token = VerificationToken.objects.get(
+        object_id=str(youth_application.pk),
+        verification_type=VerificationToken.ADDITIONAL_INFO,
+        is_active=True,
+    )
+
+    verify_response = csrf_client.post(verify_url, {"code": token.key})
+    assert verify_response.status_code == status.HTTP_200_OK
+    assert csrf_client.session[f"verified_youth_application_{youth_application.pk}"]
+
+
+@pytest.mark.django_db
+@override_settings(NEXT_PUBLIC_MOCK_FLAG=False)
+def test_youth_application_additional_info_clears_verified_session_on_success(
+    api_client,
+):
+    youth_application = AdditionalInfoRequestedYouthApplicationFactory()
+    authorize_youth_application_session(api_client, youth_application)
+    session_key = f"verified_youth_application_{youth_application.pk}"
+
+    invalid_response = api_client.post(
+        get_additional_info_url(youth_application.pk),
+        data=json.dumps({}),
+        content_type="application/json",
+    )
+    assert invalid_response.status_code == status.HTTP_400_BAD_REQUEST
+    assert api_client.session.get(session_key) is True
+
+    with mock.patch.object(
+        YouthApplication,
+        "send_processing_email_to_handler",
+        return_value=True,
+    ):
+        valid_response = api_client.post(
+            get_additional_info_url(youth_application.pk),
+            data=json.dumps(get_test_additional_info()),
+            content_type="application/json",
+        )
+
+    assert valid_response.status_code == status.HTTP_201_CREATED
+    assert session_key not in api_client.session
 
 
 @pytest.mark.django_db
