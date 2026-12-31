@@ -92,6 +92,7 @@ class ServiceBusClient:
             "street_address": address["StreetAddress"],
             "postcode": address["PostalCode"],
             "city": address["City"],
+            "ytj_json": service_bus_data,
         }
 
         return company_data
