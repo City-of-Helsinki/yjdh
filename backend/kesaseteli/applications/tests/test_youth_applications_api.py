@@ -1836,12 +1836,14 @@ def test_youth_application_processing_email_sending_after_additional_info(
     youth_application = AdditionalInfoRequestedYouthApplicationFactory()
     assert youth_application.need_additional_info
     assert youth_application.can_set_additional_info
+    authorize_youth_application_session(api_client, youth_application)
     start_mail_count = len(mail.outbox)
-    api_client.post(
+    response = api_client.post(
         get_additional_info_url(youth_application.pk),
         data=json.dumps(get_test_additional_info()),
         content_type="application/json",
     )
+    assert response.status_code == status.HTTP_201_CREATED
     assert len(mail.outbox) == start_mail_count + 1
     processing_email = mail.outbox[-1]
     template = EmailTemplate.objects.get(
@@ -1880,12 +1882,14 @@ def test_youth_application_processing_email_language_after_additional_info(
     )
     assert youth_application.need_additional_info
     assert youth_application.can_set_additional_info
+    authorize_youth_application_session(api_client, youth_application)
     start_mail_count = len(mail.outbox)
-    api_client.post(
+    response = api_client.post(
         get_additional_info_url(youth_application.pk),
         data=json.dumps(get_test_additional_info()),
         content_type="application/json",
     )
+    assert response.status_code == status.HTTP_201_CREATED
     assert len(mail.outbox) == start_mail_count + 1
     processing_email = mail.outbox[-1]
     assert_email_subject_language(processing_email.subject, expected_email_language)
