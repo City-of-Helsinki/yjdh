@@ -10,13 +10,8 @@ from django.utils import timezone
 
 class VerificationTokenManager(models.Manager):
     def deactivate_tokens(self, obj, verification_type):
-        content_type = ContentType.objects.get_for_model(obj)
-        self.filter(
-            content_type=content_type,
-            object_id=str(obj.pk),
-            verification_type=verification_type,
-            is_active=True,
-        ).update(is_active=False)
+        qs = self.filter_active_tokens(obj, verification_type)
+        qs.update(is_active=False)
 
     def create_token(
         self,
@@ -37,17 +32,26 @@ class VerificationTokenManager(models.Manager):
         )
 
     def active_for(self, obj, verification_type, key=None):
-        queryset = self.filter(
-            content_type=ContentType.objects.get_for_model(obj),
-            object_id=str(obj.pk),
-            verification_type=verification_type,
-            is_active=True,
-        )
-        if key is not None:
-            queryset = queryset.filter(key=key)
-        return queryset.select_for_update().filter(
+        queryset = self.filter_active_tokens(obj, verification_type, key)
+        return queryset.filter(
             Q(expiry_date__isnull=True) | Q(expiry_date__gte=timezone.now())
         )
+
+    def filter_active_tokens(self, obj, verification_type=None, key=None):
+        """
+        Filter active tokens given for a class (of an instance).
+        """
+        qs = self.filter(
+            is_active=True,
+            content_type=ContentType.objects.get_for_model(obj),
+        )
+
+        if verification_type:
+            qs = qs.filter(verification_type=verification_type)
+
+        # If the given parameter is a class and not an instance of it,
+        # use the key parameter in a query
+        return qs.filter(key=key) if key else qs
 
 
 class VerificationToken(models.Model):
