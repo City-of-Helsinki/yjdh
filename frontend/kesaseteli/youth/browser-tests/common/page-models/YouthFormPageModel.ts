@@ -15,13 +15,46 @@ export type YouthTextFieldName =
   | 'phone_number'
   | 'email';
 
+const YOUTH_TEXT_FIELD_LABELS: Record<
+  Language,
+  Record<YouthTextFieldName, string>
+> = {
+  fi: {
+    first_name: 'Etunimi',
+    last_name: 'Sukunimi',
+    social_security_number: 'Henkilötunnus',
+    postcode: 'Postinumero',
+    unlistedSchool: 'Koulun nimi',
+    phone_number: 'Puhelinnumero',
+    email: 'Sähköpostiosoite',
+  },
+  sv: {
+    first_name: 'Förnamn',
+    last_name: 'Efternamn',
+    social_security_number: 'Personbeteckning',
+    postcode: 'Post nummer',
+    unlistedSchool: 'Skolans namn',
+    phone_number: 'Telefonnummer',
+    email: 'E-postadress',
+  },
+  en: {
+    first_name: 'First name',
+    last_name: 'Last name',
+    social_security_number: 'Personal identity code',
+    postcode: 'Postal code',
+    unlistedSchool: 'Name of the school',
+    phone_number: 'Phone number',
+    email: 'Email address',
+  },
+};
+
 export class YouthFormPageModel extends BasePageModel {
   get form(): Locator {
     return this.mainLandmark.getByTestId('youth-form');
   }
 
-  getTextField(name: YouthTextFieldName): Locator {
-    return this.form.getByTestId(name);
+  getTextField(name: YouthTextFieldName, lang: Language = 'fi'): Locator {
+    return this.form.getByLabel(YOUTH_TEXT_FIELD_LABELS[lang][name]);
   }
 
   getSchoolsDropdownButton(lang: Language = 'fi'): Locator {
@@ -52,11 +85,9 @@ export class YouthFormPageModel extends BasePageModel {
   }
 
   getTermsCheckbox(): Locator {
-    return this.form.getByTestId('termsAndConditions').or(
-      this.form.getByRole('checkbox', {
-        name: /käyttöehdot|användningsvillkor|terms of service/i,
-      })
-    );
+    return this.form.getByRole('checkbox', {
+      name: /käyttöehdot|användningsvillkor|terms of service/i,
+    });
   }
 
   getSendButton(lang: Language = 'fi'): Locator {
@@ -114,8 +145,12 @@ export class YouthFormPageModel extends BasePageModel {
     ).toBeVisible();
   }
 
-  async fillTextField(name: YouthTextFieldName, value: string): Promise<void> {
-    const field = this.getTextField(name);
+  async fillTextField(
+    name: YouthTextFieldName,
+    value: string,
+    lang: Language = 'fi'
+  ): Promise<void> {
+    const field = this.getTextField(name, lang);
     await field.fill(value);
   }
 
@@ -187,17 +222,18 @@ export class YouthFormPageModel extends BasePageModel {
     lang: Language = 'fi'
   ): Promise<void> {
     await this.expectLoaded(lang);
-    await this.fillTextField('first_name', application.first_name);
-    await this.fillTextField('last_name', application.last_name);
+    await this.fillTextField('first_name', application.first_name, lang);
+    await this.fillTextField('last_name', application.last_name, lang);
     await this.fillTextField(
       'social_security_number',
-      application.social_security_number
+      application.social_security_number,
+      lang
     );
-    await this.fillTextField('postcode', application.postcode);
+    await this.fillTextField('postcode', application.postcode, lang);
 
     if (application.is_unlisted_school) {
       await this.toggleUnlistedSchool(lang);
-      await this.fillTextField('unlistedSchool', application.school);
+      await this.fillTextField('unlistedSchool', application.school, lang);
     } else {
       await this.selectListedSchool(application.school, lang);
     }
@@ -206,8 +242,8 @@ export class YouthFormPageModel extends BasePageModel {
       application.social_security_number,
       application.targetGroupIndex
     );
-    await this.fillTextField('phone_number', application.phone_number);
-    await this.fillTextField('email', application.email);
+    await this.fillTextField('phone_number', application.phone_number, lang);
+    await this.fillTextField('email', application.email, lang);
     await this.acceptTerms();
   }
 

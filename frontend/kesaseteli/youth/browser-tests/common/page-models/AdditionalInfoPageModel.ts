@@ -18,7 +18,9 @@ export class AdditionalInfoPageModel extends BasePageModel {
   }
 
   get reasonsDropdownButton(): Locator {
-    return this.page.locator('#additional_info_user_reasons-main-button');
+    return this.form.getByRole('combobox', {
+      name: /otsikko|rubrik|title/i,
+    });
   }
 
   getDescriptionInput(lang: Language = 'fi'): Locator {
