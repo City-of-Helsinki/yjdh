@@ -31,11 +31,19 @@ const ConfirmPage: NextPage = () => {
   const verifyCode = useVerifyAdditionalInfoQuery(applicationId ?? '');
   const handleVerificationError = useErrorHandler();
   const methods = useForm<FormData>({ mode: 'onBlur' });
-  const codeSent = requestCode.isSuccess;
+  const [hasDeliveredCode, setHasDeliveredCode] = React.useState(false);
+
+  React.useEffect(() => {
+    setHasDeliveredCode(false);
+  }, [applicationId]);
+
+  const codeSent = hasDeliveredCode || requestCode.isSuccess;
 
   const handleRequestCode = (): void => {
     methods.clearErrors('code');
-    requestCode.mutate();
+    requestCode.mutate(undefined, {
+      onSuccess: () => setHasDeliveredCode(true),
+    });
   };
 
   const title = t('common:verification.title');

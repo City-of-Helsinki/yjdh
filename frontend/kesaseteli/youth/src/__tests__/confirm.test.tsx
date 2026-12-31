@@ -1,11 +1,11 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AxiosError, AxiosHeaders } from 'axios';
-import ConfirmPage, {
-  getStaticProps,
-} from 'kesaseteli/youth/pages/confirm';
+import ConfirmPage, { getStaticProps } from 'kesaseteli/youth/pages/confirm';
 import renderComponent from 'kesaseteli-shared/__tests__/utils/components/render-component';
 import React from 'react';
+import theme from 'shared/styles/theme';
+import { ThemeProvider } from 'styled-components';
 
 const mockGoToPage = jest.fn();
 const mockVerificationError = jest.fn();
@@ -51,13 +51,12 @@ jest.mock('next-i18next', () => ({
         'common:verification.emailSent': 'Verification code sent',
         'common:verification.invalidOrExpiredCode':
           'The verification code is invalid or expired',
-        'common:verification.missingApplicationId':
-          'Application ID is missing',
+        'common:verification.missingApplicationId': 'Application ID is missing',
         'common:verification.resendCode': 'Send a new verification code',
         'common:verification.sendCode': 'Send code',
         'common:verification.title': 'Confirm identity',
         'common:verification.verify': 'Verify',
-      })[key] ?? key,
+      }[key] ?? key),
   }),
 }));
 
@@ -83,10 +82,10 @@ jest.mock(
   'kesaseteli/youth/hooks/backend/useRequestAdditionalInfoVerificationQuery',
   () => ({
     __esModule: true,
-      default: (applicationId: string) => {
-        mockUseRequestCode(applicationId);
-        return mockRequestCode;
-      },
+    default: (applicationId: string) => {
+      mockUseRequestCode(applicationId);
+      return mockRequestCode;
+    },
   })
 );
 
@@ -94,10 +93,10 @@ jest.mock(
   'kesaseteli/youth/hooks/backend/useVerifyAdditionalInfoQuery',
   () => ({
     __esModule: true,
-      default: (applicationId: string) => {
-        mockUseVerifyCode(applicationId);
-        return mockVerifyCode;
-      },
+    default: (applicationId: string) => {
+      mockUseVerifyCode(applicationId);
+      return mockVerifyCode;
+    },
   })
 );
 
@@ -142,9 +141,7 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
     expect(mockUseVerifyCode).toHaveBeenCalledWith('');
     expect(
       screen.getByRole('region', { name: 'Notification' })
-    ).toHaveTextContent(
-      'Application ID is missing'
-    );
+    ).toHaveTextContent('Application ID is missing');
     expect(
       screen.queryByRole('heading', { name: 'Confirm identity' })
     ).not.toBeInTheDocument();
@@ -185,6 +182,48 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
     expect(mockRequestCode.mutate).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the code-entry form visible when a resend fails and resets on applicationId change', async () => {
+    mockRequestCode.mutate.mockImplementationOnce((_data, options) => {
+      mockRequestCode.isSuccess = true;
+      options?.onSuccess?.();
+    });
+
+    const { rerender } = render(<ConfirmPage />, {
+      wrapper: ({ children }) => (
+        <ThemeProvider theme={theme}>{children}</ThemeProvider>
+      ),
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    rerender(<ConfirmPage />);
+
+    expect(
+      screen.getByRole('textbox', { name: /Verification code/ })
+    ).toBeInTheDocument();
+
+    mockRequestCode.mutate.mockImplementationOnce(() => {
+      mockRequestCode.isSuccess = false;
+    });
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Send a new verification code' })
+    );
+    rerender(<ConfirmPage />);
+
+    expect(
+      screen.getByRole('textbox', { name: /Verification code/ })
+    ).toBeInTheDocument();
+
+    mockRouterQueryParam.value = 'application-456';
+    rerender(<ConfirmPage />);
+
+    expect(
+      screen.queryByRole('textbox', { name: /Verification code/ })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Send code' })
+    ).toBeInTheDocument();
+  });
+
   it('renders the verification form after a code has been sent', () => {
     mockRequestCode.isSuccess = true;
 
@@ -218,9 +257,7 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
 
     renderComponent(<ConfirmPage />);
 
-    expect(
-      screen.getByRole('button', { name: 'loading' })
-    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'loading' })).toBeDisabled();
   });
 
   it('does not verify an empty or malformed code', async () => {
