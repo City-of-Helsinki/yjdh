@@ -2,6 +2,8 @@ import getRequiredCookieGroups from 'kesaseteli-shared/utils/getRequiredCookieGr
 import type { RequiredGroups } from 'shared/utils/cookieConsentSettings';
 
 const getRequiredYouthCookieGroups = (): RequiredGroups =>
-  getRequiredCookieGroups();
+  getRequiredCookieGroups({
+    includeSessionIdCookie: true, // Needed for youth additional info PIN verification session
+  });
 
 export default getRequiredYouthCookieGroups;

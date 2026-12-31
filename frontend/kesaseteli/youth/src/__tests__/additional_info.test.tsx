@@ -233,6 +233,41 @@ describe('frontend/kesaseteli/youth/src/pages/additional_info.tsx', () => {
         SLOW_JEST_TIMEOUT
       );
 
+      it(
+        `redirects to confirm page when backend returns 403 on submit`,
+        async () => {
+          expectToGetSummerVoucherConfigurationFromBackend();
+          expectToGetYouthApplicationStatus(APPLICATION_ID, {
+            status: YouthApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED,
+          });
+          const spyPush = jest.fn();
+          renderPage(AdditionalInfoPage, {
+            query: { id: APPLICATION_ID },
+            push: spyPush,
+          });
+          const { additional_info_description, additional_info_user_reasons } =
+            fakeAdditionalInfoApplication();
+          const additionalInfoPageApi =
+            getAdditionalInfoPageApi(APPLICATION_ID);
+          await additionalInfoPageApi.expectations.formIsPresent();
+          await additionalInfoPageApi.actions.clickAndSelectReasonsFromDropdown(
+            additional_info_user_reasons
+          );
+          await additionalInfoPageApi.actions.inputDescription(
+            additional_info_description
+          );
+          await additionalInfoPageApi.actions.clickSendButton(403);
+          await waitFor(() =>
+            expect(spyPush).toHaveBeenCalledWith(
+              `/${DEFAULT_LANGUAGE}/confirm?id=${APPLICATION_ID}`,
+              undefined,
+              { shallow: false }
+            )
+          );
+        },
+        SLOW_JEST_TIMEOUT
+      );
+
       it('throws an error if clicking send button without application id', async () => {
         const additionalInfoPageApi = getAdditionalInfoPageApi();
         await expect(

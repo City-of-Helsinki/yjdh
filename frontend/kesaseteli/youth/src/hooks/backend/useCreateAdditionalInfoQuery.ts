@@ -12,7 +12,6 @@ import AdditionalInfoFormData from 'kesaseteli-shared/types/additional-info-form
 import CreatedYouthApplication from 'kesaseteli-shared/types/created-youth-application';
 import { convertFormDataToApplication } from 'kesaseteli-shared/utils/additional-info-form-data.utils';
 import useBackendAPI from 'shared/hooks/useBackendAPI';
-import useErrorHandler from 'shared/hooks/useErrorHandler';
 import useGetLanguage from 'shared/hooks/useGetLanguage';
 
 const useCreateAdditionalInfoQuery = (
@@ -39,7 +38,6 @@ const useCreateAdditionalInfoQuery = (
         void onSuccess(data, variables, onMutateResult, context);
       }
     },
-    onError: useErrorHandler(),
     ...restOptions,
   });
 };
