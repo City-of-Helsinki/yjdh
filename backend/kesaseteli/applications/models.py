@@ -563,7 +563,11 @@ class YouthApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
         return EmailTemplateService.send_email_from_db_template(
             template_type=EmailTemplateType.ADDITIONAL_INFO_VERIFICATION,
             language=language,
-            context={"verification_code": verification_code, "language": language},
+            context={
+                "verification_code": verification_code,
+                "language": language,
+                "valid_minutes": settings.VERIFICATION_TOKEN_VALID_MINUTES,
+            },
             recipient_list=[self.email],
             error_message=_(
                 "Unable to send youth application's additional info verification email"
