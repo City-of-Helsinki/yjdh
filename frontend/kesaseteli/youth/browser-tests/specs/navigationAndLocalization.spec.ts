@@ -1,5 +1,5 @@
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
-import { createSummerVoucherConfiguration } from '../common/data/youthApplicationFactories';
+import { createSummerVoucherConfiguration } from '../common/factories/summerVoucherConfiguration';
 import { expect, youthTest } from '../common/fixtures/youthTestFixtures';
 import { mockSummerVoucherConfiguration } from '../common/mocks/youthApiMocks';
 

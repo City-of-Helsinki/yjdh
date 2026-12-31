@@ -1,10 +1,10 @@
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
+import { VTJ_MOCK_PROFILES } from '../common/data/vtjProfiles';
 import {
   createAdditionalInfoInput,
   createAutoAcceptedApplicationInput,
   createYouthApplicationFormInput,
-  VTJ_MOCK_PROFILES,
-} from '../common/data/youthApplicationFactories';
+} from '../common/factories/youthApplication';
 import { expect, youthTest } from '../common/fixtures/youthTestFixtures';
 import {
   createStatefulYouthApplicationApiMock,

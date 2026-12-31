@@ -1,10 +1,10 @@
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
+import { DEFAULT_SCHOOLS } from '../common/data/schools';
+import { createUpperSecondary1stYearSsn } from '../common/factories/ssn';
 import {
   createAdditionalInfoApplicationInput,
   createAutoAcceptedApplicationInput,
-  createUpperSecondary1stYearSsn,
-  DEFAULT_SCHOOLS,
-} from '../common/data/youthApplicationFactories';
+} from '../common/factories/youthApplication';
 import { expect, youthTest } from '../common/fixtures/youthTestFixtures';
 import {
   createStatefulYouthApplicationApiMock,

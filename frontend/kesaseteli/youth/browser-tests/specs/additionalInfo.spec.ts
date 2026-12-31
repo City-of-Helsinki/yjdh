@@ -1,7 +1,7 @@
 import { YouthApplicationStatus } from 'kesaseteli-shared/constants/youth-application-status';
 
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
-import { createAdditionalInfoInput } from '../common/data/youthApplicationFactories';
+import { createAdditionalInfoInput } from '../common/factories/youthApplication';
 import { expect, youthTest } from '../common/fixtures/youthTestFixtures';
 import {
   buildBackendUrlPattern,

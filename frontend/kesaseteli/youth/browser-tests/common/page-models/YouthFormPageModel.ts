@@ -1,11 +1,9 @@
 import { type Locator, expect } from '@playwright/test';
 import type { Language } from 'shared/i18n/i18n';
 
-import {
-  type YouthApplicationFormInput,
-  getAgeThisYearFromSsn,
-} from '../data/youthApplicationFactories';
+import { getAgeThisYearFromSsn } from '../factories/ssn';
 import { getYouthText } from '../translations/youthText';
+import type { YouthApplicationFormInput } from '../types/youthApplication';
 import { BasePageModel } from './BasePageModel';
 
 export type YouthTextFieldName =

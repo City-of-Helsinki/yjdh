@@ -1,16 +1,18 @@
 import getActivationLinkExpirationSeconds from 'kesaseteli/youth/utils/get-activation-link-expiration-seconds';
 import { YouthApplicationStatus } from 'kesaseteli-shared/constants/youth-application-status';
 
+import { VTJ_MOCK_PROFILES } from '../common/data/vtjProfiles';
 import {
   create9thGraderSsn,
+  createSsnForAge,
+  createUpperSecondary1stYearSsn,
+} from '../common/factories/ssn';
+import {
   createAdditionalInfoApplicationInput,
   createAdditionalInfoInput,
   createAutoAcceptedApplicationInput,
-  createSsnForAge,
-  createUpperSecondary1stYearSsn,
   createYouthApplicationFormInput,
-  VTJ_MOCK_PROFILES,
-} from '../common/data/youthApplicationFactories';
+} from '../common/factories/youthApplication';
 import {
   expect,
   realBackendE2eTest,

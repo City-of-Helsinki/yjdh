@@ -2,8 +2,8 @@ import { type Locator, expect } from '@playwright/test';
 import type AdditionalInfoReasonType from 'kesaseteli-shared/types/additional-info-reason-type';
 import type { Language } from 'shared/i18n/i18n';
 
-import type { AdditionalInfoFormInput } from '../data/youthApplicationFactories';
 import { getYouthText } from '../translations/youthText';
+import type { AdditionalInfoFormInput } from '../types/youthApplication';
 import { BasePageModel } from './BasePageModel';
 
 export type AdditionalInfoNotificationType = 'confirmed' | 'sent' | 'notFound';

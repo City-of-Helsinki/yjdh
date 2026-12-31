@@ -5,12 +5,10 @@ import type CreatedYouthApplication from 'kesaseteli-shared/types/created-youth-
 import type SummerVoucherConfiguration from 'kesaseteli-shared/types/summer-voucher-configuration';
 import type { Language } from 'shared/i18n/i18n';
 
-import {
-  createSummerVoucherConfiguration,
-  DEFAULT_SCHOOLS,
-  getAgeThisYearFromSsn,
-  VTJ_MOCK_PROFILES,
-} from '../data/youthApplicationFactories';
+import { DEFAULT_SCHOOLS } from '../data/schools';
+import { VTJ_MOCK_PROFILES } from '../data/vtjProfiles';
+import { getAgeThisYearFromSsn } from '../factories/ssn';
+import { createSummerVoucherConfiguration } from '../factories/summerVoucherConfiguration';
 import {
   buildBackendUrlPattern,
   escapeRegExp,
