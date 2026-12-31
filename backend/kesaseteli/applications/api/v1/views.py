@@ -627,11 +627,15 @@ class YouthApplicationViewSet(
         youth_application: YouthApplication = self.get_object()
         serializer = YouthApplicationVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        token = VerificationToken.objects.active_for(
-            youth_application,
-            VerificationToken.ADDITIONAL_INFO,
-            serializer.validated_data["code"],
-        ).first()
+        token = (
+            VerificationToken.objects.active_for(
+                youth_application,
+                VerificationToken.ADDITIONAL_INFO,
+                serializer.validated_data["code"],
+            )
+            .select_for_update()
+            .first()
+        )
         if token is None:
             return Response(
                 {"detail": _("The verification code is invalid or expired.")},

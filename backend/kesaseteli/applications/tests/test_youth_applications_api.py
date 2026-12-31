@@ -86,6 +86,7 @@ from shared.common.tests.factories import UserFactory
 from shared.common.tests.names import INVALID_NAMES, VALID_NAMES
 from shared.common.tests.test_validators import get_invalid_postcode_values
 from shared.common.tests.utils import normalize_whitespace
+from verification_tokens.models import VerificationToken
 
 # YouthApplication's fields that are validated as names
 YOUTH_APPLICATION_NAME_FIELDS = ["first_name", "last_name", "school"]
@@ -1610,10 +1611,26 @@ def test_youth_application_request_verification_returns_500_when_email_fails(
 
 
 @pytest.mark.django_db
+def test_active_for_does_not_lock_queryset():
+    youth_application = AdditionalInfoRequestedYouthApplicationFactory()
+
+    queryset = VerificationToken.objects.active_for(
+        youth_application,
+        VerificationToken.ADDITIONAL_INFO,
+    )
+
+    assert not queryset.query.select_for_update
+
+
+@pytest.mark.django_db
 def test_youth_application_verify_sets_verified_session(api_client):
     youth_application = AdditionalInfoRequestedYouthApplicationFactory()
     token = mock.Mock()
-    active_tokens = mock.Mock(first=mock.Mock(return_value=token))
+    active_tokens = mock.Mock(
+        first=mock.Mock(return_value=token),
+        select_for_update=mock.Mock(),
+    )
+    active_tokens.select_for_update.return_value = active_tokens
     verify_url = reverse_youth_application_action("verify", youth_application.pk)
 
     with mock.patch(
@@ -1624,6 +1641,7 @@ def test_youth_application_verify_sets_verified_session(api_client):
 
     assert response.status_code == status.HTTP_200_OK
     active_for.assert_called_once()
+    active_tokens.select_for_update.assert_called_once_with()
     token.consume.assert_called_once_with()
     assert api_client.session[f"verified_youth_application_{youth_application.pk}"]
 
@@ -1631,7 +1649,11 @@ def test_youth_application_verify_sets_verified_session(api_client):
 @pytest.mark.django_db
 def test_youth_application_verify_rejects_invalid_token(api_client):
     youth_application = AdditionalInfoRequestedYouthApplicationFactory()
-    active_tokens = mock.Mock(first=mock.Mock(return_value=None))
+    active_tokens = mock.Mock(
+        first=mock.Mock(return_value=None),
+        select_for_update=mock.Mock(),
+    )
+    active_tokens.select_for_update.return_value = active_tokens
     verify_url = reverse_youth_application_action("verify", youth_application.pk)
 
     with mock.patch(
