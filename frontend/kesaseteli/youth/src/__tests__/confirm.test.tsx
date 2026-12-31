@@ -27,9 +27,12 @@ const mockUseVerifyCode = jest.fn((applicationId: string) => {
   void applicationId;
   return mockVerifyCode;
 });
-const mockRouterQueryParam = {
+const mockRouterQueryParam: {
+  isRouterLoading: boolean;
+  value?: string;
+} = {
   isRouterLoading: false,
-  value: 'application-123' as string | undefined,
+  value: 'application-123',
 };
 const mockUseRouterQueryParam = jest.fn((queryParam: string) => {
   void queryParam;

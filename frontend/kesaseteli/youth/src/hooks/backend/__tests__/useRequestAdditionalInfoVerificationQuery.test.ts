@@ -1,29 +1,35 @@
-import { useMutation } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import { getAdditionalInfoVerificationRequestKey } from 'kesaseteli-shared/backend-api/backend-api';
+import React from 'react';
 import useBackendAPI from 'shared/hooks/useBackendAPI';
 import useErrorHandler from 'shared/hooks/useErrorHandler';
 
 import useRequestAdditionalInfoVerificationQuery from '../useRequestAdditionalInfoVerificationQuery';
 
-type MutationConfig = {
-  mutationFn: () => Promise<void>;
-  onError: (error: unknown) => void;
+type MutationRenderResult = {
+  result: {
+    current: ReturnType<typeof useRequestAdditionalInfoVerificationQuery>;
+  };
 };
-
-jest.mock('@tanstack/react-query', () => ({
-  useMutation: jest.fn(),
-}));
 
 jest.mock('shared/hooks/useBackendAPI');
 jest.mock('shared/hooks/useErrorHandler');
 
-const getMutationConfig = (
+const renderMutation = (
   applicationId = 'application-123'
-): MutationConfig =>
-  renderHook(() =>
-    useRequestAdditionalInfoVerificationQuery(applicationId)
-  ).result.current as unknown as MutationConfig;
+): MutationRenderResult => {
+  const queryClient = new QueryClient({
+    defaultOptions: { mutations: { retry: false } },
+  });
+  const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+    React.createElement(QueryClientProvider, { client: queryClient }, children);
+
+  return renderHook(
+    () => useRequestAdditionalInfoVerificationQuery(applicationId),
+    { wrapper }
+  );
+};
 
 describe('useRequestAdditionalInfoVerificationQuery', () => {
   const mockPost = jest.fn();
@@ -39,16 +45,13 @@ describe('useRequestAdditionalInfoVerificationQuery', () => {
       handleResponse: mockHandleResponse,
     });
     (useErrorHandler as jest.Mock).mockReturnValue(mockErrorHandler);
-    (useMutation as jest.Mock).mockImplementation(
-      (config: MutationConfig) => config
-    );
   });
 
   it('posts to the verification request endpoint and handles the response', async () => {
     const applicationId = 'application-456';
-    const mutationConfig = getMutationConfig(applicationId);
+    const { result } = renderMutation(applicationId);
 
-    await mutationConfig.mutationFn();
+    await result.current.mutateAsync();
 
     expect(mockPost).toHaveBeenCalledWith(
       getAdditionalInfoVerificationRequestKey(applicationId)
@@ -56,12 +59,14 @@ describe('useRequestAdditionalInfoVerificationQuery', () => {
     expect(mockHandleResponse).toHaveBeenCalledWith(mockPost.mock.results[0].value);
   });
 
-  it('uses the error handler for mutation errors', () => {
-    const mutationConfig = getMutationConfig();
+  it('uses the error handler for mutation errors', async () => {
     const error = new Error('request failed');
+    mockPost.mockRejectedValue(error);
+    const { result } = renderMutation();
 
-    mutationConfig.onError(error);
+    await expect(result.current.mutateAsync()).rejects.toThrow(error);
 
-    expect(mockErrorHandler).toHaveBeenCalledWith(error);
+    expect(mockErrorHandler).toHaveBeenCalled();
+    expect(mockErrorHandler.mock.calls[0][0]).toBe(error);
   });
 });
