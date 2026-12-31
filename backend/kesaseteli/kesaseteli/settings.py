@@ -504,6 +504,11 @@ LOGGING = {
             "level": env.str("KESASETELI_LOG_LEVEL"),
             "propagate": False,
         },
+        "verification_tokens": {
+            "handlers": ["console"],
+            "level": env.str("KESASETELI_LOG_LEVEL"),
+            "propagate": False,
+        },
         "staff_admin_permissions": {
             "handlers": ["console"],
             "level": env.str("KESASETELI_LOG_LEVEL"),

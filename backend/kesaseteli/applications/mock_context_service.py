@@ -28,7 +28,10 @@ class MockContextService:
             elif template_type == EmailTemplateType.ADDITIONAL_INFO_REQUEST:
                 return MockContextService._get_additional_info_context(language)
             elif template_type == EmailTemplateType.ADDITIONAL_INFO_VERIFICATION:
-                return {"verification_code": "123456"}
+                return {
+                    "verification_code": "123456",
+                    "valid_minutes": settings.VERIFICATION_TOKEN_VALID_MINUTES,
+                }
             elif template_type == EmailTemplateType.PROCESSING:
                 return MockContextService._get_processing_context(language)
             elif template_type == EmailTemplateType.YOUTH_SUMMER_VOUCHER:
