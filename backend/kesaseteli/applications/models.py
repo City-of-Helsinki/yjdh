@@ -623,7 +623,7 @@ class YouthApplication(LockForUpdateMixin, TimeStampedModel, UUIDModel):
         except ValueError:  # e.g. cannot assign AnonymousUser: Must be a User instance
             self.handler = None
         if self.handler is None:
-            if not (automatic_handling or HandlerPermission.allow_empty_handler()):
+            if not automatic_handling:
                 raise ValueError("Forbidden empty handler")
 
     @transaction.atomic

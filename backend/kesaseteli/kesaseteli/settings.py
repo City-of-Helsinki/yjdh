@@ -22,7 +22,7 @@ from applications.target_groups import (
 )
 from common.backward_compatibility import convert_to_django_4_2_csrf_trusted_origins
 from kesaseteli.sentry_config import sentry_traces_sampler
-from kesaseteli.utils import validate_api_key
+from kesaseteli.utils import validate_api_key, validate_local_dev_login_settings
 from shared.suomi_fi.utils import get_contact_person_configuration
 
 checkout_dir = environ.Path(__file__) - 2
@@ -134,6 +134,7 @@ env = environ.Env(
     # Configuration for the staff admin group name (ADFS group). Default is None.
     AD_ADMIN_GROUP_NAME=(str, None),
     PASSWORD_LOGIN_DISABLED=(bool, False),
+    ENABLE_LOCAL_DEV_LOGIN=(bool, False),
     DB_PREFIX=(str, ""),
     EMAIL_USE_TLS=(bool, False),
     EMAIL_HOST=(str, "relay.hel.fi"),
@@ -198,6 +199,7 @@ SOCIAL_SECURITY_NUMBER_HASH_KEY = env.str("SOCIAL_SECURITY_NUMBER_HASH_KEY")
 ENABLE_ADMIN = env.bool("ENABLE_ADMIN")
 AD_ADMIN_GROUP_NAME = env.str("AD_ADMIN_GROUP_NAME")
 PASSWORD_LOGIN_DISABLED = env.bool("PASSWORD_LOGIN_DISABLED")
+ENABLE_LOCAL_DEV_LOGIN = env.bool("ENABLE_LOCAL_DEV_LOGIN")
 NEXT_PUBLIC_DISABLE_VTJ = env.bool("NEXT_PUBLIC_DISABLE_VTJ")
 ENABLE_ANONYMOUS_YOUTH_ATTACHMENT_UPLOADS = env.bool(
     "ENABLE_ANONYMOUS_YOUTH_ATTACHMENT_UPLOADS"
@@ -958,6 +960,13 @@ if os.path.exists(local_settings_path):
     with open(local_settings_path) as fp:
         code = compile(fp.read(), local_settings_path, "exec")
     exec(code, globals(), locals())
+
+validate_local_dev_login_settings(
+    enable_local_dev_login=ENABLE_LOCAL_DEV_LOGIN,
+    debug=DEBUG,
+    password_login_disabled=PASSWORD_LOGIN_DISABLED,
+    email_backend=EMAIL_BACKEND,
+)
 
 
 AUTO_ASSIGN_ADMIN_TO_STAFF = env.bool(

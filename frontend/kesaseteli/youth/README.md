@@ -142,17 +142,17 @@ It consists of two suites:
    - **API preconditions:** Active current-year `SummerVoucherConfiguration` (with target groups) and seeded schools in Django DB.
    - **Expected API/DB end result:** Zero records created or mutated.
 
-2. **`e2e/youthRealBackendLifecycle.spec.ts` (Full stateful lifecycle):**
+2. **`e2e/youthRealBackendLifecycle.spec.ts` (Unprivileged real-backend lifecycle):**
    - **What is real:** Youth UI, Chromium navigation, Django REST API, CSRF checks, PostgreSQL persistence, HTTP `302` activation redirects, and real school/configuration records.
    - **What is mocked (server-side in Django via `NEXT_PUBLIC_MOCK_FLAG=True`, NOT in Playwright):**
      - **VTJ:** Django's built-in mock VTJ service evaluates synthetic test names (`VTJ-testi Kotikunta Helsinki`, `VTJ-testi Kotikunta Utsjoki`, `VTJ-testi Kuollut`, `VTJ-testi Ei löydy`, `VTJ-testi Ei vastaa`, `VTJ-testi Väärä sukunimi`).
-     - **Handler ADFS auth:** Instead of opening Handler UI in the browser, `backendHandlerApi` uses Playwright's isolated `APIRequestContext` to authenticate via Django's `MockOAuth2CallbackView` (`GET /oauth2/callback?code=mock_adfs_code&next=/v1/users/me/`), inspect persisted records (`GET /v1/youthapplications/:id/`), and trigger `PATCH /v1/youthapplications/:id/accept/` & `/reject/`.
      - **Activation email shortcut:** Youth UI renders the direct `AKTIVOI` link on `/thankyou?id=<id>`.
+   - **Privileges required:** **None.** `publicYouthApi` only calls the anonymous public `GET /v1/youthapplications/:id/status/` endpoint; real-backend Youth E2E tests never authenticate as a handler or admin user. Handler `accept` / `reject` transitions and post-rejection re-submission are verified on real PostgreSQL in Django backend integration tests (`backend/kesaseteli/applications/tests/test_youth_applications_api.py`) and in the mocked Playwright suite (`specs/youthApplicationLifecycle.spec.ts`).
    - **API preconditions:**
      - Both Youth UI and Django backend running with `NEXT_PUBLIC_MOCK_FLAG=True` and `NEXT_PUBLIC_DISABLE_VTJ=False`.
      - Current-year `SummerVoucherConfiguration` (with target groups) and schools seeded in Django DB.
-     - Real-time activation expiration tests run only when `NEXT_PUBLIC_ACTIVATION_LINK_EXPIRATION_SECONDS <= 30` (local `.env.kesaseteli-youth` sets `15`, aligned with backend `ACTIVATION_LINK_EXPIRATION_SECONDS`); otherwise they skip with an explanatory message.
-   - **Expected API/DB end result:** Each test uses unique randomized SSNs and emails and verifies persisted statuses (`submitted`, `accepted`, `additional_information_requested`, `additional_information_provided`, `rejected`), personal fields, `is_unlisted_school`, `additional_info_user_reasons`, `additional_info_description`, `summer_voucher_serial_number`, `handler`/`handled_at`, and VTJ payload fields via `GET /v1/youthapplications/:id/`.
+     - Real-time activation expiration tests run only when `NEXT_PUBLIC_ACTIVATION_LINK_EXPIRATION_SECONDS <= 30` (local `.env.kesaseteli-youth` sets `15`, aligned with backend `NEXT_PUBLIC_ACTIVATION_LINK_EXPIRATION_SECONDS`); otherwise they skip with an explanatory message.
+   - **Expected API/DB end result:** Each test uses unique randomized SSNs and emails and verifies persisted statuses (`submitted`, `accepted`, `additional_information_requested`, `additional_information_provided`) via public `GET /v1/youthapplications/:id/status/`, real HTTP `201` `POST /additional_info/` responses, and localized backend activation redirects.
 
 #### Youth vs. Handler Test Responsibility Boundary
 

@@ -16,7 +16,7 @@
     - [Youth UI](#youth-ui)
     - [Employer UI](#employer-ui)
     - [Handler UI](#handler-ui)
-    - [Mock Mode](#mock-mode)
+    - [Mock Mode & Local Development Login](#mock-mode--local-development-login)
   - [Authentication Matrix](#authentication-matrix)
 - [Environment Variables](#environment-variables)
 - [Audit Logging](#audit-logging)
@@ -180,11 +180,12 @@ Authentication for employers depends on the environment configuration, primarily
 The Handler UI uses **ADFS** (Active Directory Federation Services) for all environments. The authentication is brokered through the API.
 See [Staff Admin Permissions](staff_admin_permissions/README.md) for details on how ADFS groups map to Django admin permissions.
 
-#### Mock Mode
+#### Mock Mode & Local Development Login
 When `NEXT_PUBLIC_MOCK_FLAG=true` (typically in local development):
 *   **Employer UI**: Bypasses Suomi.fi/OIDC and uses a simulated login.
-*   **Handler UI**: Bypasses ADFS and uses a simulated login.
-*   **Youth UI**: Skips VTJ queries and uses mock data.
+*   **Youth UI**: Skips VTJ queries and uses mock data; emails use Django's console email backend.
+*   **Handler UI & Django Admin**: **Never** mocked or bypassed by `NEXT_PUBLIC_MOCK_FLAG`. `/oauth2/callback` always runs real Azure ADFS (`HelsinkiOAuth2CallbackView`), and `HandlerPermission` / `ApproverPermission` always enforce active staff/superuser/ADFS group roles.
+*   **Local Handler UI Login (`ENABLE_LOCAL_DEV_LOGIN`)**: For offline local development without Azure ADFS credentials, setting `ENABLE_LOCAL_DEV_LOGIN=1` alongside `DEBUG=1`, `PASSWORD_LOGIN_DISABLED=0`, and a non-SMTP `EMAIL_BACKEND` enables an interactive Django username/password login form at `/oauth2/login/` (and local session logout at `/oauth2/logout/`) using local Django users (such as the local superuser created by `CREATE_SUPERUSER=1`). Startup raises `ImproperlyConfigured` if `ENABLE_LOCAL_DEV_LOGIN=1` is combined with `DEBUG=0`, `PASSWORD_LOGIN_DISABLED=1`, or `EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`.
 
 ### Authentication Matrix
 
@@ -202,7 +203,8 @@ When `NEXT_PUBLIC_MOCK_FLAG=true` (typically in local development):
 | Variable | Description |
 | :--- | :--- |
 | `PASSWORD_LOGIN_DISABLED` | A boolean value. If set to True, disables username/password login in the admin site. Default is False. |
-| `NEXT_PUBLIC_MOCK_FLAG` | A boolean value. If set to True, many aspects of the application are mocked, e.g. ADFS login which is used by the admin site. Default is False. |
+| `ENABLE_LOCAL_DEV_LOGIN` | A boolean value. Local development ONLY: enables interactive Django password login/logout at `/oauth2/login/` and `/oauth2/logout/`. Requires `DEBUG=True`, `PASSWORD_LOGIN_DISABLED=False`, and a non-SMTP `EMAIL_BACKEND` (raises `ImproperlyConfigured` on startup otherwise). Default is False. |
+| `NEXT_PUBLIC_MOCK_FLAG` | A boolean value. If set to True, mocks non-ADFS integrations (VTJ test cases, console email backend, mock company data, Youth activation shortcut, and OIDC employer mock). Does **not** mock ADFS login or bypass handler/approver permissions. Default is False. |
 | `NEXT_PUBLIC_DISABLE_VTJ` | A boolean value. If set to True, VTJ client usage is disabled. Default is False. |
 | `CREATE_SUMMERVOUCHER_CONFIGURATION_CURRENT_YEAR` | A boolean value. If set to True, creates a new `SummerVoucherConfiguration` for the current year. Default is False. |
 | `CREATE_SUMMERVOUCHER_CONFIGURATION_2026` | A boolean value. If set to True, creates a new `SummerVoucherConfiguration` for the year 2026. Default is False. |

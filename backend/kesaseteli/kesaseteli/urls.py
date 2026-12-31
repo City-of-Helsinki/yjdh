@@ -75,7 +75,7 @@ urlpatterns = [
     path("v1/dashboard/stats/", DashboardStatsView.as_view(), name="dashboard-stats"),
     path("v1/users/me/", CurrentUserView.as_view(), name="users-me"),
     path("oidc/", include("shared.oidc.urls")),
-    path("oauth2/", include("shared.azure_adfs.urls")),
+    path("oauth2/", include("kesaseteli.auth.adfs_urls")),
     path(
         "excel-download/",
         EmployerExcelDownloadPageView.as_view(),

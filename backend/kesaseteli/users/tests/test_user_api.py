@@ -58,13 +58,13 @@ def test_current_user_is_not_approver_when_no_groups_configured(
 
 
 @pytest.mark.django_db
-def test_current_user_is_approver_in_mock_mode(settings, user_client):
+def test_current_user_is_not_approver_in_mock_mode_without_group(settings, user_client):
     settings.NEXT_PUBLIC_MOCK_FLAG = True
 
     response = user_client.get(reverse("users-me"))
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["is_approver"] is True
+    assert response.json()["is_approver"] is False
 
 
 @pytest.mark.django_db

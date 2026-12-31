@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Kesäseteli — Local Development Login</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 420px;
+      margin: 4rem auto;
+      padding: 0 1rem;
+      color: #1a1a1a;
+    }
+    .notice {
+      background: #f5f5f5;
+      border-left: 4px solid #0000bf;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+    form p {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-bottom: 1rem;
+    }
+    input[type="text"],
+    input[type="password"] {
+      padding: 0.5rem;
+      font-size: 1rem;
+    }
+    button[type="submit"] {
+      padding: 0.6rem 1.25rem;
+      font-size: 1rem;
+      background: #0000bf;
+      color: #ffffff;
+      border: 0;
+      cursor: pointer;
+    }
+    .errorlist {
+      color: #b01038;
+      padding-left: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Kesäseteli Local Dev Login</h1>
+  <p class="notice">
+    Local development password login (ADFS bypassed locally via
+    <code>ENABLE_LOCAL_DEV_LOGIN</code>). Sign in with a local Django user account.
+  </p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {% if next %}
+      <input type="hidden" name="next" value="{{ next }}">
+    {% endif %}
+    <button type="submit">Log in</button>
+  </form>
+</body>
+</html>

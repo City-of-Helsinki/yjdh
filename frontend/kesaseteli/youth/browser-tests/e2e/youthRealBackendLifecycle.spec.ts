@@ -19,13 +19,20 @@ import {
 } from '../common/fixtures/youthTestFixtures';
 
 /**
- * Full real-backend Youth Application lifecycle E2E suite.
+ * Unprivileged real-backend Youth Application lifecycle E2E suite.
  *
- * Replaces the legacy TestCafe `youth-application.testcafe.ts` and
- * `handler-application.testcafe.ts` suites WITHOUT navigating into Handler UI:
- * all browser interactions stay inside Youth UI, while backend state checks and
- * handler `accept` / `reject` transitions run directly against the Django REST
- * API via Playwright's isolated `APIRequestContext` (`backendHandlerApi`).
+ * All browser interactions stay inside Youth UI and all backend checks use only
+ * anonymous public Youth endpoints (`POST /v1/youthapplications/`,
+ * `GET /v1/youthapplications/:id/activate/`,
+ * `POST /v1/youthapplications/:id/additional_info/`, and
+ * `GET /v1/youthapplications/:id/status/` via `publicYouthApi`).
+ *
+ * Handler-privileged `accept` / `reject` transitions and post-rejection
+ * re-submission on real PostgreSQL are verified in Django backend integration
+ * tests (`backend/kesaseteli/applications/tests/test_youth_applications_api.py`)
+ * and in Youth UI's mocked Playwright lifecycle suite
+ * (`browser-tests/specs/youthApplicationLifecycle.spec.ts`), so real-backend
+ * browser tests never require handler or admin privileges.
  *
  * What is REAL (not mocked):
  *   - Running Next.js Youth UI server (`YOUTH_URL`) and real Chromium browser
@@ -39,9 +46,6 @@ import {
  *     based on synthetic test names (`VTJ-testi Kotikunta Helsinki`,
  *     `VTJ-testi Kotikunta Utsjoki`, `VTJ-testi Kuollut`, `VTJ-testi Ei löydy`,
  *     `VTJ-testi Ei vastaa`, `VTJ-testi Väärä sukunimi`).
- *   - Handler ADFS authentication: `backendHandlerApi` calls Django's
- *     `MockOAuth2CallbackView` (`/oauth2/callback?code=mock_adfs_code`) to obtain
- *     an authenticated staff session cookie in an isolated `APIRequestContext`.
  *   - Activation email shortcut: Youth UI exposes the direct `AKTIVOI` link on
  *     `/thankyou?id=<id>` instead of requiring SMTP inbox polling.
  *
@@ -52,16 +56,14 @@ import {
  *     seeded in the Django database.
  *   - For the conditional activation-link expiration tests: both frontend
  *     (`NEXT_PUBLIC_ACTIVATION_LINK_EXPIRATION_SECONDS`) and backend
- *     (`ACTIVATION_LINK_EXPIRATION_SECONDS`) configured to `<= 30` seconds
- *     (local `.env.kesaseteli-youth` uses `15`). Tests skip cleanly otherwise.
+ *     (`NEXT_PUBLIC_ACTIVATION_LINK_EXPIRATION_SECONDS`) configured to `<= 30`
+ *     seconds (local `.env.kesaseteli-youth` uses `15`). Tests skip cleanly otherwise.
  *
  * Expected API / Database End Result:
  *   - Each test generates unique randomized SSNs and emails to prevent
- *     cross-test collisions and verifies the persisted `YouthApplication` record
- *     (`status`, personal fields, `is_unlisted_school`,
- *     `additional_info_user_reasons`, `additional_info_description`,
- *     `summer_voucher_serial_number`, `handler`, `handled_at`, and VTJ JSON)
- *     via `GET /v1/youthapplications/:id/`.
+ *     cross-test collisions and verifies persisted application statuses via
+ *     public `GET /v1/youthapplications/:id/status/` and real HTTP `201`
+ *     additional-info API responses.
  */
 const MAX_REALTIME_EXPIRATION_WAIT_SECONDS = 30;
 
@@ -173,7 +175,7 @@ realBackendE2eTest.describe(
           thankYouPage,
           notificationPage,
           additionalInfoPage,
-          backendHandlerApi,
+          publicYouthApi,
         }) => {
           const input = scenario.buildInput();
           await youthFormPage.submitApplication(input);
@@ -184,34 +186,22 @@ realBackendE2eTest.describe(
             await page.waitForURL(/\/accepted\/?$/);
             await notificationPage.expectLoaded('accepted', 'fi');
 
-            const persisted = await backendHandlerApi.getApplication(
+            const { status } = await publicYouthApi.getApplicationStatus(
               applicationId
             );
-            expect(persisted.status).toBe(YouthApplicationStatus.ACCEPTED);
-            expect(persisted.first_name).toBe(input.first_name);
-            expect(persisted.last_name).toBe(input.last_name);
-            expect(persisted.social_security_number).toBe(
-              input.social_security_number
-            );
-            expect(persisted.postcode).toBe(input.postcode);
-            expect(persisted.school).toBe(input.school);
-            expect(persisted.is_unlisted_school).toBe(input.is_unlisted_school);
-            expect(persisted.phone_number).toBe(input.phone_number);
-            expect(persisted.email).toBe(input.email);
-            expect(persisted.summer_voucher_serial_number).toBeTruthy();
+            expect(status).toBe(YouthApplicationStatus.ACCEPTED);
           } else {
             await page.waitForURL(
               new RegExp(`/additional_info\\?id=${applicationId}$`)
             );
             await additionalInfoPage.expectFormLoaded('fi');
 
-            const persisted = await backendHandlerApi.getApplication(
+            const { status } = await publicYouthApi.getApplicationStatus(
               applicationId
             );
-            expect(persisted.status).toBe(
+            expect(status).toBe(
               YouthApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
             );
-            expect(persisted.is_unlisted_school).toBe(input.is_unlisted_school);
           }
         }
       );
@@ -225,7 +215,7 @@ realBackendE2eTest.describe(
           youthFormPage,
           thankYouPage,
           additionalInfoPage,
-          backendHandlerApi,
+          publicYouthApi,
         }) => {
           const input = createYouthApplicationFormInput({
             ...VTJ_MOCK_PROFILES.livesInHelsinki,
@@ -242,46 +232,61 @@ realBackendE2eTest.describe(
           await page.waitForURL(
             new RegExp(`/additional_info\\?id=${applicationId}$`)
           );
-          await additionalInfoPage.submitAdditionalInfo(additionalInfo, 'fi');
 
-          const persisted = await backendHandlerApi.getApplication(
-            applicationId
-          );
-          expect(persisted.status).toBe(
-            YouthApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
-          );
-          expect(persisted.additional_info_user_reasons).toEqual([
+          const [additionalInfoResponse] = await Promise.all([
+            page.waitForResponse(
+              (res) =>
+                res.request().method() === 'POST' &&
+                res
+                  .url()
+                  .endsWith(
+                    `/v1/youthapplications/${applicationId}/additional_info/`
+                  )
+            ),
+            additionalInfoPage.submitAdditionalInfo(additionalInfo, 'fi'),
+          ]);
+          expect(additionalInfoResponse.status()).toBe(201);
+          const additionalInfoBody = (await additionalInfoResponse.json()) as {
+            additional_info_user_reasons: string[];
+            additional_info_description: string;
+          };
+          expect(additionalInfoBody.additional_info_user_reasons).toEqual([
             'underage_or_overage',
           ]);
-          expect(persisted.additional_info_description).toBe(
+          expect(additionalInfoBody.additional_info_description).toBe(
             additionalInfo.additional_info_description
+          );
+
+          const { status } = await publicYouthApi.getApplicationStatus(
+            applicationId
+          );
+          expect(status).toBe(
+            YouthApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
           );
         }
       );
     }
 
     realBackendE2eTest(
-      'non-activated application stays submitted in API and outside-Helsinki postcode mismatch is persisted in VTJ data',
+      'non-activated application stays submitted in API and outside-Helsinki postcode mismatch requires additional info',
       async ({
+        page,
         youthFormPage,
         thankYouPage,
         additionalInfoPage,
-        backendHandlerApi,
+        publicYouthApi,
       }) => {
         // 1. Non-activated application remains in `submitted` status in API.
         const unactivatedApp = createAutoAcceptedApplicationInput();
         await youthFormPage.submitApplication(unactivatedApp);
         await thankYouPage.expectThankYouLoaded('fi');
         const unactivatedId = thankYouPage.getApplicationIdFromUrl();
-        const persistedSubmitted = await backendHandlerApi.getApplication(
-          unactivatedId
-        );
-        expect(persistedSubmitted.status).toBe(
-          YouthApplicationStatus.SUBMITTED
-        );
+        const { status: submittedStatus } =
+          await publicYouthApi.getApplicationStatus(unactivatedId);
+        expect(submittedStatus).toBe(YouthApplicationStatus.SUBMITTED);
 
-        // 2. Outside-Helsinki applicant with Helsinki postcode submits additional info ->
-        // API persists submitted postcode alongside VTJ response.
+        // 2. Outside-Helsinki applicant with Helsinki postcode triggers additional info ->
+        // API persists submitted reasons and description and transitions status.
         await thankYouPage.clickGoToFrontPage('fi');
         const mismatchApp = createAdditionalInfoApplicationInput({
           ...VTJ_MOCK_PROFILES.livesOutsideHelsinki,
@@ -290,6 +295,9 @@ realBackendE2eTest.describe(
         await youthFormPage.submitApplication(mismatchApp);
         await thankYouPage.expectThankYouLoaded('fi');
         const mismatchId = await thankYouPage.clickActivationLink();
+        await page.waitForURL(
+          new RegExp(`/additional_info\\?id=${mismatchId}$`)
+        );
 
         const additionalInfo = createAdditionalInfoInput({
           additional_info_user_reasons: [
@@ -298,127 +306,38 @@ realBackendE2eTest.describe(
           ],
           additional_info_description: 'Postinumero poikkeaa VTJ-tiedosta.',
         });
-        await additionalInfoPage.submitAdditionalInfo(additionalInfo, 'fi');
-
-        const persistedMismatch = await backendHandlerApi.getApplication(
-          mismatchId
-        );
-        expect(persistedMismatch.status).toBe(
-          YouthApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
-        );
-        expect(persistedMismatch.postcode).toBe('00100');
-        expect(persistedMismatch.additional_info_user_reasons).toEqual(
+        const [additionalInfoResponse] = await Promise.all([
+          page.waitForResponse(
+            (res) =>
+              res.request().method() === 'POST' &&
+              res
+                .url()
+                .endsWith(
+                  `/v1/youthapplications/${mismatchId}/additional_info/`
+                )
+          ),
+          additionalInfoPage.submitAdditionalInfo(additionalInfo, 'fi'),
+        ]);
+        expect(additionalInfoResponse.status()).toBe(201);
+        const additionalInfoBody = (await additionalInfoResponse.json()) as {
+          additional_info_user_reasons: string[];
+          additional_info_description: string;
+        };
+        expect(additionalInfoBody.additional_info_user_reasons).toEqual(
           expect.arrayContaining([
             'student_in_helsinki_but_not_resident',
             'other',
           ])
         );
-        expect(persistedMismatch.additional_info_description).toBe(
+        expect(additionalInfoBody.additional_info_description).toBe(
           additionalInfo.additional_info_description
         );
-        expect(persistedMismatch.encrypted_original_vtj_json).toBeTruthy();
-      }
-    );
 
-    realBackendE2eTest(
-      'handler API accept transitions additional-info-provided application to accepted',
-      async ({
-        youthFormPage,
-        thankYouPage,
-        additionalInfoPage,
-        backendHandlerApi,
-      }) => {
-        await youthFormPage.submitApplication(
-          createAdditionalInfoApplicationInput()
+        const { status: mismatchStatus } =
+          await publicYouthApi.getApplicationStatus(mismatchId);
+        expect(mismatchStatus).toBe(
+          YouthApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
         );
-        await thankYouPage.expectThankYouLoaded('fi');
-        const applicationId = await thankYouPage.clickActivationLink();
-        await additionalInfoPage.submitAdditionalInfo(
-          createAdditionalInfoInput()
-        );
-
-        await backendHandlerApi.acceptApplication(applicationId);
-
-        const persisted = await backendHandlerApi.getApplication(applicationId);
-        expect(persisted.status).toBe(YouthApplicationStatus.ACCEPTED);
-        expect(persisted.handled_at).toBeTruthy();
-        expect(persisted.summer_voucher_serial_number).toBeTruthy();
-      }
-    );
-
-    realBackendE2eTest(
-      'handler API reject allows youth to re-submit with same SSN and same email and activate',
-      async ({
-        page,
-        youthFormPage,
-        thankYouPage,
-        additionalInfoPage,
-        notificationPage,
-        backendHandlerApi,
-      }) => {
-        // 1. Reject and re-submit with same SSN
-        const firstForSsn = createYouthApplicationFormInput({
-          ...VTJ_MOCK_PROFILES.livesOutsideHelsinki,
-          is_unlisted_school: true,
-        });
-        await youthFormPage.submitApplication(firstForSsn);
-        await thankYouPage.expectThankYouLoaded('fi');
-        const firstSsnId = await thankYouPage.clickActivationLink();
-        await additionalInfoPage.submitAdditionalInfo(
-          createAdditionalInfoInput()
-        );
-
-        await backendHandlerApi.rejectApplication(firstSsnId);
-        const rejectedForSsn = await backendHandlerApi.getApplication(
-          firstSsnId
-        );
-        expect(rejectedForSsn.status).toBe(YouthApplicationStatus.REJECTED);
-
-        await youthFormPage.goto('fi');
-        await youthFormPage.submitApplication(
-          createAutoAcceptedApplicationInput({
-            social_security_number: firstForSsn.social_security_number,
-          })
-        );
-        await thankYouPage.expectThankYouLoaded('fi');
-        const reappliedSsnId = await thankYouPage.clickActivationLink();
-        await page.waitForURL(/\/accepted\/?$/);
-        await notificationPage.expectLoaded('accepted', 'fi');
-        const reappliedForSsn = await backendHandlerApi.getApplication(
-          reappliedSsnId
-        );
-        expect(reappliedForSsn.status).toBe(YouthApplicationStatus.ACCEPTED);
-
-        // 2. Reject and re-submit with same email
-        await youthFormPage.goto('fi');
-        const firstForEmail = createAdditionalInfoApplicationInput();
-        await youthFormPage.submitApplication(firstForEmail);
-        await thankYouPage.expectThankYouLoaded('fi');
-        const firstEmailId = await thankYouPage.clickActivationLink();
-        await additionalInfoPage.submitAdditionalInfo(
-          createAdditionalInfoInput()
-        );
-
-        await backendHandlerApi.rejectApplication(firstEmailId);
-        const rejectedForEmail = await backendHandlerApi.getApplication(
-          firstEmailId
-        );
-        expect(rejectedForEmail.status).toBe(YouthApplicationStatus.REJECTED);
-
-        await youthFormPage.goto('fi');
-        await youthFormPage.submitApplication(
-          createAutoAcceptedApplicationInput({
-            email: firstForEmail.email,
-          })
-        );
-        await thankYouPage.expectThankYouLoaded('fi');
-        const reappliedEmailId = await thankYouPage.clickActivationLink();
-        await page.waitForURL(/\/accepted\/?$/);
-        await notificationPage.expectLoaded('accepted', 'fi');
-        const reappliedForEmail = await backendHandlerApi.getApplication(
-          reappliedEmailId
-        );
-        expect(reappliedForEmail.status).toBe(YouthApplicationStatus.ACCEPTED);
       }
     );
 
@@ -431,7 +350,7 @@ realBackendE2eTest.describe(
         notificationPage,
         additionalInfoPage,
         errorPage,
-        backendHandlerApi,
+        publicYouthApi,
       }) => {
         // VTJ dead -> inadmissible_data
         await youthFormPage.submitApplication(
@@ -490,21 +409,32 @@ realBackendE2eTest.describe(
         await youthFormPage.clickForceSubmit('fi');
         await thankYouPage.expectThankYouLoaded('fi');
         const forcedId = await thankYouPage.clickActivationLink();
-        await additionalInfoPage.submitAdditionalInfo(
-          createAdditionalInfoInput({
-            additional_info_user_reasons: ['personal_info_differs_from_vtj'],
-          })
-        );
-
-        const persistedForced = await backendHandlerApi.getApplication(
-          forcedId
-        );
-        expect(persistedForced.status).toBe(
-          YouthApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
-        );
-        expect(persistedForced.additional_info_user_reasons).toEqual([
+        const forcedAdditionalInfo = createAdditionalInfoInput({
+          additional_info_user_reasons: ['personal_info_differs_from_vtj'],
+        });
+        const [additionalInfoResponse] = await Promise.all([
+          page.waitForResponse(
+            (res) =>
+              res.request().method() === 'POST' &&
+              res
+                .url()
+                .endsWith(`/v1/youthapplications/${forcedId}/additional_info/`)
+          ),
+          additionalInfoPage.submitAdditionalInfo(forcedAdditionalInfo),
+        ]);
+        expect(additionalInfoResponse.status()).toBe(201);
+        const additionalInfoBody = (await additionalInfoResponse.json()) as {
+          additional_info_user_reasons: string[];
+        };
+        expect(additionalInfoBody.additional_info_user_reasons).toEqual([
           'personal_info_differs_from_vtj',
         ]);
+
+        const { status: forcedStatus } =
+          await publicYouthApi.getApplicationStatus(forcedId);
+        expect(forcedStatus).toBe(
+          YouthApplicationStatus.ADDITIONAL_INFORMATION_PROVIDED
+        );
       }
     );
 
@@ -583,9 +513,9 @@ realBackendE2eTest.describe(
         thankYouPage,
         notificationPage,
         additionalInfoPage,
-        backendHandlerApi,
+        publicYouthApi,
       }) => {
-        // Swedish auto-accepted flow
+        // Swedish auto-accepted flow (redirect path /sv/accepted confirms persisted language)
         await headerNavigation.changeLanguage('sv');
         await page.waitForURL(/\/sv\/?$/);
         await youthFormPage.submitApplication(
@@ -596,10 +526,12 @@ realBackendE2eTest.describe(
         const svId = await thankYouPage.clickActivationLink();
         await page.waitForURL(/\/sv\/accepted\/?$/);
         await notificationPage.expectLoaded('accepted', 'sv');
-        const persistedSv = await backendHandlerApi.getApplication(svId);
-        expect(persistedSv.language).toBe('sv');
+        const { status: svStatus } = await publicYouthApi.getApplicationStatus(
+          svId
+        );
+        expect(svStatus).toBe(YouthApplicationStatus.ACCEPTED);
 
-        // English additional-info flow
+        // English additional-info flow (redirect path /en/additional_info confirms persisted language)
         await youthFormPage.goto('en');
         await youthFormPage.submitApplication(
           createAdditionalInfoApplicationInput(),
@@ -609,8 +541,12 @@ realBackendE2eTest.describe(
         const enId = await thankYouPage.clickActivationLink();
         await page.waitForURL(new RegExp(`/en/additional_info\\?id=${enId}$`));
         await additionalInfoPage.expectFormLoaded('en');
-        const persistedEn = await backendHandlerApi.getApplication(enId);
-        expect(persistedEn.language).toBe('en');
+        const { status: enStatus } = await publicYouthApi.getApplicationStatus(
+          enId
+        );
+        expect(enStatus).toBe(
+          YouthApplicationStatus.ADDITIONAL_INFORMATION_REQUESTED
+        );
       }
     );
 
@@ -621,7 +557,7 @@ realBackendE2eTest.describe(
         youthFormPage,
         thankYouPage,
         notificationPage,
-        backendHandlerApi,
+        publicYouthApi,
       }) => {
         const expirationSeconds = getActivationLinkExpirationSeconds();
         realBackendE2eTest.skip(
@@ -641,10 +577,9 @@ realBackendE2eTest.describe(
         await page.waitForURL(/\/expired\/?$/);
         await notificationPage.expectLoaded('expired', 'fi');
 
-        const persistedExpired = await backendHandlerApi.getApplication(
-          expiredId
-        );
-        expect(persistedExpired.status).toBe(YouthApplicationStatus.SUBMITTED);
+        const { status: expiredStatus } =
+          await publicYouthApi.getApplicationStatus(expiredId);
+        expect(expiredStatus).toBe(YouthApplicationStatus.SUBMITTED);
 
         // Re-submit the exact same application and activate within window.
         await notificationPage.clickGoToFrontPageButton('expired', 'fi');
@@ -654,10 +589,9 @@ realBackendE2eTest.describe(
         await page.waitForURL(/\/accepted\/?$/);
         await notificationPage.expectLoaded('accepted', 'fi');
 
-        const persistedReapplied = await backendHandlerApi.getApplication(
-          reappliedId
-        );
-        expect(persistedReapplied.status).toBe(YouthApplicationStatus.ACCEPTED);
+        const { status: reappliedStatus } =
+          await publicYouthApi.getApplicationStatus(reappliedId);
+        expect(reappliedStatus).toBe(YouthApplicationStatus.ACCEPTED);
       }
     );
   }

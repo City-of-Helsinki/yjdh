@@ -8,6 +8,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.test import override_settings
 from django.utils import timezone
 from freezegun import freeze_time
+from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.reverse import reverse
 from rest_framework.test import APIClient
@@ -182,20 +183,13 @@ def test_approver_actions_require_approver_permission(action_name):
     assert ApproverPermission in action.kwargs["permission_classes"]
 
 
-@pytest.mark.parametrize(
-    "mock_flag,expected_status_code,expected_app_status",
-    [
-        (False, 403, EmployerApplicationStatus.PAYMENT_REVIEW),
-        (True, 200, EmployerApplicationStatus.ACCEPTED_FOR_PAYMENT),
-    ],
-)
+@pytest.mark.parametrize("mock_flag", [False, True])
 @pytest.mark.django_db
-def test_accept_for_payment_follows_mock_flag_when_no_approver_groups_configured(
-    settings, approver_client, mock_flag, expected_status_code, expected_app_status
+def test_accept_for_payment_denied_when_no_approver_groups_configured_regardless_of_mock_flag(
+    settings, approver_client, mock_flag
 ):
     """
-    Without mock mode, an empty ADFS_APPROVER_GROUP_UUIDS denies access.
-    Mock mode grants access to any authenticated user.
+    An empty ADFS_APPROVER_GROUP_UUIDS denies access regardless of NEXT_PUBLIC_MOCK_FLAG.
     """
     settings.NEXT_PUBLIC_MOCK_FLAG = mock_flag
     settings.ADFS_APPROVER_GROUP_UUIDS = []
@@ -205,9 +199,9 @@ def test_accept_for_payment_follows_mock_flag_when_no_approver_groups_configured
         approver_client, app.id, "accept-for-payment"
     )
 
-    assert response.status_code == expected_status_code
+    assert response.status_code == status.HTTP_403_FORBIDDEN
     app.refresh_from_db()
-    assert app.status == expected_app_status
+    assert app.status == EmployerApplicationStatus.PAYMENT_REVIEW
 
 
 @pytest.mark.django_db
@@ -403,7 +397,7 @@ def test_regular_handler_cannot_apply_payment_review_transition(staff_client):
         staff_client, app.id, "accept-for-payment"
     )
 
-    assert response.status_code == 403
+    assert response.status_code == status.HTTP_403_FORBIDDEN
     app.refresh_from_db()
     assert app.status == EmployerApplicationStatus.PAYMENT_REVIEW
 

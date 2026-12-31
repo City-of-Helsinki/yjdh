@@ -1,7 +1,6 @@
 import useCurrentUserQuery from 'kesaseteli/handler/hooks/backend/useCurrentUserQuery';
 import useUserQuery from 'kesaseteli/handler/hooks/backend/useUserQuery';
 import { ROUTES_FOR_ANONYMOUS_USERS } from 'kesaseteli-shared/constants/routes';
-import isRealIntegrationsEnabled from 'kesaseteli-shared/flags/is-real-integrations-enabled';
 import { useRouter } from 'next/router';
 import React from 'react';
 
@@ -13,10 +12,8 @@ type UseIsApproverResult = {
 /**
  * Hook to determine whether the current user has the approver role.
  *
- * Automatically resolves authentication state from `useUserQuery`.
- * In mock mode (real integrations disabled), any authenticated user
- * is automatically treated as an approver for testing purposes.
- * Otherwise, the approver role is determined by the `currentUserQuery` response.
+ * Automatically resolves authentication state from `useUserQuery` and
+ * derives the approver role from the backend `currentUserQuery` response.
  *
  * @returns Object containing isApprover and isLoading flags.
  */
@@ -44,8 +41,6 @@ const useIsApprover = (): UseIsApproverResult => {
 
     if (!isAuthenticated) {
       isApprover = false;
-    } else if (!isRealIntegrationsEnabled()) {
-      isApprover = true;
     } else {
       isApprover = currentUserQuery.data?.is_approver ?? false;
       isLoading = currentUserQuery.isLoading;
