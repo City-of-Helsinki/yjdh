@@ -28,13 +28,15 @@ export class DashboardPageModel extends BasePageModel {
   }
 
   get onlyMineToggle(): Locator {
-    return this.mainLandmark.locator('#application-table-filter-mine');
+    return this.mainLandmark.getByRole('button', {
+      name: 'Omat hakemukset',
+    });
   }
 
   get yearFilterButton(): Locator {
-    return this.mainLandmark
-      .locator('#application-table-filter-year')
-      .getByRole('combobox');
+    return this.mainLandmark.getByRole('combobox', {
+      name: 'Hae vuoden mukaan',
+    });
   }
 
   async goto(): Promise<void> {

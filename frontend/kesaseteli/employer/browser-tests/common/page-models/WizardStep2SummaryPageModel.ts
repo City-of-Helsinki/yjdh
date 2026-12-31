@@ -9,7 +9,9 @@ export class WizardStep2SummaryPageModel extends BasePageModel {
   }
 
   get termsCheckbox(): Locator {
-    return this.mainLandmark.locator('#termsAndConditions');
+    return this.mainLandmark.getByRole('checkbox', {
+      name: /olen lukenut palvelun käyttöehdot ja hyväksyn ne\./i,
+    });
   }
 
   async expectLoaded(): Promise<void> {
@@ -22,7 +24,10 @@ export class WizardStep2SummaryPageModel extends BasePageModel {
     await expect(this.summaryContainer).toBeVisible();
   }
 
-  async expectFieldText(testId: string, expectedText: string | RegExp): Promise<void> {
+  async expectFieldText(
+    testId: string,
+    expectedText: string | RegExp
+  ): Promise<void> {
     await expect(this.summaryContainer.getByTestId(testId)).toContainText(
       expectedText
     );

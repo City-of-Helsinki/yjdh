@@ -11,33 +11,33 @@ export class WizardStep1PageModel extends BasePageModel {
   }
 
   get contactPersonNameInput(): Locator {
-    return this.mainLandmark.locator('#contact_person_name');
+    return this.mainLandmark.getByLabel('Yhteyshenkilön nimi');
   }
 
   get contactPersonEmailInput(): Locator {
-    return this.mainLandmark.locator('#contact_person_email');
+    return this.mainLandmark.getByLabel('Yhteyshenkilön sähköposti');
   }
 
   get contactPersonPhoneInput(): Locator {
-    return this.mainLandmark.locator('#contact_person_phone_number');
+    return this.mainLandmark.getByLabel('Yhteyshenkilön puhelinnumero');
   }
 
   get streetAddressInput(): Locator {
-    return this.mainLandmark.locator('#street_address');
+    return this.mainLandmark.getByLabel('Yrityksen osoite');
   }
 
   get bankAccountInput(): Locator {
-    return this.mainLandmark.locator('#bank_account_number');
+    return this.mainLandmark.getByLabel('Tilinumero');
   }
 
   get officeInput(): Locator {
     return this.mainLandmark.getByRole('combobox', {
-      name: getEmployerFinnishText('application.form.inputs.office'),
+      name: 'Toimipiste',
     });
   }
 
   get costCenterInput(): Locator {
-    return this.mainLandmark.locator('#cost_center');
+    return this.mainLandmark.getByLabel('Kustannuspaikka');
   }
 
   get foreignIbanNotification(): Locator {
@@ -45,33 +45,31 @@ export class WizardStep1PageModel extends BasePageModel {
   }
 
   get payeeNameInput(): Locator {
-    return this.mainLandmark.locator('#payee_name');
+    return this.mainLandmark.getByLabel('Maksunsaajan nimi');
   }
 
   get payeeAddressInput(): Locator {
-    return this.mainLandmark.locator('#payee_address');
+    return this.mainLandmark.getByLabel('Maksunsaajan osoite');
   }
 
   get bankSwiftBicInput(): Locator {
-    return this.mainLandmark.locator('#bank_swift_bic_code');
+    return this.mainLandmark.getByLabel('Pankin SWIFT / BIC koodi');
   }
 
   get bankNameInput(): Locator {
-    return this.mainLandmark.locator('#bank_name');
+    return this.mainLandmark.getByLabel('Pankin nimi');
   }
 
   get bankAddressInput(): Locator {
-    return this.mainLandmark.locator('#bank_address');
+    return this.mainLandmark.getByLabel('Pankin käyntiosoite');
   }
 
   get employeeNameInput(): Locator {
-    return this.mainLandmark.locator('[id="summer_vouchers.0.employee_name"]');
+    return this.mainLandmark.getByLabel('Työntekijän nimi');
   }
 
   get serialNumberInput(): Locator {
-    return this.mainLandmark.locator(
-      '[id="summer_vouchers.0.summer_voucher_serial_number"]'
-    );
+    return this.mainLandmark.getByLabel('Kesäsetelin sarjanumero');
   }
 
   get fetchEmployeeButton(): Locator {
@@ -83,53 +81,41 @@ export class WizardStep1PageModel extends BasePageModel {
   }
 
   get employeeBirthdateInput(): Locator {
-    return this.mainLandmark.locator('#employee_birthdate_readonly');
+    return this.mainLandmark.getByLabel('Syntymäaika');
   }
 
   get employeePhoneInput(): Locator {
-    return this.mainLandmark.locator(
-      '[id="summer_vouchers.0.employee_phone_number"]'
-    );
+    return this.mainLandmark.getByLabel(/^puhelinnumero(?:\s*\*|$)/i);
   }
 
   get employmentPostcodeInput(): Locator {
-    return this.mainLandmark.locator(
-      '[id="summer_vouchers.0.employment_postcode"]'
-    );
+    return this.mainLandmark.getByLabel('Työn suorituspaikan postinumero');
   }
 
   get startDateInput(): Locator {
-    return this.mainLandmark.locator(
-      '[id="summer_vouchers.0.employment_start_date"]'
-    );
+    return this.mainLandmark.getByLabel('Työsuhteen alkamispäivä');
   }
 
   get endDateInput(): Locator {
-    return this.mainLandmark.locator(
-      '[id="summer_vouchers.0.employment_end_date"]'
-    );
+    return this.mainLandmark.getByLabel('Työsuhteen päättymispäivä');
   }
 
   get workHoursInput(): Locator {
-    return this.mainLandmark.locator(
-      '[id="summer_vouchers.0.employment_work_hours"]'
-    );
+    return this.mainLandmark.getByLabel('Tehdyt työtunnit');
   }
 
   get descriptionInput(): Locator {
-    return this.mainLandmark.locator(
-      '[id="summer_vouchers.0.employment_description"]'
-    );
+    return this.mainLandmark.getByLabel('Kuvaus työtehtävistä');
   }
 
   get salaryPaidInput(): Locator {
-    return this.mainLandmark.locator(
-      '[id="summer_vouchers.0.employment_salary_paid"]'
-    );
+    return this.mainLandmark.getByLabel('Maksettu palkka (€)');
   }
 
   get jobTypeSelectButton(): Locator {
-    return this.mainLandmark.locator('[id="summer_vouchers.0.job_type"]');
+    return this.mainLandmark.getByRole('combobox', {
+      name: /^työtehtävien pääluokka/i,
+    });
   }
 
   get errorSummary(): Locator {
@@ -188,7 +174,10 @@ export class WizardStep1PageModel extends BasePageModel {
     await this.bankAddressInput.fill(data.bank_address);
   }
 
-  async fetchEmployee(employeeName: string, serialNumber: string): Promise<void> {
+  async fetchEmployee(
+    employeeName: string,
+    serialNumber: string
+  ): Promise<void> {
     await this.employeeNameInput.fill(employeeName);
     await this.serialNumberInput.fill(serialNumber);
     await expect(this.fetchEmployeeButton).toBeEnabled();
