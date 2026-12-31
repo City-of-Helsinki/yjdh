@@ -2,7 +2,7 @@ import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViol
 import {
   createYouthApplication,
   createYouthApplicationListItem,
-} from '../common/data/youthApplicationFactories';
+} from '../common/factories/youthApplication';
 import { expect, handlerTest } from '../common/fixtures/handlerTestFixtures';
 import {
   mockYouthApplicationDetailBundle,

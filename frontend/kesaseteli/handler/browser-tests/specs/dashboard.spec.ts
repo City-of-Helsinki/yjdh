@@ -1,8 +1,6 @@
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
-import {
-  createDashboardStatsResponse,
-  DEFAULT_HANDLER_USER,
-} from '../common/data/userAndDashboardFactories';
+import { DEFAULT_HANDLER_USER } from '../common/data/users';
+import { createDashboardStatsResponse } from '../common/factories/dashboard';
 import { handlerTest } from '../common/fixtures/handlerTestFixtures';
 import { mockDashboardStatsResponse } from '../common/mocks/authApiMocks';
 import { mockEmployerApplicationsListEndpoint } from '../common/mocks/employerApplicationApiMocks';

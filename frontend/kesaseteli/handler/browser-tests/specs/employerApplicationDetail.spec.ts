@@ -1,6 +1,6 @@
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
-import { createEmployerApplication } from '../common/data/employerApplicationFactories';
-import { createAssigneeUser } from '../common/data/userAndDashboardFactories';
+import { createEmployerApplication } from '../common/factories/employerApplication';
+import { createAssigneeUser } from '../common/factories/user';
 import { expect, handlerTest } from '../common/fixtures/handlerTestFixtures';
 import {
   mockEmployerApplicationDecisionEndpoints,

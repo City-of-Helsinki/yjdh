@@ -1,9 +1,9 @@
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
 import {
-  createDashboardStatsResponse,
   DEFAULT_APPROVER_USER,
   DEFAULT_HANDLER_USER,
-} from '../common/data/userAndDashboardFactories';
+} from '../common/data/users';
+import { createDashboardStatsResponse } from '../common/factories/dashboard';
 import {
   approverTest,
   expect,

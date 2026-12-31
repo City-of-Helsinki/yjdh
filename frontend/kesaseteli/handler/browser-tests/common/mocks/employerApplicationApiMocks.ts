@@ -10,10 +10,8 @@ import type {
   UpdateNotePayload,
 } from '../../../src/types/note';
 import type { TimelineItem } from '../../../src/types/timeline';
-import {
-  createAssigneeUser,
-  createPaginatedListResponse,
-} from '../data/userAndDashboardFactories';
+import { createPaginatedListResponse } from '../factories/pagination';
+import { createAssigneeUser } from '../factories/user';
 import {
   buildBackendUrlPattern,
   fulfillCorsJsonResponse,

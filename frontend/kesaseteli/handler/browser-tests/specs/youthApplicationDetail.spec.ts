@@ -1,5 +1,5 @@
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
-import { createYouthApplication } from '../common/data/youthApplicationFactories';
+import { createYouthApplication } from '../common/factories/youthApplication';
 import { expect, handlerTest } from '../common/fixtures/handlerTestFixtures';
 import {
   mockYouthApplicationDetailBundle,

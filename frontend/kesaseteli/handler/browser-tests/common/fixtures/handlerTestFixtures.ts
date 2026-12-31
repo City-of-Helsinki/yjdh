@@ -1,11 +1,10 @@
 import { type Page, expect, test as base } from '@playwright/test';
 
+import { DEFAULT_APPROVER_USER, DEFAULT_HANDLER_USER } from '../data/users';
 import {
   createCurrentUserProfile,
   createOidcUserinfo,
-  DEFAULT_APPROVER_USER,
-  DEFAULT_HANDLER_USER,
-} from '../data/userAndDashboardFactories';
+} from '../factories/user';
 import {
   mockAuthenticatedHandlerSession,
   mockUnauthenticatedSession,

@@ -1,13 +1,12 @@
 import type { Page } from '@playwright/test';
 
 import type { DashboardStatsResponse } from '../../../src/hooks/backend/useDashboardStatsQuery';
+import { DEFAULT_HANDLER_USER } from '../data/users';
 import {
-  type MockCurrentUserProfile,
-  type MockOidcUserinfo,
   createCurrentUserProfile,
   createOidcUserinfo,
-  DEFAULT_HANDLER_USER,
-} from '../data/userAndDashboardFactories';
+} from '../factories/user';
+import type { MockCurrentUserProfile, MockOidcUserinfo } from '../types/user';
 import {
   buildBackendUrlPattern,
   registerBackendJsonRoute,

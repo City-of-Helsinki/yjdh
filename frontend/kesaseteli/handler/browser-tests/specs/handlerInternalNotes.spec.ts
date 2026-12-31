@@ -1,4 +1,4 @@
-import { createEmployerApplication } from '../common/data/employerApplicationFactories';
+import { createEmployerApplication } from '../common/factories/employerApplication';
 import { expect, handlerTest } from '../common/fixtures/handlerTestFixtures';
 import { mockEmployerApplicationDetailBundle } from '../common/mocks/employerApplicationApiMocks';
 

@@ -1,27 +1,8 @@
 import type ActivatedYouthApplication from '@frontend/kesaseteli-shared/src/types/activated-youth-application';
-import type SummerVoucherConfiguration from '@frontend/kesaseteli-shared/src/types/summer-voucher-configuration';
 
 import type { YouthApplication } from '../../../src/types/application';
 
 const CURRENT_YEAR = new Date().getFullYear();
-
-export const createSummerVoucherConfigurationResponse = (
-  year: number = CURRENT_YEAR
-): SummerVoucherConfiguration[] => [
-  {
-    year,
-    voucher_value_in_euros: 350,
-    min_work_compensation_in_euros: 500,
-    min_work_hours: 60,
-    target_groups: [
-      {
-        id: '9th_grader',
-        name: '9.-luokkalaiset',
-        description: '9. luokalla olevat oppilaat',
-      },
-    ],
-  },
-];
 
 export const createYouthApplicationListItem = (
   overrides: Partial<YouthApplication> = {}

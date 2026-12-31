@@ -3,7 +3,7 @@ import type {
   ActivityLogItem,
   TimelineNoteItem,
 } from '../../../src/types/timeline';
-import { DEFAULT_HANDLER_USER } from './userAndDashboardFactories';
+import { DEFAULT_HANDLER_USER } from '../data/users';
 
 export const createHandlerNote = (
   overrides: Partial<HandlerNote> = {}

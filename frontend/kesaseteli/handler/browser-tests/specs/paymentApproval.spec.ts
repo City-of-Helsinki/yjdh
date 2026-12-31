@@ -1,5 +1,5 @@
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
-import { createEmployerApplicationListItem } from '../common/data/employerApplicationFactories';
+import { createEmployerApplicationListItem } from '../common/factories/employerApplication';
 import { approverTest, expect } from '../common/fixtures/handlerTestFixtures';
 import { mockEmployerApplicationsListEndpoint } from '../common/mocks/employerApplicationApiMocks';
 import { mockApproverBulkActionEndpoints } from '../common/mocks/paymentApprovalApiMocks';

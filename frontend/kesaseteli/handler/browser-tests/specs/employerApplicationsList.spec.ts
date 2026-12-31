@@ -4,7 +4,7 @@ import {
   createEmployerApplicationListItem,
   createEmployerCompany,
   createEmployerSummerVoucher,
-} from '../common/data/employerApplicationFactories';
+} from '../common/factories/employerApplication';
 import { expect, handlerTest } from '../common/fixtures/handlerTestFixtures';
 import {
   mockEmployerApplicationDetailBundle,

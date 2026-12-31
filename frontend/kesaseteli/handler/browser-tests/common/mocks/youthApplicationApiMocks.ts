@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test';
 
 import type { YouthApplication } from '../../../src/types/application';
 import type { TimelineItem } from '../../../src/types/timeline';
-import { createPaginatedListResponse } from '../data/userAndDashboardFactories';
-import { createSummerVoucherConfigurationResponse } from '../data/youthApplicationFactories';
+import { createPaginatedListResponse } from '../factories/pagination';
+import { createSummerVoucherConfigurationResponse } from '../factories/summerVoucherConfiguration';
 import {
   buildBackendUrlPattern,
   fulfillCorsJsonResponse,

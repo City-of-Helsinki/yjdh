@@ -9,8 +9,8 @@ import type {
   TimelineItem,
   TimelineNoteItem,
 } from '../../../src/types/timeline';
-import { createTimelineNoteItem } from '../data/handlerNoteAndTimelineFactories';
-import { DEFAULT_HANDLER_USER } from '../data/userAndDashboardFactories';
+import { DEFAULT_HANDLER_USER } from '../data/users';
+import { createTimelineNoteItem } from '../factories/handlerNoteAndTimeline';
 import {
   buildBackendUrlPattern,
   escapeRegExp,

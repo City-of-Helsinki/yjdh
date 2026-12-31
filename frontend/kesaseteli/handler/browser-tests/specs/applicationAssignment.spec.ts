@@ -1,5 +1,5 @@
-import { createEmployerApplication } from '../common/data/employerApplicationFactories';
-import { DEFAULT_HANDLER_USER } from '../common/data/userAndDashboardFactories';
+import { DEFAULT_HANDLER_USER } from '../common/data/users';
+import { createEmployerApplication } from '../common/factories/employerApplication';
 import { expect, handlerTest } from '../common/fixtures/handlerTestFixtures';
 import {
   mockEmployerApplicationAssignmentEndpoints,
