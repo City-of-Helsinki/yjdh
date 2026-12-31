@@ -1,14 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError, AxiosHeaders } from 'axios';
 import ConfirmPage, {
   getStaticProps,
 } from 'kesaseteli/youth/pages/confirm';
 import renderComponent from 'kesaseteli-shared/__tests__/utils/components/render-component';
 import React from 'react';
 
-const mockPush = jest.fn();
+const mockGoToPage = jest.fn();
 const mockVerificationError = jest.fn();
-let mockLocale: string | undefined = 'sv';
 const mockRequestCode = {
   isPending: false,
   isSuccess: false,
@@ -44,10 +44,13 @@ jest.mock('next-i18next', () => ({
     i18n: { language: 'fi' },
     t: (key: string) =>
       ({
+        'common:appName': 'Summer Job Voucher',
         'common:verification.code': 'Verification code',
         'common:verification.codeError':
           'The verification code must contain six digits',
         'common:verification.emailSent': 'Verification code sent',
+        'common:verification.invalidOrExpiredCode':
+          'The verification code is invalid or expired',
         'common:verification.missingApplicationId':
           'Application ID is missing',
         'common:verification.resendCode': 'Send a new verification code',
@@ -58,11 +61,9 @@ jest.mock('next-i18next', () => ({
   }),
 }));
 
-jest.mock('next/router', () => ({
-  useRouter: () => ({
-    locale: mockLocale,
-    push: mockPush,
-  }),
+jest.mock('shared/hooks/useGoToPage', () => ({
+  __esModule: true,
+  default: () => mockGoToPage,
 }));
 
 jest.mock('shared/hooks/useRouterQueryParam', () => ({
@@ -102,9 +103,8 @@ jest.mock(
 
 describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
   beforeEach(() => {
-    mockPush.mockReset();
+    mockGoToPage.mockReset();
     mockVerificationError.mockReset();
-    mockLocale = 'sv';
     mockRequestCode.isPending = false;
     mockRequestCode.isSuccess = false;
     mockRequestCode.mutate.mockReset();
@@ -245,7 +245,7 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
     ).toBeInTheDocument();
   });
 
-  it('verifies a valid code and redirects using the current locale', async () => {
+  it('verifies a valid code and redirects using useGoToPage', async () => {
     mockRequestCode.isSuccess = true;
     mockVerifyCode.mutate.mockImplementation((_data, options) => {
       options?.onSuccess?.();
@@ -263,8 +263,8 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
       expect.objectContaining({ onSuccess: expect.any(Function) })
     );
     expect(mockVerifyCode.mutate).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith(
-      '/sv/additional_info?id=application-123'
+    expect(mockGoToPage).toHaveBeenCalledWith(
+      '/additional_info?id=application-123'
     );
   });
 
@@ -285,12 +285,49 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
       expect.objectContaining({ onSuccess: expect.any(Function) })
     );
     expect(mockVerifyCode.mutate).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith(
-      '/sv/additional_info?id=application-123'
+    expect(mockGoToPage).toHaveBeenCalledWith(
+      '/additional_info?id=application-123'
     );
   });
 
-  it('handles a verification failure once from the form mutation callback', async () => {
+  it('shows an inline error when verification returns HTTP 400', async () => {
+    mockRequestCode.isSuccess = true;
+    const error = new AxiosError(
+      'Request failed with status code 400',
+      'ERR_BAD_REQUEST',
+      undefined,
+      undefined,
+      {
+        status: 400,
+        statusText: 'Bad Request',
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: { detail: 'The verification code is invalid or expired.' },
+      }
+    );
+    mockVerifyCode.mutate.mockImplementation((_data, options) => {
+      options?.onError?.(error);
+    });
+
+    renderComponent(<ConfirmPage />);
+    await userEvent.type(
+      screen.getByRole('textbox', { name: /Verification code/ }),
+      '123456'
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
+
+    expect(
+      await screen.findByText('The verification code is invalid or expired')
+    ).toBeInTheDocument();
+    expect(mockVerificationError).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Send a new verification code' })
+    );
+    expect(mockRequestCode.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles a non-400 verification failure once from the form mutation callback', async () => {
     mockRequestCode.isSuccess = true;
     const error = new Error('verification failed');
     mockVerifyCode.mutate.mockImplementation((_data, options) => {
@@ -308,10 +345,9 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
     expect(mockVerificationError).toHaveBeenCalledWith(error);
   });
 
-  it('uses Finnish as the fallback locale when the router has no locale', async () => {
+  it('URL-encodes the application id when redirecting', async () => {
     mockRequestCode.isSuccess = true;
-    mockLocale = undefined;
-    mockRouterQueryParam.value = 'other-application';
+    mockRouterQueryParam.value = 'app/with spaces';
     mockVerifyCode.mutate.mockImplementation((_data, options) => {
       options?.onSuccess?.();
     });
@@ -323,17 +359,18 @@ describe('frontend/kesaseteli/youth/src/pages/confirm.tsx', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Verify' }));
 
-    expect(mockPush).toHaveBeenCalledWith(
-      '/fi/additional_info?id=other-application'
+    expect(mockGoToPage).toHaveBeenCalledWith(
+      '/additional_info?id=app%2Fwith%20spaces'
     );
   });
 
-  it('updates the code input through normal input events', () => {
+  it('uses inputMode="numeric" on the verification code field', () => {
     mockRequestCode.isSuccess = true;
 
     renderComponent(<ConfirmPage />);
     const input = screen.getByRole('textbox', { name: /Verification code/ });
 
+    expect(input).toHaveAttribute('inputmode', 'numeric');
     fireEvent.change(input, { target: { value: '123456' } });
 
     expect(input).toHaveValue('123456');

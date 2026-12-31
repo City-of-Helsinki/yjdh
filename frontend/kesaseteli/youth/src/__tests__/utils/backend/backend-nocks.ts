@@ -171,7 +171,7 @@ export const expectToCreateAdditionalInfo = (
 export const expectToReplyErrorWhenCreatingAdditionalInfo = (
   applicationId: CreatedYouthApplication['id'],
   additionalInfo: AdditionalInfoApplication,
-  errorCode: 400 | 404 | 500
+  errorCode: 400 | 403 | 404 | 500
 ): nock.Scope => {
   consoleSpy = jest.spyOn(console, 'error').mockImplementation();
   return nock(getBackendDomain())
