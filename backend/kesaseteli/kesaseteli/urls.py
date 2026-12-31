@@ -26,6 +26,9 @@ from common.openapi_views import KesaseteliRedocView, KesaseteliSwaggerView
 from common.views import healthz, readiness
 from companies.api.v1.views import GetCompanyView, OfficeViewSet
 from handler_notes.api.v1.views import NoteViewSet, TemplateViewSet
+from kesaseteli.auth.browser_test_jwt.services import BrowserTestJwtAuthService
+from kesaseteli.auth.browser_test_jwt.views import BrowserTestJwtLoginView
+from kesaseteli.auth.oidc_views import KesaseteliUserInfoView
 from shared.suomi_fi.views import (
     HelsinkiSaml2LogoutServiceView,
     HelsinkiSaml2LogoutView,
@@ -74,6 +77,7 @@ urlpatterns = [
     ),
     path("v1/dashboard/stats/", DashboardStatsView.as_view(), name="dashboard-stats"),
     path("v1/users/me/", CurrentUserView.as_view(), name="users-me"),
+    path("oidc/userinfo/", KesaseteliUserInfoView.as_view(), name="oidc_userinfo"),
     path("oidc/", include("shared.oidc.urls")),
     path("oauth2/", include("kesaseteli.auth.adfs_urls")),
     path(
@@ -180,6 +184,15 @@ if settings.NEXT_PUBLIC_ENABLE_SUOMIFI:
 
 if settings.ENABLE_ADMIN:
     urlpatterns.append(path("admin/", admin.site.urls))
+
+if BrowserTestJwtAuthService.is_enabled():
+    urlpatterns.append(
+        path(
+            "test-auth/jwt-login/",
+            BrowserTestJwtLoginView.as_view(),
+            name="browser-test-jwt-login",
+        )
+    )
 
 
 #

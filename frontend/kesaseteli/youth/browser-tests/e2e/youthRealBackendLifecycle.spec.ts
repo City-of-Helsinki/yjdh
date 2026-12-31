@@ -3,6 +3,10 @@ import { YouthApplicationStatus } from 'kesaseteli-shared/constants/youth-applic
 
 import { VTJ_MOCK_PROFILES } from '../common/data/vtjProfiles';
 import {
+  createJwtAuthenticatedHandlerApi,
+  isBrowserTestJwtConfigured,
+} from '../common/e2e/browserTestJwtAuth';
+import {
   create9thGraderSsn,
   createSsnForAge,
   createUpperSecondary1stYearSsn,
@@ -592,6 +596,133 @@ realBackendE2eTest.describe(
         const { status: reappliedStatus } =
           await publicYouthApi.getApplicationStatus(reappliedId);
         expect(reappliedStatus).toBe(YouthApplicationStatus.ACCEPTED);
+      }
+    );
+  }
+);
+
+realBackendE2eTest.describe(
+  'Real-backend handler transitions via shared-secret JWT (opt-in)',
+  () => {
+    realBackendE2eTest.skip(
+      !isBrowserTestJwtConfigured(),
+      'Skipping real-backend handler transition E2E tests because BROWSER_TESTS_JWT_SIGN_SECRET (>= 32 chars) is not set.'
+    );
+
+    realBackendE2eTest.beforeEach(
+      async ({ youthFormPage, acceptCookieBannerIfVisible }) => {
+        await youthFormPage.goto('fi');
+        await acceptCookieBannerIfVisible();
+      }
+    );
+
+    realBackendE2eTest(
+      'handler API accept transitions additional-info-provided application to accepted and issues voucher',
+      async ({ youthFormPage, thankYouPage, additionalInfoPage }) => {
+        const backendUrl =
+          process.env.NEXT_PUBLIC_BACKEND_URL ?? 'https://localhost:8000';
+        const handlerApi = await createJwtAuthenticatedHandlerApi(backendUrl);
+        try {
+          await youthFormPage.submitApplication(
+            createAdditionalInfoApplicationInput()
+          );
+          await thankYouPage.expectThankYouLoaded('fi');
+          const applicationId = await thankYouPage.clickActivationLink();
+          await additionalInfoPage.submitAdditionalInfo(
+            createAdditionalInfoInput()
+          );
+
+          await handlerApi.acceptApplication(applicationId);
+
+          const persisted = await handlerApi.getApplication(applicationId);
+          expect(persisted.status).toBe(YouthApplicationStatus.ACCEPTED);
+          expect(persisted.handled_at).toBeTruthy();
+          expect(persisted.summer_voucher_serial_number).toBeTruthy();
+        } finally {
+          await handlerApi.dispose();
+        }
+      }
+    );
+
+    realBackendE2eTest(
+      'handler API reject allows youth to re-submit with same SSN and same email and activate',
+      async ({
+        page,
+        youthFormPage,
+        thankYouPage,
+        additionalInfoPage,
+        notificationPage,
+      }) => {
+        const backendUrl =
+          process.env.NEXT_PUBLIC_BACKEND_URL ?? 'https://localhost:8000';
+        const handlerApi = await createJwtAuthenticatedHandlerApi(backendUrl);
+        try {
+          // 1. Reject and re-submit with same SSN
+          const firstForSsn = createYouthApplicationFormInput({
+            ...VTJ_MOCK_PROFILES.livesOutsideHelsinki,
+            is_unlisted_school: true,
+          });
+          await youthFormPage.submitApplication(firstForSsn);
+          await thankYouPage.expectThankYouLoaded('fi');
+          const firstSsnId = await thankYouPage.clickActivationLink();
+          await additionalInfoPage.submitAdditionalInfo(
+            createAdditionalInfoInput()
+          );
+
+          await handlerApi.rejectApplication(firstSsnId);
+          const rejectedForSsn = await handlerApi.getApplication(firstSsnId);
+          expect(rejectedForSsn.status).toBe(YouthApplicationStatus.REJECTED);
+
+          await youthFormPage.goto('fi');
+          await youthFormPage.submitApplication(
+            createAutoAcceptedApplicationInput({
+              social_security_number: firstForSsn.social_security_number,
+            })
+          );
+          await thankYouPage.expectThankYouLoaded('fi');
+          const reappliedSsnId = await thankYouPage.clickActivationLink();
+          await page.waitForURL(/\/accepted\/?$/);
+          await notificationPage.expectLoaded('accepted', 'fi');
+          const reappliedForSsn = await handlerApi.getApplication(
+            reappliedSsnId
+          );
+          expect(reappliedForSsn.status).toBe(YouthApplicationStatus.ACCEPTED);
+
+          // 2. Reject and re-submit with same email
+          await youthFormPage.goto('fi');
+          const firstForEmail = createAdditionalInfoApplicationInput();
+          await youthFormPage.submitApplication(firstForEmail);
+          await thankYouPage.expectThankYouLoaded('fi');
+          const firstEmailId = await thankYouPage.clickActivationLink();
+          await additionalInfoPage.submitAdditionalInfo(
+            createAdditionalInfoInput()
+          );
+
+          await handlerApi.rejectApplication(firstEmailId);
+          const rejectedForEmail = await handlerApi.getApplication(
+            firstEmailId
+          );
+          expect(rejectedForEmail.status).toBe(YouthApplicationStatus.REJECTED);
+
+          await youthFormPage.goto('fi');
+          await youthFormPage.submitApplication(
+            createAutoAcceptedApplicationInput({
+              email: firstForEmail.email,
+            })
+          );
+          await thankYouPage.expectThankYouLoaded('fi');
+          const reappliedEmailId = await thankYouPage.clickActivationLink();
+          await page.waitForURL(/\/accepted\/?$/);
+          await notificationPage.expectLoaded('accepted', 'fi');
+          const reappliedForEmail = await handlerApi.getApplication(
+            reappliedEmailId
+          );
+          expect(reappliedForEmail.status).toBe(
+            YouthApplicationStatus.ACCEPTED
+          );
+        } finally {
+          await handlerApi.dispose();
+        }
       }
     );
   }

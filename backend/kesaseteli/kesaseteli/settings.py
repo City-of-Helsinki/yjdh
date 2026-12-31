@@ -21,6 +21,7 @@ from applications.target_groups import (
     UpperSecondaryFirstYearTargetGroup,
 )
 from common.backward_compatibility import convert_to_django_4_2_csrf_trusted_origins
+from kesaseteli.auth.browser_test_jwt.utils import validate_browser_tests_jwt_settings
 from kesaseteli.sentry_config import sentry_traces_sampler
 from kesaseteli.utils import validate_api_key, validate_local_dev_login_settings
 from shared.suomi_fi.utils import get_contact_person_configuration
@@ -135,6 +136,9 @@ env = environ.Env(
     AD_ADMIN_GROUP_NAME=(str, None),
     PASSWORD_LOGIN_DISABLED=(bool, False),
     ENABLE_LOCAL_DEV_LOGIN=(bool, False),
+    ENABLE_BROWSER_TESTS_JWT_AUTH=(bool, False),
+    BROWSER_TESTS_JWT_SIGN_SECRET=(str, ""),
+    EMAIL_BACKEND=(str, ""),
     DB_PREFIX=(str, ""),
     EMAIL_USE_TLS=(bool, False),
     EMAIL_HOST=(str, "relay.hel.fi"),
@@ -200,6 +204,8 @@ ENABLE_ADMIN = env.bool("ENABLE_ADMIN")
 AD_ADMIN_GROUP_NAME = env.str("AD_ADMIN_GROUP_NAME")
 PASSWORD_LOGIN_DISABLED = env.bool("PASSWORD_LOGIN_DISABLED")
 ENABLE_LOCAL_DEV_LOGIN = env.bool("ENABLE_LOCAL_DEV_LOGIN")
+ENABLE_BROWSER_TESTS_JWT_AUTH = env.bool("ENABLE_BROWSER_TESTS_JWT_AUTH")
+BROWSER_TESTS_JWT_SIGN_SECRET = env.str("BROWSER_TESTS_JWT_SIGN_SECRET")
 NEXT_PUBLIC_DISABLE_VTJ = env.bool("NEXT_PUBLIC_DISABLE_VTJ")
 ENABLE_ANONYMOUS_YOUTH_ATTACHMENT_UPLOADS = env.bool(
     "ENABLE_ANONYMOUS_YOUTH_ATTACHMENT_UPLOADS"
@@ -588,10 +594,11 @@ validate_api_key(
 )
 validate_api_key("ANONYMOUS_YOUTH_EXPORT_API_KEY", ANONYMOUS_YOUTH_EXPORT_API_KEY)
 
-if NEXT_PUBLIC_MOCK_FLAG:
-    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-else:
-    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_BACKEND = env.str("EMAIL_BACKEND") or (
+    "django.core.mail.backends.console.EmailBackend"
+    if NEXT_PUBLIC_MOCK_FLAG
+    else "django.core.mail.backends.smtp.EmailBackend"
+)
 
 # Authentication
 SESSION_COOKIE_AGE = env.int("SESSION_COOKIE_AGE")
@@ -965,6 +972,11 @@ validate_local_dev_login_settings(
     enable_local_dev_login=ENABLE_LOCAL_DEV_LOGIN,
     debug=DEBUG,
     password_login_disabled=PASSWORD_LOGIN_DISABLED,
+    email_backend=EMAIL_BACKEND,
+)
+validate_browser_tests_jwt_settings(
+    enable_browser_tests_jwt_auth=ENABLE_BROWSER_TESTS_JWT_AUTH,
+    sign_secret=BROWSER_TESTS_JWT_SIGN_SECRET,
     email_backend=EMAIL_BACKEND,
 )
 
