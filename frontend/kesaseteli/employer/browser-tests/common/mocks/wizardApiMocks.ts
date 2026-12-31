@@ -3,11 +3,9 @@ import type Employment from 'kesaseteli-shared/types/employment';
 import type JobType from 'kesaseteli-shared/types/job-type';
 import type { KesaseteliAttachment } from 'shared/types/attachment';
 
-import {
-  createJobTypes,
-  createMockAttachment,
-  DEFAULT_EMPLOYEE_FETCH_DATA,
-} from '../data/employerApplicationFactories';
+import { DEFAULT_EMPLOYEE_FETCH_DATA } from '../data/employerApplication';
+import { createMockAttachment } from '../factories/employerApplication';
+import { createJobTypes } from '../factories/jobTypes';
 import {
   buildBackendUrlPattern,
   escapeRegExp,

@@ -3,10 +3,10 @@ import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-
 import type Employment from 'kesaseteli-shared/types/employment';
 
 import {
-  type MockEmployerApplicationRecord,
   createEmployerApplication,
   createEmptySummerVoucher,
-} from '../data/employerApplicationFactories';
+} from '../factories/employerApplication';
+import type { MockEmployerApplicationRecord } from '../types/employerApplication';
 import {
   buildBackendUrlPattern,
   escapeRegExp,
@@ -39,14 +39,12 @@ const mergeVouchers = (
     const previousVoucher = existingVouchers[index];
     const attachments =
       incomingVoucher.attachments ?? previousVoucher?.attachments ?? [];
-    const employmentContract =
-      incomingVoucher.employment_contract?.length
-        ? incomingVoucher.employment_contract
-        : attachments.filter((a) => a.attachment_type === 'employment_contract');
-    const payslip =
-      incomingVoucher.payslip?.length
-        ? incomingVoucher.payslip
-        : attachments.filter((a) => a.attachment_type === 'payslip');
+    const employmentContract = incomingVoucher.employment_contract?.length
+      ? incomingVoucher.employment_contract
+      : attachments.filter((a) => a.attachment_type === 'employment_contract');
+    const payslip = incomingVoucher.payslip?.length
+      ? incomingVoucher.payslip
+      : attachments.filter((a) => a.attachment_type === 'payslip');
 
     return {
       ...previousVoucher,

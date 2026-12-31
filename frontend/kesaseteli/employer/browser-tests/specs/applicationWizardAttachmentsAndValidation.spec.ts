@@ -4,7 +4,7 @@ import {
   createEmployerApplication,
   createEmptySummerVoucher,
   createSummerVoucher,
-} from '../common/data/employerApplicationFactories';
+} from '../common/factories/employerApplication';
 import { employerTest, expect } from '../common/fixtures/employerTestFixtures';
 import {
   mockEmployerApplicationsApi,

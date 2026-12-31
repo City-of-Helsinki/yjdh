@@ -3,11 +3,13 @@ import { convertToUIDateFormat } from 'shared/utils/date.utils';
 
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
 import {
-  createEmployerApplication,
-  createEmptySummerVoucher,
   DEFAULT_EMPLOYEE_FETCH_DATA,
   FULL_WIZARD_FORM_DATA,
-} from '../common/data/employerApplicationFactories';
+} from '../common/data/employerApplication';
+import {
+  createEmployerApplication,
+  createEmptySummerVoucher,
+} from '../common/factories/employerApplication';
 import { employerTest, expect } from '../common/fixtures/employerTestFixtures';
 import { mockEmployerApplicationsApi } from '../common/mocks/employerApplicationApiMocks';
 import {

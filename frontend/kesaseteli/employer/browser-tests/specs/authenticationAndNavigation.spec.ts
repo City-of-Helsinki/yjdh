@@ -1,5 +1,6 @@
 import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViolations';
-import { DEFAULT_COMPANY, DEFAULT_EMPLOYER_USER } from '../common/data/companyAndUserFactories';
+import { DEFAULT_COMPANY } from '../common/data/company';
+import { DEFAULT_EMPLOYER_USER } from '../common/data/user';
 import {
   employerTest,
   expect,
@@ -43,7 +44,10 @@ unauthenticatedTest.describe('Authentication and login page', () => {
     async ({ page, loginPage }) => {
       await page.goto('/login');
       await page.evaluate(() => {
-        window.localStorage.setItem('application', JSON.stringify({ draft: true }));
+        window.localStorage.setItem(
+          'application',
+          JSON.stringify({ draft: true })
+        );
       });
 
       await loginPage.goto('?logout=true');

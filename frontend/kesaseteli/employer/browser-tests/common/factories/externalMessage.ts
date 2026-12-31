@@ -3,7 +3,7 @@ import {
   NoteTargetType,
   NoteType,
 } from '../../../src/types/note';
-import { getCurrentYear } from './employerApplicationFactories';
+import { getCurrentYear } from './employerApplication';
 
 export const createExternalMessage = (
   overrides: Partial<HandlerNote> = {}

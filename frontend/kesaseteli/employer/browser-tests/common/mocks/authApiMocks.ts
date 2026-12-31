@@ -1,14 +1,11 @@
 import type { Page } from '@playwright/test';
 import type Company from 'kesaseteli-shared/types/company';
 
-import {
-  type MockOidcUserinfo,
-  createCompany,
-  createOidcUserinfo,
-  DEFAULT_COMPANY,
-  DEFAULT_EMPLOYER_USER,
-  DEFAULT_OFFICES,
-} from '../data/companyAndUserFactories';
+import { DEFAULT_COMPANY, DEFAULT_OFFICES } from '../data/company';
+import { DEFAULT_EMPLOYER_USER } from '../data/user';
+import { createCompany } from '../factories/company';
+import { createOidcUserinfo } from '../factories/user';
+import type { MockOidcUserinfo } from '../types/user';
 import {
   buildBackendUrlPattern,
   registerBackendJsonRoute,

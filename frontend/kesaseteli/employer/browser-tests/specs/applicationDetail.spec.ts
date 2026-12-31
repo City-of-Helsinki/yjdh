@@ -2,8 +2,8 @@ import { expectNoWcagViolations } from '../common/accessibility/expectNoWcagViol
 import {
   createHandlerEmployerApplication,
   createSummerVoucher,
-} from '../common/data/employerApplicationFactories';
-import { createExternalMessage } from '../common/data/externalMessageFactories';
+} from '../common/factories/employerApplication';
+import { createExternalMessage } from '../common/factories/externalMessage';
 import { employerTest, expect } from '../common/fixtures/employerTestFixtures';
 import { mockEmployerApplicationsApi } from '../common/mocks/employerApplicationApiMocks';
 import {

@@ -1,11 +1,13 @@
 import { EmployerApplicationStatus } from 'kesaseteli-shared/constants/employer-application-status';
 
 import {
-  createEmployerApplication,
-  createSummerVoucher,
   FOREIGN_IBAN_DATA,
   FULL_WIZARD_FORM_DATA,
-} from '../common/data/employerApplicationFactories';
+} from '../common/data/employerApplication';
+import {
+  createEmployerApplication,
+  createSummerVoucher,
+} from '../common/factories/employerApplication';
 import { employerTest, expect } from '../common/fixtures/employerTestFixtures';
 import { mockOfficesResponse } from '../common/mocks/authApiMocks';
 import { mockEmployerApplicationsApi } from '../common/mocks/employerApplicationApiMocks';
