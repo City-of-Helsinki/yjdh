@@ -115,7 +115,9 @@ describe('EditorAhjoProposal', () => {
   });
 
   it('renders nothing when editor is not available', () => {
-    mockUseEditor.mockReturnValue(null);
+    mockUseEditor.mockReturnValue(
+      null as unknown as ReturnType<typeof useEditor>
+    );
 
     renderSubject();
 
