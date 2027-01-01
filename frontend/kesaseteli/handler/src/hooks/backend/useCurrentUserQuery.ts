@@ -16,6 +16,7 @@ const useCurrentUserQuery = ({
       handleResponse<User>(axios.get<User>(BackendEndpoint.CURRENT_USER)),
     enabled,
     staleTime: 5 * 60 * 1000,
+    retryOnMount: false,
   });
 };
 

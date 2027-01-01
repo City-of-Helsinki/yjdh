@@ -6,7 +6,7 @@
     "dev": "cross-env PORT=3200 node ../../shared/src/server/next-server.js",
     "build": "node ../../shared/src/server/next-build.js",
     "start": "NODE_ENV=production PORT=3200 node ../../shared/src/server/next-server.js",
-    "lint": "eslint --ext js,ts,tsx src browser-tests",
+    "lint": "eslint --ext js,ts,tsx src browser-tests playwright.config.ts",
     "pre-commit": "lint-staged -c ../../.lintstagedrc.js",
     "typecheck": "tsc --project ./tsconfig.json --noEmit",
     "test": "jest --runInBand --no-cache",
@@ -14,8 +14,10 @@
     "test:debug-dom": "cross-env DEBUG_PRINT_LIMIT=1000000 pnpm run test",
     "test:staged": "pnpm run test --watchAll=false --passWithNoTests --findRelatedTests",
     "test:coverage": "pnpm run test:debug-dom --verbose --coverage",
-    "browser-test": "testcafe 'chrome --disable-features=LocalNetworkAccessChecks --disable-search-engine-choice-screen --allow-insecure-localhost --ignore-certificate-errors --ignore-urlfetcher-cert-requests --window-size=\"1249,720\"' browser-tests/",
-    "browser-test:ci": "testcafe 'chrome:headless --disable-features=LocalNetworkAccessChecks --disable-search-engine-choice-screen --disable-gpu --window-size=\"1249,720\"  --ignore-certificate-errors-spki-list=\"8sg/cl7YabrOFqSqH+Bu0e+P27Av33gWgi8Lq28DW1I=,gJt+wt/T3afCRkxtMMSjXcl/99sgzWc2kk1c1PC9tG0=,zrQI2/1q8i2SRPmMZ1sMntIkG+lMW0legPFokDo3nrY=\"' --screenshots path=report --video report --reporter spec,html:report/index.html browser-tests/"
+    "browser-test": "playwright test --project=mocked",
+    "browser-test:ui": "playwright test --project=mocked --ui",
+    "browser-test:ci": "playwright test --project=mocked",
+    "browser-test:e2e": "playwright test --project=e2e"
   },
   "dependencies": {
     "@frontend/kesaseteli-shared": "workspace:*",
