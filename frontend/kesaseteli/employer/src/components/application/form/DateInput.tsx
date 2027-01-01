@@ -77,6 +77,9 @@ const DateInput = ({
         // the clear errors function needs to be called with a value setter.
         // Otherwise the error message won't be cleared and
         // the value remains invalid after the date has been picked.
+        if ((value || '') === date) {
+          return;
+        }
         clearErrors();
         setValue(value || '');
       }}

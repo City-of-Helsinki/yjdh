@@ -194,31 +194,35 @@ const getApplicationPageApi = (
         displayCompanyData: (): void => {
           const { company } = application;
           expect(
-            screen.queryByLabelText(/(yritys$)|(companyinfogrid.header.name)/i)
-          ).toHaveTextContent(company.name);
+            screen.getByRole('gridcell', { name: company.name })
+          ).toHaveAccessibleDescription(
+            /(yritys$)|(companyinfogrid\.header\.name)/i
+          );
           expect(
-            screen.queryByLabelText(
-              /(y-tunnus)|(companyinfogrid.header.business_id)/i
-            )
-          ).toHaveTextContent(company.business_id);
+            screen.getByRole('gridcell', { name: company.business_id })
+          ).toHaveAccessibleDescription(
+            /(y-tunnus)|(companyinfogrid\.header\.business_id)/i
+          );
           expect(
-            screen.queryByLabelText(
-              /(toimiala)|(companyinfogrid.header.industry)/i
-            )
-          ).toHaveTextContent(company.industry);
+            screen.getByRole('gridcell', { name: company.industry })
+          ).toHaveAccessibleDescription(
+            /(toimiala)|(companyinfogrid\.header\.industry)/i
+          );
           expect(
-            screen.queryByLabelText(
-              /(yritysmuoto)|(companyinfogrid.header.company_form)/i
-            )
-          ).toHaveTextContent(company.company_form);
+            screen.getByRole('gridcell', { name: company.company_form })
+          ).toHaveAccessibleDescription(
+            /(yritysmuoto)|(companyinfogrid\.header\.company_form)/i
+          );
           expect(
-            screen.queryByLabelText(
-              /(postiosoite)|(companyinfogrid.header.postcode)/i
-            )
-          ).toHaveTextContent(company.postcode);
+            screen.getByRole('gridcell', { name: company.postcode })
+          ).toHaveAccessibleDescription(
+            /(postiosoite)|(companyinfogrid\.header\.postcode)/i
+          );
           expect(
-            screen.queryByLabelText(/^(kunta|companyinfogrid\.header\.city)$/i)
-          ).toHaveTextContent(company.city);
+            screen.getByRole('gridcell', { name: company.city })
+          ).toHaveAccessibleDescription(
+            /^(kunta|companyinfogrid\.header\.city)$/i
+          );
         },
 
         inputValueIsSet: (key: keyof Application, value?: string): void => {

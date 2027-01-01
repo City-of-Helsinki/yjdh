@@ -20,7 +20,8 @@ import { $Instructions } from './Step1EmployerAndEmployment.sc';
 
 const EmployerForm: React.FC = () => {
   const { t } = useTranslation();
-  const { setValue, unregister, watch } = useFormContext<ApplicationFormData>();
+  const { setValue, unregister, watch, getValues } =
+    useFormContext<ApplicationFormData>();
   const isForeignIban = useIsForeignIban();
   const { data: offices = [] } = useOfficesQuery();
 
@@ -32,6 +33,7 @@ const EmployerForm: React.FC = () => {
 
   const officeValue = watch('office') || '';
   const [officeInputValue, setOfficeInputValue] = React.useState(officeValue);
+  const hasInteractedWithOfficeRef = React.useRef(false);
 
   React.useEffect(() => {
     setOfficeInputValue(officeValue);
@@ -76,6 +78,10 @@ const EmployerForm: React.FC = () => {
 
   const setOfficeValue = React.useCallback(
     (value: string) => {
+      const currentOffice = getValues('office') || '';
+      if (value === currentOffice) {
+        return;
+      }
       setOfficeInputValue(value);
       setValue('office', value, {
         shouldDirty: true,
@@ -83,7 +89,7 @@ const EmployerForm: React.FC = () => {
         shouldValidate: true,
       });
     },
-    [setValue]
+    [getValues, setValue]
   );
 
   /*
@@ -211,10 +217,25 @@ const EmployerForm: React.FC = () => {
             css={{ maxWidth: '600px !important' }}
             texts={searchTexts}
             onSearch={onSearchOffices}
+            onFocus={() => {
+              hasInteractedWithOfficeRef.current = true;
+            }}
             onSend={(value) => {
+              hasInteractedWithOfficeRef.current = true;
               setOfficeValue(normalizeOfficeValue(value));
             }}
             onChange={(event) => {
+              // hds-react@6.0.5 Search fires a synthetic `{ target: { value } }`
+              // onChange (without `nativeEvent`) whenever internal `metaData.search`
+              // differs from the controlled `value` prop on initial load, which
+              // would wipe saved office values and mark the form dirty.
+              if (
+                !('nativeEvent' in event) &&
+                !hasInteractedWithOfficeRef.current
+              ) {
+                return;
+              }
+              hasInteractedWithOfficeRef.current = true;
               setOfficeValue(event.target.value);
             }}
             value={officeInputValue}

@@ -336,6 +336,7 @@
     "employerApplicationsDescription": "The following employer applications have been linked to this youth application.",
     "employerApplicationLinkText": "Open employer {{companyName}} application ({{date}})",
     "multipleVouchersNotification": "Exceptionally, multiple summer vouchers have been linked to this application. This deviates from the current practice and is due to previous data model and user interface solutions.",
+    "noVouchersNotification": "No summer vouchers have been linked to this application.",
     "company": "Company",
     "business_id": "Business ID",
     "industry": "Industry",
@@ -450,5 +451,8 @@
     "success": "Attachment added",
     "employment_contract": "Employment contract",
     "payslip": "Pay statement"
+  },
+  "common": {
+    "close": "Close"
   }
 }

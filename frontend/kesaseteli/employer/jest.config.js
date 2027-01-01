@@ -26,4 +26,8 @@ module.exports = {
     '!./src/utils/test-utils/**/*',
   ],
   coveragePathIgnorePatterns: ['<rootDir>/src/pages/'],
+  testPathIgnorePatterns: [
+    ...sharedConfig.testPathIgnorePatterns,
+    '<rootDir>/browser-tests/',
+  ],
 };

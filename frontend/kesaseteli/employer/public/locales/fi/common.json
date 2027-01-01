@@ -336,6 +336,7 @@
     "employerApplicationsDescription": "Seuraavat työnantajahakemukset on liitetty tähän nuoren hakemukseen.",
     "employerApplicationLinkText": "Avaa työnantajan {{companyName}} hakemus ({{date}})",
     "multipleVouchersNotification": "Tähän hakemukseen on poikkeuksellisesti liitetty useita kesäseteleitä. Tämä poikkeaa nykyisestä käytännöstä ja johtuu aiemmista tietomalli- ja käyttöliittymäratkaisuista.",
+    "noVouchersNotification": "Tähän hakemukseen ei ole liitetty kesäseteleitä.",
     "company": "Yritys",
     "business_id": "Y-tunnus",
     "industry": "Toimiala",
@@ -450,5 +451,8 @@
     "success": "Liite lisätty",
     "employment_contract": "Työsopimus",
     "payslip": "Palkkalaskelma"
+  },
+  "common": {
+    "close": "Sulje"
   }
 }

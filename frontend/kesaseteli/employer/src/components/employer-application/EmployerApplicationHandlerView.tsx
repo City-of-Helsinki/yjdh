@@ -18,6 +18,7 @@ import {
   $MessagesSection,
   $PanelGrid,
   $PaymentSection,
+  $SpacedNotification,
   $StatusSection,
   $StickyTabs,
   $VoucherSection,
@@ -41,7 +42,7 @@ type EmployerApplicationHandlerViewProps = {
 
 type EmployerApplicationPanelProps = {
   application: HandlerEmployerApplication;
-  voucher: HandlerSummerVoucher;
+  voucher?: HandlerSummerVoucher;
   messageDraft: string;
   onMessageDraftChange: (value: string) => void;
   isMessagePending: boolean;
@@ -60,7 +61,7 @@ const EmployerApplicationPanel: React.FC<EmployerApplicationPanelProps> = ({
   const { t } = useTranslation();
 
   return (
-    <$PanelGrid>
+    <$PanelGrid $hasVoucher={Boolean(voucher)}>
       <$StatusSection>
         <EmployerApplicationStatusSection
           application={application}
@@ -70,12 +71,16 @@ const EmployerApplicationPanel: React.FC<EmployerApplicationPanelProps> = ({
       <$CompanySection>
         <EmployerCompanyFieldsSection application={application} />
       </$CompanySection>
-      <$VoucherSection>
-        <EmployerVoucherFieldsSection voucher={voucher} />
-      </$VoucherSection>
-      <$YouthSection>
-        <YouthInfoFieldsSection voucher={voucher} />
-      </$YouthSection>
+      {voucher && (
+        <>
+          <$VoucherSection>
+            <EmployerVoucherFieldsSection voucher={voucher} />
+          </$VoucherSection>
+          <$YouthSection>
+            <YouthInfoFieldsSection voucher={voucher} />
+          </$YouthSection>
+        </>
+      )}
       <$ContactSection>
         <EmployerContactPersonFieldsSection application={application} />
       </$ContactSection>
@@ -89,7 +94,7 @@ const EmployerApplicationPanel: React.FC<EmployerApplicationPanelProps> = ({
         <h2>{t('common:handlerApplication.messages')}</h2>
         {application.status !== EmployerApplicationStatus.DRAFT && (
           <>
-            {voucher.id && (
+            {voucher?.id && (
               <EmployerAttachmentForm
                 voucherId={voucher.id}
                 applicationId={application.id}
@@ -146,34 +151,47 @@ const EmployerApplicationHandlerView: React.FC<
   }, [markMessagesRead, unreadCountData]);
 
   const vouchers = application.summer_vouchers;
+  const showMessageNotification =
+    isMessageNotificationOpen && unreadCountData && unreadCountData.count > 0;
+  const messageNotification = showMessageNotification ? (
+    <$SpacedNotification
+      label={t('common:newMessages.title')}
+      type="info"
+      position={isMobile ? bottomRight : 'inline'}
+      dismissible={isMobile}
+      closeButtonLabelText={t(closeLabel)}
+      onClose={() => setIsMessageNotificationOpen(false)}
+    >
+      {t('common:newMessages.text')}
+    </$SpacedNotification>
+  ) : null;
 
   if (vouchers.length === 0) {
     return (
-      <div role="status" aria-label="No vouchers" data-testid="no-vouchers">
-        -
-      </div>
+      <>
+        {messageNotification}
+        <$SpacedNotification
+          data-testid="no-vouchers"
+          label={t('common:handlerApplication.noVouchersNotification')}
+          type="info"
+        />
+        <EmployerApplicationPanel
+          application={application}
+          messageDraft={messageDraft}
+          onMessageDraftChange={setMessageDraft}
+          isMessagePending={isMessagePending}
+          onSubmitMessage={submitMessage}
+        />
+      </>
     );
   }
-  const showMessageNotification =
-    isMessageNotificationOpen && unreadCountData && unreadCountData.count > 0;
 
   if (vouchers.length === 1) {
     const voucher = vouchers[0];
 
     return (
       <>
-        {showMessageNotification && (
-          <Notification
-            label={t('common:newMessages.title')}
-            type="info"
-            position={isMobile ? bottomRight : 'inline'}
-            dismissible={isMobile}
-            closeButtonLabelText={t(closeLabel)}
-            onClose={() => setIsMessageNotificationOpen(false)}
-          >
-            {t('common:newMessages.text')}
-          </Notification>
-        )}
+        {messageNotification}
         <EmployerApplicationPanel
           application={application}
           voucher={voucher}
@@ -188,19 +206,7 @@ const EmployerApplicationHandlerView: React.FC<
 
   return (
     <>
-      {showMessageNotification && (
-        <Notification
-          label={t('common:newMessages.title')}
-          type="info"
-          position={isMobile ? bottomRight : 'inline'}
-          dismissible={isMobile}
-          closeButtonLabelText={t(closeLabel)}
-          onClose={() => setIsMessageNotificationOpen(false)}
-          style={{ marginBottom: '2rem' }}
-        >
-          {t('common:newMessages.text')}
-        </Notification>
-      )}
+      {messageNotification}
       {isNotificationOpen && vouchers.length > 1 && (
         <Notification
           label={t('common:handlerApplication.multipleVouchersNotification')}

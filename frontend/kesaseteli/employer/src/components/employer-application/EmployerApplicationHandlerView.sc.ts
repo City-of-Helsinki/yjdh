@@ -1,16 +1,28 @@
-import { Tabs } from 'hds-react';
+import { Notification, Tabs } from 'hds-react';
 import styled, { DefaultTheme } from 'styled-components';
 
-export const $PanelGrid = styled.div`
+export const $SpacedNotification = styled(Notification)`
+  margin-bottom: var(--spacing-m);
+`;
+
+export const $PanelGrid = styled.div<{ $hasVoucher?: boolean }>`
   display: grid;
   gap: 2rem;
   grid-template-columns: 1fr 1fr 1fr;
-  grid-template-areas:
+  grid-template-areas: ${({ $hasVoucher = true }) =>
+    $hasVoucher
+      ? `
     'status . .'
     'company voucher youth'
     'contact payment invoicer'
     'attachments attachments attachments'
-    'messages messages messages';
+    'messages messages messages'`
+      : `
+    'status . .'
+    'company contact payment'
+    'invoicer . .'
+    'attachments attachments attachments'
+    'messages messages messages'`};
 
   > div {
     padding: var(--spacing-m);
@@ -43,7 +55,9 @@ export const $PanelGrid = styled.div`
   @media (max-width: ${(props: { theme: DefaultTheme }) =>
       props.theme.breakpoints.m}) {
     grid-template-columns: 1fr;
-    grid-template-areas:
+    grid-template-areas: ${({ $hasVoucher = true }) =>
+      $hasVoucher
+        ? `
       'status'
       'company'
       'voucher'
@@ -52,7 +66,15 @@ export const $PanelGrid = styled.div`
       'payment'
       'invoicer'
       'attachments'
-      'messages';
+      'messages'`
+        : `
+      'status'
+      'company'
+      'contact'
+      'payment'
+      'invoicer'
+      'attachments'
+      'messages'`};
   }
 `;
 

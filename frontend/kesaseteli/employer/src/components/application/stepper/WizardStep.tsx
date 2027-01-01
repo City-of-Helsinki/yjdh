@@ -24,9 +24,6 @@ const WizardStep: React.FC<Props> = ({ title, index = 0 }) => {
       isActive={isActive}
       role="button"
       aria-disabled={!isActive}
-      aria-label={`${t('common:application.wizardStepButton')} ${t(
-        `common:application.step${index + 1}.header`
-      )}`}
       tabIndex={0}
       onKeyPress={(event: React.KeyboardEvent) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -34,6 +31,9 @@ const WizardStep: React.FC<Props> = ({ title, index = 0 }) => {
         }
       }}
     >
+      <span className="sr-only">
+        {t('common:application.wizardStepButton')}{' '}
+      </span>
       <$StepCircle isActive={isActive}>{index + 1}</$StepCircle>
       <$StepTitle isActive={isActive}>{title}</$StepTitle>
     </$StepContainer>
