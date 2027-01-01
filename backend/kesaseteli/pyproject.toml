@@ -102,3 +102,7 @@ ignore = ["."]
 venvPath = "."
 venv = ".venv"
 extraPaths = ["../shared"]
+
+[tool.pyrefly]
+preset = "basic"
+search-path = [".", "../shared"]

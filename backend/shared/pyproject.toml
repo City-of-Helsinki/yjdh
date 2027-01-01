@@ -27,3 +27,7 @@ known-first-party = ["shared"]
 [tool.pyright]
 typeCheckingMode = "off"
 ignore = ["."]
+
+[tool.pyrefly]
+preset = "basic"
+search-path = ["."]
