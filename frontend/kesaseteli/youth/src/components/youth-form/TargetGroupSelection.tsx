@@ -5,6 +5,8 @@ import YouthFormData from 'kesaseteli-shared/types/youth-form-data';
 import { useTranslation } from 'next-i18next';
 import React from 'react';
 
+import { $ErrorText } from './TargetGroupSelection.sc';
+
 const TargetGroupSelection: React.FC = () => {
   const { t } = useTranslation();
   const register = useRegisterInput<YouthFormData>('youthApplication');
@@ -20,9 +22,9 @@ const TargetGroupSelection: React.FC = () => {
 
   if (isError || !targetGroups || targetGroups.length === 0) {
     return (
-      <div style={{ color: 'red', fontWeight: 'bold', gridColumn: 'span 2' }}>
+      <$ErrorText role="alert">
         {t('common:youthApplication.form.targetGroupsError')}
-      </div>
+      </$ErrorText>
     );
   }
 
