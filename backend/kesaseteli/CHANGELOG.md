@@ -1,5 +1,57 @@
 # Changelog
 
+## [1.25.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-backend-v1.24.0...kesaseteli-backend-v1.25.0) (2027-01-02)
+
+
+### Features
+
+* **ks, backend:** Added readme file ([ae6b9f7](https://github.com/City-of-Helsinki/yjdh/commit/ae6b9f7e0a080dd9f3fe8218955ba76e752f896b))
+* **ks, employer:** Additional corrections from ai ([aab04b3](https://github.com/City-of-Helsinki/yjdh/commit/aab04b3d9e7ef7ae683b38fa25dec3e4c683f1e0))
+* **ks, employer:** Mark as additional info provided ([e21c646](https://github.com/City-of-Helsinki/yjdh/commit/e21c6460f27a8331ec5b6f211f0f8445a0b32c41))
+* **ks, handler:** Added employer application date filter ([e21832e](https://github.com/City-of-Helsinki/yjdh/commit/e21832ebde7d4cc0059aa552a8b034155ee9fa69))
+* **ks, handler:** Added employer application search ([b36496a](https://github.com/City-of-Helsinki/yjdh/commit/b36496aae2064605eb26a05d5fbd630de54d5b05))
+* **ks, handler:** Added youth application date filter ([6d97ee0](https://github.com/City-of-Helsinki/yjdh/commit/6d97ee007a1ba27904b3af24d5bcb2d3a04c5665))
+* **ks, handler:** Added youth application search ([46ec81e](https://github.com/City-of-Helsinki/yjdh/commit/46ec81eca8861e62f3b56790c3f91be70f90aac3))
+* **ks, handler:** Changed frontend to use api templates ([aa9c46c](https://github.com/City-of-Helsinki/yjdh/commit/aa9c46c0734b44369f177c701225e81efd05f2c8))
+* **ks, handler:** Corrections to messaging logic ([be1681e](https://github.com/City-of-Helsinki/yjdh/commit/be1681e6d35090cb823273a193390e4b2850bed5))
+* **ks, handler:** Enhanced ui and tests ([e6b76a5](https://github.com/City-of-Helsinki/yjdh/commit/e6b76a56379811cb83dad8781a0c15ad974fa136))
+* **ks, handler:** Enhancements on views.py and tests ([bb1ab8d](https://github.com/City-of-Helsinki/yjdh/commit/bb1ab8d79c6d720d8d41a217c6bcfc3bfe2227ba))
+* **ks, handler:** Handling messages from employer to handler ([275f117](https://github.com/City-of-Helsinki/yjdh/commit/275f1171c240dd1c4e8b1408807f5310f8980930))
+* **ks, handler:** Importing handler templates ([f0abc2f](https://github.com/City-of-Helsinki/yjdh/commit/f0abc2fca9a8cdb442d2f95779259a9da049249b))
+* **ks, handler:** More search options ([2e64ac4](https://github.com/City-of-Helsinki/yjdh/commit/2e64ac44d41ef99d5f0b2e2b86b215a8881a5280))
+* **ks, handler:** Moved templates to api ([644c720](https://github.com/City-of-Helsinki/yjdh/commit/644c720898a260827cbc9345620e41f9bb0f871c))
+* **ks, handler:** No employer message deletion for handlers ([cb40a12](https://github.com/City-of-Helsinki/yjdh/commit/cb40a12086bbdfaab9aa5c8d2b34a5ebe5391186))
+* **ks, handler:** Template loading enhancements ([3ea4607](https://github.com/City-of-Helsinki/yjdh/commit/3ea4607a4a7af337a751898aeb912266186075dd))
+* **ks,backend:** Search serial numbers exactly, obsolete ones partially ([73483bd](https://github.com/City-of-Helsinki/yjdh/commit/73483bd83139c5ea605d7bf347a810b15ed220db))
+* **ks,handler:** Add employer rejection dialog and error reject ([647fc1e](https://github.com/City-of-Helsinki/yjdh/commit/647fc1eea5650ec10fc55d760780a9ac1efb33ea))
+* **ks,youth:** Youth pin code request ([a5e3da3](https://github.com/City-of-Helsinki/yjdh/commit/a5e3da3ae13db6ad04a8b8d31b021733573a1cae))
+* **ks:** Add create_sample_applications management command ([7923a40](https://github.com/City-of-Helsinki/yjdh/commit/7923a406497211c0d5cc6de4e6d7b92e4ff14ea9))
+* **ks:** Add django-logger-extra for request ID log correlation ([b69539d](https://github.com/City-of-Helsinki/yjdh/commit/b69539d490a9683793cd6d1dad2135603cf3db6a))
+* **ks:** Add employer rejection reasons and ERROR_IN_PAYMENT reject ([b101d9b](https://github.com/City-of-Helsinki/yjdh/commit/b101d9b0175f4d63c78223afd709638cad24c0fc))
+* **ks:** Add status-specific employer and PDF attachment factories ([0eac5b5](https://github.com/City-of-Helsinki/yjdh/commit/0eac5b5ee19e75a319c5fc3074cb6b31aebffcc6))
+* **ks:** Add Swedish and English handler note templates ([3e86a3a](https://github.com/City-of-Helsinki/yjdh/commit/3e86a3a34c8957055aa40cc3761b715827d38a34))
+
+
+### Bug Fixes
+
+* **ks, backend:** Fixes on tests and logic ([6527783](https://github.com/City-of-Helsinki/yjdh/commit/652778399ff8579ecc482636e9797338b261a4b0))
+* **ks, handler:** Tests and minor fixes from ai comments ([5e07faa](https://github.com/City-of-Helsinki/yjdh/commit/5e07faab571ce54e1783bb63b9c736a65b6af97f))
+* **ks,backend:** Adapt verification token manager and add cleanup job ([11290de](https://github.com/City-of-Helsinki/yjdh/commit/11290de5a74e1db8c0f91c38ef90317be225dd27))
+* **ks,backend:** Fixes on verification and validation ([e5368a0](https://github.com/City-of-Helsinki/yjdh/commit/e5368a06ed286a83a5dc5017755af6cb83bf107a))
+* **ks,backend:** Harden verification session and email template ([ea56b01](https://github.com/City-of-Helsinki/yjdh/commit/ea56b0116e2498ff1e1705f22cebad165a474ef5))
+* **ks,backend:** Remove unused update_or_create unpacking ([30893fb](https://github.com/City-of-Helsinki/yjdh/commit/30893fbbe910322afbbb48bbf5436190aa71c4cd))
+* **ks,youth:** Fix migrations and linting issues ([a19a60d](https://github.com/City-of-Helsinki/yjdh/commit/a19a60d4d34d3e75071acb265dcbf84c1275124a))
+* **ks,youth:** Keep code form open on failed resend and auth tests ([00e407d](https://github.com/City-of-Helsinki/yjdh/commit/00e407dd8a99356f1c5c9680d35aa08eb466520a))
+* **ks:** Align message template seeding and admin ([7bc3cc4](https://github.com/City-of-Helsinki/yjdh/commit/7bc3cc4a07075e5477a99718d87c4c94ec5605c1))
+* **ks:** Make templates API read-only and expose tag ([e95df09](https://github.com/City-of-Helsinki/yjdh/commit/e95df093366d98b75c6149fb4196d57f6f86810f))
+* **ks:** Restrict employer write statuses for messages and files ([c06d069](https://github.com/City-of-Helsinki/yjdh/commit/c06d0693e954b226d8db2859cee359d0744606b1))
+* **readme:** Update the used Azure SAS token keyvault secret name ([b4da039](https://github.com/City-of-Helsinki/yjdh/commit/b4da0393956d616466b0716815b3b78ca3b39259))
+
+
+### Documentation
+
+* **ks,backend:** Rewrite verification_tokens README ([43fa0ac](https://github.com/City-of-Helsinki/yjdh/commit/43fa0ac5a29b39a61e80d75adf0283ec3e2eb5ab))
+
 ## [1.24.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-backend-v1.23.0...kesaseteli-backend-v1.24.0) (2026-12-14)
 
 
