@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.6.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-youth-v2.5.2...kesaseteli-youth-v2.6.0) (2027-01-02)
+
+
+### Features
+
+* **ks,youth:** Youth pin code request ([a5e3da3](https://github.com/City-of-Helsinki/yjdh/commit/a5e3da3ae13db6ad04a8b8d31b021733573a1cae))
+
+
+### Bug Fixes
+
+* **ks,backend:** Fixes on verification and validation ([e5368a0](https://github.com/City-of-Helsinki/yjdh/commit/e5368a06ed286a83a5dc5017755af6cb83bf107a))
+* **ks,youth:** Fix migrations and linting issues ([a19a60d](https://github.com/City-of-Helsinki/yjdh/commit/a19a60d4d34d3e75071acb265dcbf84c1275124a))
+* **ks,youth:** Improve PIN error handling, 403 redirect and tests ([15a4d38](https://github.com/City-of-Helsinki/yjdh/commit/15a4d3851a2e810ada5f8fac29a7d777328d91e2))
+* **ks,youth:** Keep code form open on failed resend and auth tests ([00e407d](https://github.com/City-of-Helsinki/yjdh/commit/00e407dd8a99356f1c5c9680d35aa08eb466520a))
+
+
+### Dependencies
+
+* Upgrade next 16.4.1 to 16.5.2 ([38cad18](https://github.com/City-of-Helsinki/yjdh/commit/38cad182f5c38cc61bcbea81f1f0f17b93dc385d))
+
 ## [2.5.2](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-youth-v2.5.1...kesaseteli-youth-v2.5.2) (2026-11-26)
 
 
