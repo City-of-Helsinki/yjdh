@@ -1,5 +1,35 @@
 # Changelog
 
+## [2.10.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-handler-v2.9.1...kesaseteli-handler-v2.10.0) (2027-01-02)
+
+
+### Features
+
+* **ks, handler:** Added employer application date filter ([e21832e](https://github.com/City-of-Helsinki/yjdh/commit/e21832ebde7d4cc0059aa552a8b034155ee9fa69))
+* **ks, handler:** Added employer application search ([b36496a](https://github.com/City-of-Helsinki/yjdh/commit/b36496aae2064605eb26a05d5fbd630de54d5b05))
+* **ks, handler:** Added reset button to search ([5e53e53](https://github.com/City-of-Helsinki/yjdh/commit/5e53e5376be5c1d7c9bc495b86cd55f7a576b7a4))
+* **ks, handler:** Added result count ([1096854](https://github.com/City-of-Helsinki/yjdh/commit/109685430e1ded213e0e62db16a55de2d1ee38cf))
+* **ks, handler:** Added youth application date filter ([6d97ee0](https://github.com/City-of-Helsinki/yjdh/commit/6d97ee007a1ba27904b3af24d5bcb2d3a04c5665))
+* **ks, handler:** Added youth application search ([46ec81e](https://github.com/City-of-Helsinki/yjdh/commit/46ec81eca8861e62f3b56790c3f91be70f90aac3))
+* **ks, handler:** Changed frontend to use api templates ([aa9c46c](https://github.com/City-of-Helsinki/yjdh/commit/aa9c46c0734b44369f177c701225e81efd05f2c8))
+* **ks, handler:** Corrections to messaging logic ([be1681e](https://github.com/City-of-Helsinki/yjdh/commit/be1681e6d35090cb823273a193390e4b2850bed5))
+* **ks, handler:** Enhanced ui and tests ([e6b76a5](https://github.com/City-of-Helsinki/yjdh/commit/e6b76a56379811cb83dad8781a0c15ad974fa136))
+* **ks, handler:** More search options ([2e64ac4](https://github.com/City-of-Helsinki/yjdh/commit/2e64ac44d41ef99d5f0b2e2b86b215a8881a5280))
+* **ks, handler:** No employer message deletion for handlers ([cb40a12](https://github.com/City-of-Helsinki/yjdh/commit/cb40a12086bbdfaab9aa5c8d2b34a5ebe5391186))
+* **ks,handler:** Add employer rejection dialog and error reject ([647fc1e](https://github.com/City-of-Helsinki/yjdh/commit/647fc1eea5650ec10fc55d760780a9ac1efb33ea))
+
+
+### Bug Fixes
+
+* **ks, handler:** Tests and minor fixes from ai comments ([5e07faa](https://github.com/City-of-Helsinki/yjdh/commit/5e07faab571ce54e1783bb63b9c736a65b6af97f))
+* **ks,handler:** Restore template additional-info flag toggle ([17bb7fd](https://github.com/City-of-Helsinki/yjdh/commit/17bb7fd3c5957958a511bebf477285672194137b))
+* **ks:** Corrected terminology ([05a4242](https://github.com/City-of-Helsinki/yjdh/commit/05a424277d0f8a78e1eef557a159256be02c4640))
+
+
+### Dependencies
+
+* Upgrade next 16.4.1 to 16.5.2 ([38cad18](https://github.com/City-of-Helsinki/yjdh/commit/38cad182f5c38cc61bcbea81f1f0f17b93dc385d))
+
 ## [2.9.1](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-handler-v2.9.0...kesaseteli-handler-v2.9.1) (2026-11-26)
 
 
