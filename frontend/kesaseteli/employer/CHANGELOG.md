@@ -1,5 +1,34 @@
 # Changelog
 
+## [2.7.0](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-employer-v2.6.1...kesaseteli-employer-v2.7.0) (2027-01-02)
+
+
+### Features
+
+* **ks, employer:** Added employment section instructions ([179116d](https://github.com/City-of-Helsinki/yjdh/commit/179116d173be13df9b822a25c426270854521e0b))
+* **ks, employer:** Added info text to excel import ([b98dc8f](https://github.com/City-of-Helsinki/yjdh/commit/b98dc8f71298857334ddb8c704c670cc5d8f535f))
+* **ks, employer:** Additional corrections from ai ([aab04b3](https://github.com/City-of-Helsinki/yjdh/commit/aab04b3d9e7ef7ae683b38fa25dec3e4c683f1e0))
+* **ks, employer:** Mark as additional info provided ([e21c646](https://github.com/City-of-Helsinki/yjdh/commit/e21c6460f27a8331ec5b6f211f0f8445a0b32c41))
+* **ks, employer:** Showing name in messages ([066275b](https://github.com/City-of-Helsinki/yjdh/commit/066275bfe75cb705c2c5e3501fed9ace63535f8b))
+* **ks, handler:** Corrections to messaging logic ([be1681e](https://github.com/City-of-Helsinki/yjdh/commit/be1681e6d35090cb823273a193390e4b2850bed5))
+* **ks, handler:** Enhancements on building and testing ([eb21ad4](https://github.com/City-of-Helsinki/yjdh/commit/eb21ad4cee2075bad24a3ef115b6230726c08d3e))
+* **ks, handler:** Enhancements on views.py and tests ([bb1ab8d](https://github.com/City-of-Helsinki/yjdh/commit/bb1ab8d79c6d720d8d41a217c6bcfc3bfe2227ba))
+* **ks, handler:** Handling messages from employer to handler ([275f117](https://github.com/City-of-Helsinki/yjdh/commit/275f1171c240dd1c4e8b1408807f5310f8980930))
+* **ks, handler:** Template loading enhancements ([3ea4607](https://github.com/City-of-Helsinki/yjdh/commit/3ea4607a4a7af337a751898aeb912266186075dd))
+* **ks:** Comments and other issues fixed ([c0e0a8e](https://github.com/City-of-Helsinki/yjdh/commit/c0e0a8e4aaf172f957d16ac5a1696a50cb284ebd))
+* **ks:** Excel export button ([ba9066c](https://github.com/City-of-Helsinki/yjdh/commit/ba9066c24ede9c6d9b9d83eef3c6ca597cc17648))
+
+
+### Bug Fixes
+
+* **ks,employer:** Show live messages and hide forms on drafts ([a624408](https://github.com/City-of-Helsinki/yjdh/commit/a624408f76d8c05de9f4f104794a2ff91d1f9dce))
+* **ks:** Corrected terminology ([05a4242](https://github.com/City-of-Helsinki/yjdh/commit/05a424277d0f8a78e1eef557a159256be02c4640))
+
+
+### Dependencies
+
+* Upgrade next 16.4.1 to 16.5.2 ([38cad18](https://github.com/City-of-Helsinki/yjdh/commit/38cad182f5c38cc61bcbea81f1f0f17b93dc385d))
+
 ## [2.6.1](https://github.com/City-of-Helsinki/yjdh/compare/kesaseteli-employer-v2.6.0...kesaseteli-employer-v2.6.1) (2026-11-26)
 
 
